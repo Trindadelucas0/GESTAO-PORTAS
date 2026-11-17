@@ -1,0 +1,30 @@
+{
+  "fonte": "prints Gerenciamento de Pintura — 2026-07-29",
+  "printsDir": "captures/prints-pintura",
+  "abas": ["Agenda", "Orçamento de Pintura"],
+  "agenda": {
+    "tipo": "calendário mensal",
+    "navegacao": "mês anterior/próximo",
+    "conteudo": "slots de cores/jobs por dia (print Jul/2026 vazio)"
+  },
+  "orcamento": {
+    "campos": [
+      "numero",
+      "vendedor",
+      "nomeCliente",
+      "whatsappCliente",
+      "nomeFornecedor",
+      "cor",
+      "codigoRal",
+      "unidadeMedida",
+      "area",
+      "valorUnitario",
+      "valorTotal",
+      "observacao"
+    ],
+    "unidadeDefault": "Metro quadrado (m²)",
+    "valorTotalEditavel": true,
+    "formulaSugerida": "valorTotal ≈ area * valorUnitario (override permitido)",
+    "acoes": ["Adicionar", "Cancelar"]
+  }
+}

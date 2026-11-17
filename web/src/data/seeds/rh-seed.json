@@ -1,0 +1,40 @@
+{
+  "fonte": "prints RH — 2026-07-29",
+  "printsDir": "captures/prints-rh",
+  "abas": ["Funcionários", "Folha de Pagamento", "Faltas", "Férias", "Calendário"],
+  "novoFuncionario": {
+    "dadosPessoais": ["nomeCompleto", "cpf", "rg", "dataNascimento", "sexo", "estadoCivil", "telefone", "telefone2", "email"],
+    "endereco": ["endereco", "numero", "bairro", "cidade", "uf", "cep"],
+    "contrato": {
+      "campos": ["cargo", "departamento", "tipoContrato", "dataAdmissao", "dataDemissao", "salarioBase", "pagamento", "cargaHorariaSemanal", "dependentesIrrf", "valeAlimentacao", "planoSaudeDesconto", "valeTransporteDesconto"],
+      "tipoContratoDefault": "CLT",
+      "pagamentoDefault": "Mensal",
+      "cargaHorariaDefault": 44,
+      "dependentesDefault": 0,
+      "recebeValeTransporte": "checkbox — desconto entra automaticamente na folha"
+    },
+    "bancarios": ["pisPasep", "ctpsNumero", "ctpsSerie", "banco", "agencia", "conta", "chavePix"],
+    "observacoes": true
+  },
+  "folha": {
+    "avisoTabelas": "INSS e IRRF seguem tabelas vigentes em 2026",
+    "geraPara": "funcionários ativos CLT/temporário",
+    "calcula": ["INSS", "IRRF", "FGTS"],
+    "ajustavelAntesDeFechar": true,
+    "tipos": ["Mensal", "13º salário — 1ª parcela", "13º salário — 2ª parcela"]
+  },
+  "faltas": {
+    "campos": ["funcionario", "data", "tipo", "horas", "descricao"],
+    "tipos": [
+      "Falta injustificada",
+      "Falta justificada",
+      "Atestado médico",
+      "Atraso",
+      "Saída antecipada"
+    ],
+    "descontarDiaNaFolhaDefault": true,
+    "listaColunas": ["Funcionário", "Data", "Tipo", "Horas"]
+  },
+  "ferias": { "status": "aba existe — form detalhado ainda não printado" },
+  "calendario": { "status": "aba existe — print não capturado" }
+}
