@@ -1,6 +1,6 @@
 import { Document, Font, Page, Text, View } from "@react-pdf/renderer";
 import { numeroProposta } from "@/models/services/documento/formato";
-import { coresDoTema, ESPACOS, FONTES, NEUTROS, TAMANHOS } from "./tema";
+import { coresDoTema, FONTES, metricas, NEUTROS } from "./tema";
 import { TEXTOS } from "./textos";
 import type { DadosPdfProposta } from "./tipos";
 import { Aceite } from "./secoes/Aceite";
@@ -14,7 +14,9 @@ import { TabelaItens } from "./secoes/TabelaItens";
 
 Font.registerHyphenationCallback((palavra) => [palavra]);
 
-export function DocumentoProposta({ dados }: { dados: DadosPdfProposta }) {
+export function DocumentoProposta({ dados, escala = 1 }: { dados: DadosPdfProposta; escala?: number }) {
+  const m = metricas(escala);
+  const { espacos: ESPACOS, tamanhos: TAMANHOS } = m;
   const cores = coresDoTema(dados.corTema);
   const titulo = `${TEXTOS.rotuloDocumento} ${dados.numero ? numeroProposta(dados.numero) : ""} - ${dados.cliente.nome}`;
 
@@ -32,46 +34,55 @@ export function DocumentoProposta({ dados }: { dados: DadosPdfProposta }) {
           backgroundColor: NEUTROS.branco,
         }}
       >
-        {dados.previa ? <MarcaPrevia cores={cores} /> : null}
-        <CabecalhoContinuacao dados={dados} cores={cores} />
-        <Cabecalho dados={dados} cores={cores} />
-        <BlocoCliente dados={dados} cores={cores} />
+        {dados.previa ? <MarcaPrevia cores={cores} m={m} /> : null}
+        <CabecalhoContinuacao dados={dados} cores={cores} m={m} />
+        <Cabecalho dados={dados} cores={cores} m={m} />
+        <BlocoCliente dados={dados} cores={cores} m={m} />
 
-        <View style={{ marginTop: ESPACOS.entreSecoes + 2 }}>
-          <Text style={{ fontSize: TAMANHOS.titulo, fontFamily: FONTES.negrito, color: cores.escuro, lineHeight: 1.2 }}>
+        <View style={{ marginTop: ESPACOS.entreSecoes }}>
+          <Text style={{ fontSize: TAMANHOS.titulo, fontFamily: FONTES.negrito, color: cores.escuro, lineHeight: 1.15 }}>
             {dados.titulo}
           </Text>
-          <View style={{ width: 46, height: 3, backgroundColor: cores.principal, marginTop: 7, marginBottom: 9, borderRadius: 2 }} />
-          <Paragrafo texto={dados.introducao?.trim() || TEXTOS.introducaoPadrao} />
+          <View
+            style={{
+              width: 32,
+              height: 2,
+              backgroundColor: cores.principal,
+              marginTop: 4,
+              marginBottom: 4,
+              borderRadius: 1,
+            }}
+          />
+          <Paragrafo texto={dados.introducao?.trim() || TEXTOS.introducaoPadrao} m={m} />
         </View>
 
         {dados.escopo?.trim() ? (
-          <Secao>
-            <TituloSecao texto={TEXTOS.secaoEscopo} cores={cores} />
-            <Paragrafo texto={dados.escopo} />
+          <Secao m={m}>
+            <TituloSecao texto={TEXTOS.secaoEscopo} cores={cores} m={m} />
+            <Paragrafo texto={dados.escopo} m={m} />
           </Secao>
         ) : null}
 
-        <Secao>
-          <TituloSecao texto={TEXTOS.secaoItens} cores={cores} />
-          <TabelaItens itens={dados.itens} cores={cores} />
-          <QuadroTotais dados={dados} cores={cores} />
+        <Secao m={m}>
+          <TituloSecao texto={TEXTOS.secaoItens} cores={cores} m={m} />
+          <TabelaItens itens={dados.itens} cores={cores} m={m} />
+          <QuadroTotais dados={dados} cores={cores} m={m} />
         </Secao>
 
-        <Secao semQuebra>
-          <TituloSecao texto={TEXTOS.secaoCondicoes} cores={cores} />
-          <Condicoes dados={dados} cores={cores} />
+        <Secao m={m}>
+          <TituloSecao texto={TEXTOS.secaoCondicoes} cores={cores} m={m} />
+          <Condicoes dados={dados} cores={cores} m={m} />
         </Secao>
 
         {dados.observacoes?.trim() ? (
-          <Secao>
-            <TituloSecao texto={TEXTOS.secaoObservacoes} cores={cores} />
-            <Paragrafo texto={dados.observacoes} />
+          <Secao m={m}>
+            <TituloSecao texto={TEXTOS.secaoObservacoes} cores={cores} m={m} />
+            <Paragrafo texto={dados.observacoes} m={m} />
           </Secao>
         ) : null}
 
-        <Aceite dados={dados} cores={cores} />
-        <Rodape dados={dados} cores={cores} />
+        <Aceite dados={dados} cores={cores} m={m} />
+        <Rodape dados={dados} cores={cores} m={m} />
       </Page>
     </Document>
   );

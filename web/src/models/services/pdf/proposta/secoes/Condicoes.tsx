@@ -1,10 +1,11 @@
 import { Text, View } from "@react-pdf/renderer";
 import { dataBr } from "@/models/services/documento/formato";
-import { ESPACOS, FONTES, NEUTROS, TAMANHOS, type CoresTema } from "../tema";
+import { FONTES, NEUTROS, type CoresTema, type Metricas } from "../tema";
 import { TEXTOS } from "../textos";
 import type { DadosPdfProposta } from "../tipos";
 
-export function Condicoes({ dados, cores }: { dados: DadosPdfProposta; cores: CoresTema }) {
+export function Condicoes({ dados, cores, m }: { dados: DadosPdfProposta; cores: CoresTema; m: Metricas }) {
+  const { espacos: ESPACOS, tamanhos: TAMANHOS } = m;
   const cartoes: Array<{ titulo: string; texto: string; apoio?: string }> = [
     { titulo: TEXTOS.pagamento, texto: dados.condicoesPagamento?.trim() || TEXTOS.aCombinar },
     { titulo: TEXTOS.prazo, texto: dados.prazoExecucao?.trim() || TEXTOS.aCombinar },
@@ -16,20 +17,20 @@ export function Condicoes({ dados, cores }: { dados: DadosPdfProposta; cores: Co
   ];
 
   return (
-    <View style={{ flexDirection: "row" }} wrap={false}>
+    <View style={{ flexDirection: "row" }}>
       {cartoes.map((cartao, indice) => (
         <View
           key={cartao.titulo}
           style={{
             flex: 1,
-            marginLeft: indice === 0 ? 0 : 10,
-            borderWidth: 1,
+            marginLeft: indice === 0 ? 0 : 6,
+            borderWidth: 0.8,
             borderColor: NEUTROS.borda,
-            borderTopWidth: 3,
+            borderTopWidth: 2.5,
             borderTopColor: cores.principal,
             borderRadius: ESPACOS.raio,
-            paddingVertical: 9,
-            paddingHorizontal: 11,
+            paddingVertical: ESPACOS.paddingCartao,
+            paddingHorizontal: ESPACOS.paddingCartao + 2,
             backgroundColor: NEUTROS.branco,
           }}
         >
@@ -38,14 +39,16 @@ export function Condicoes({ dados, cores }: { dados: DadosPdfProposta; cores: Co
               fontSize: TAMANHOS.minimo,
               fontFamily: FONTES.negrito,
               color: cores.escuro,
-              letterSpacing: 0.6,
+              letterSpacing: 0.4,
             }}
           >
             {cartao.titulo.toUpperCase()}
           </Text>
-          <Text style={{ fontSize: TAMANHOS.corpo, color: NEUTROS.texto, marginTop: 4, lineHeight: 1.45 }}>{cartao.texto}</Text>
+          <Text style={{ fontSize: TAMANHOS.corpo, color: NEUTROS.texto, marginTop: 2, lineHeight: 1.28 }}>
+            {cartao.texto}
+          </Text>
           {cartao.apoio ? (
-            <Text style={{ fontSize: TAMANHOS.minimo + 0.5, color: NEUTROS.textoFraco, marginTop: 3 }}>{cartao.apoio}</Text>
+            <Text style={{ fontSize: TAMANHOS.minimo, color: NEUTROS.textoFraco, marginTop: 2 }}>{cartao.apoio}</Text>
           ) : null}
         </View>
       ))}

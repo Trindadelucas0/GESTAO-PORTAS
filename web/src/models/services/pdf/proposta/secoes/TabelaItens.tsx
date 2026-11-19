@@ -1,6 +1,6 @@
 import { Text, View } from "@react-pdf/renderer";
 import { moeda } from "@/models/services/documento/formato";
-import { ESPACOS, FONTES, NEUTROS, TAMANHOS, type CoresTema } from "../tema";
+import { FONTES, NEUTROS, type CoresTema, type Metricas } from "../tema";
 import { TEXTOS } from "../textos";
 import type { ItemPdf } from "../tipos";
 
@@ -17,23 +17,24 @@ function quantidadeFormatada(valor: number): string {
   return valor.toLocaleString("pt-BR", { maximumFractionDigits: 4 });
 }
 
-export function TabelaItens({ itens, cores }: { itens: ItemPdf[]; cores: CoresTema }) {
+export function TabelaItens({ itens, cores, m }: { itens: ItemPdf[]; cores: CoresTema; m: Metricas }) {
+  const { espacos: ESPACOS, tamanhos: TAMANHOS } = m;
   const celulaCabecalho = {
     fontFamily: FONTES.negrito,
-    fontSize: TAMANHOS.pequeno,
+    fontSize: TAMANHOS.minimo,
     color: cores.sobrePrincipal,
   };
 
   return (
-    <View style={{ borderRadius: ESPACOS.raio, borderWidth: 1, borderColor: cores.claro }}>
+    <View style={{ borderRadius: ESPACOS.raio, borderWidth: 0.8, borderColor: cores.claro }}>
       <View
         style={{
           flexDirection: "row",
           backgroundColor: cores.principal,
-          paddingVertical: 7,
-          paddingHorizontal: 8,
-          borderTopLeftRadius: ESPACOS.raio - 1,
-          borderTopRightRadius: ESPACOS.raio - 1,
+          paddingVertical: ESPACOS.paddingLinha,
+          paddingHorizontal: 6,
+          borderTopLeftRadius: Math.max(0, ESPACOS.raio - 1),
+          borderTopRightRadius: Math.max(0, ESPACOS.raio - 1),
         }}
       >
         <Text style={[celulaCabecalho, { flex: COLUNAS.item }]}>{TEXTOS.colunaItem}</Text>
@@ -51,31 +52,31 @@ export function TabelaItens({ itens, cores }: { itens: ItemPdf[]; cores: CoresTe
           style={{
             flexDirection: "row",
             alignItems: "flex-start",
-            paddingVertical: 7,
-            paddingHorizontal: 8,
+            paddingVertical: ESPACOS.paddingLinha,
+            paddingHorizontal: 6,
             backgroundColor: indice % 2 === 1 ? cores.zebra : NEUTROS.branco,
-            borderTopWidth: indice === 0 ? 0 : 0.5,
+            borderTopWidth: indice === 0 ? 0 : 0.4,
             borderTopColor: NEUTROS.borda,
           }}
         >
           <Text style={{ flex: COLUNAS.item, fontSize: TAMANHOS.pequeno, color: cores.principal, fontFamily: FONTES.negrito }}>
             {String(item.posicao).padStart(2, "0")}
           </Text>
-          <View style={{ flex: COLUNAS.descricao, paddingRight: 8 }}>
+          <View style={{ flex: COLUNAS.descricao, paddingRight: 6 }}>
             <Text style={{ fontSize: TAMANHOS.corpo, fontFamily: FONTES.negrito, color: NEUTROS.texto }}>{item.descricao}</Text>
             {item.detalhe ? (
-              <Text style={{ fontSize: TAMANHOS.pequeno, color: NEUTROS.textoFraco, marginTop: 2, lineHeight: 1.4 }}>
+              <Text style={{ fontSize: TAMANHOS.minimo, color: NEUTROS.textoFraco, marginTop: 1, lineHeight: 1.25 }}>
                 {item.detalhe}
               </Text>
             ) : null}
           </View>
-          <Text style={{ flex: COLUNAS.unidade, fontSize: TAMANHOS.pequeno + 0.5, textAlign: "center", color: NEUTROS.textoSuave }}>
+          <Text style={{ flex: COLUNAS.unidade, fontSize: TAMANHOS.pequeno, textAlign: "center", color: NEUTROS.textoSuave }}>
             {item.unidade}
           </Text>
-          <Text style={{ flex: COLUNAS.quantidade, fontSize: TAMANHOS.pequeno + 0.5, textAlign: "right", color: NEUTROS.textoSuave }}>
+          <Text style={{ flex: COLUNAS.quantidade, fontSize: TAMANHOS.pequeno, textAlign: "right", color: NEUTROS.textoSuave }}>
             {quantidadeFormatada(item.quantidade)}
           </Text>
-          <Text style={{ flex: COLUNAS.unitario, fontSize: TAMANHOS.pequeno + 0.5, textAlign: "right", color: NEUTROS.textoSuave }}>
+          <Text style={{ flex: COLUNAS.unitario, fontSize: TAMANHOS.pequeno, textAlign: "right", color: NEUTROS.textoSuave }}>
             {moeda(item.valorUnitario)}
           </Text>
           <Text

@@ -13,6 +13,7 @@ export function WizardShell({
   actions,
   children,
   wide,
+  full,
 }: {
   propostaId: string;
   current: WizardStage;
@@ -22,9 +23,12 @@ export function WizardShell({
   children: React.ReactNode;
   /** Apuração/ficha usam layout mais largo */
   wide?: boolean;
+  /** Proposta comercial: formulário e PDF lado a lado, na largura da página. */
+  full?: boolean;
 }) {
+  const maxWidth = full ? "100%" : wide ? 1120 : 880;
   return (
-    <div className="page-enter" style={{ maxWidth: wide ? 1120 : 880, margin: "0 auto" }}>
+    <div className="page-enter" style={{ maxWidth, margin: "0 auto" }}>
       <TopStages propostaId={propostaId} current={current} />
       <PageHeader title={title} subtitle={subtitle} actions={actions} />
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>

@@ -38,6 +38,7 @@ import {
 } from "@ant-design/icons";
 import { WizardShell } from "@/components/propostas/WizardShell";
 import { StatusPill } from "@/components/ModuleFrame";
+import { useAtraso, useEhMovel } from "@/hooks/useTela";
 import { useFeedback } from "@/lib/feedback";
 import { money } from "@/lib/utils";
 import { ItensDocumento } from "./ItensDocumento";
@@ -68,8 +69,8 @@ export function EditorDocumento() {
   const [salvando, setSalvando] = useState(false);
   const [logoUrl, setLogoUrl] = useState("");
   const [logoVersao, setLogoVersao] = useState(0);
-  const [corpoAtrasado, setCorpoAtrasado] = useState<ReturnType<typeof corpoDaProposta> | null>(null);
   const [erro, setErro] = useState("");
+  const ehMovel = useEhMovel();
 
   async function carregar(sugerir = false) {
     const resposta = await fetch(`/api/propostas/${id}/documento${sugerir ? "?sugerir=1" : ""}`);
@@ -101,12 +102,7 @@ export function EditorDocumento() {
     () => (doc ? corpoDaProposta({ ...(valores ?? { modoCliente: "cadastro" }) }, id, logoVersao) : null),
     [valores, id, logoVersao, doc],
   );
-
-  useEffect(() => {
-    if (!corpo || !editavel) return;
-    const timer = window.setTimeout(() => setCorpoAtrasado(corpo), 700);
-    return () => window.clearTimeout(timer);
-  }, [corpo, editavel]);
+  const corpoPrevia = useAtraso(corpo, 700);
 
   async function salvar() {
     try {
@@ -286,8 +282,8 @@ export function EditorDocumento() {
       propostaId={id}
       current="documento"
       title="Proposta comercial"
-      subtitle={`#${doc.numero} · ${doc.clienteNome || "Sem cliente"}`}
-      wide
+      subtitle={`#${doc.numero} · ${doc.clienteNome || "Sem cliente"} · o PDF fica ao lado enquanto você edita`}
+      full
       actions={
         <Space wrap>
           <StatusPill>{STATUS_LABEL[situacao] || situacao}</StatusPill>
@@ -334,21 +330,32 @@ export function EditorDocumento() {
         description={`A apuração usada na aprovação e na ordem de produção continua em ${money(doc.valorFinal)}.`}
       />
 
-      <div className="no-print" style={{ marginBottom: 12 }}>
+      {ehMovel ? (
         <Segmented
           block
+          className="no-print"
           value={aba}
           onChange={(valor) => setAba(valor as "editar" | "visualizar")}
           options={[
-            { label: "Editar", value: "editar" },
-            { label: "Prévia", value: "visualizar" },
+            { label: "Editar", value: "editar", icon: <EditOutlined /> },
+            { label: "Visualizar PDF", value: "visualizar", icon: <EyeOutlined /> },
           ]}
-          style={{ maxWidth: 280 }}
         />
-      </div>
+      ) : null}
 
-      <Row gutter={[16, 16]}>
-        <Col xs={24} xl={12} style={{ display: aba === "visualizar" ? "none" : undefined }}>
+      <div
+        style={
+          ehMovel
+            ? undefined
+            : {
+                display: "grid",
+                gridTemplateColumns: "minmax(380px, 0.92fr) minmax(420px, 1.08fr)",
+                gap: 20,
+                alignItems: "start",
+              }
+        }
+      >
+        <div style={{ display: ehMovel && aba !== "editar" ? "none" : "block", minWidth: 0 }}>
           <Form form={formulario} layout="vertical" disabled={!editavel} requiredMark="optional">
             <Flex vertical gap={16}>
               <Card size="small" title={<span><UserOutlined /> Cliente</span>}>
@@ -503,29 +510,20 @@ export function EditorDocumento() {
               </Card>
             </Flex>
           </Form>
-        </Col>
-        <Col xs={24} xl={12} style={{ display: aba === "editar" ? "none" : undefined }}>
-          {editavel && !corpoAtrasado ? (
-            <Flex align="center" justify="center" style={{ height: "min(78vh, 920px)", background: "#525659", borderRadius: 8 }}>
-              <Text style={{ color: "#d1d5db" }}>Preparando a prévia…</Text>
-            </Flex>
-          ) : (
+        </div>
+        <div style={{ minWidth: 0, display: ehMovel && aba !== "visualizar" ? "none" : "block" }}>
+          <div style={ehMovel ? undefined : { position: "sticky", top: 72 }}>
             <PreviaPdf
-              corpo={editavel ? corpoAtrasado ?? undefined : undefined}
+              corpo={editavel ? (corpoPrevia ?? corpo) ?? undefined : undefined}
               caminhoOficial={editavel ? undefined : `/api/propostas/${id}/pdf`}
-              altura="min(78vh, 920px)"
+              altura={ehMovel ? "calc(100vh - 220px)" : "calc(100vh - 156px)"}
             />
-          )}
-          <Text type="secondary" style={{ display: "block", marginTop: 8, fontSize: 12 }}>
-            A prévia usa o mesmo PDF que o cliente recebe. Enquanto edita, ela traz a marca “PRÉVIA”.
-          </Text>
-        </Col>
-      </Row>
-      <style>{`
-        @media (min-width: 1200px) {
-          .ant-col-xl-12 { display: block !important; }
-        }
-      `}</style>
+            <Text type="secondary" style={{ display: "block", marginTop: 8, fontSize: 12 }}>
+              A prévia é o mesmo PDF de uma página que o cliente recebe. Enquanto edita, ela traz a marca “PRÉVIA”.
+            </Text>
+          </div>
+        </div>
+      </div>
     </WizardShell>
   );
 }

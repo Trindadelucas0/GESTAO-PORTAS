@@ -22,6 +22,10 @@ export function PreviaPdf({
   const chave = caminhoOficial ?? JSON.stringify(corpo ?? null);
 
   useEffect(() => {
+    if (!caminhoOficial && (corpo == null || chave === "null")) {
+      setGerando(false);
+      return;
+    }
     controlador.current?.abort();
     const atual = new AbortController();
     controlador.current = atual;
@@ -76,7 +80,7 @@ export function PreviaPdf({
       style={{
         position: "relative",
         height: altura,
-        borderRadius: 8,
+        borderRadius: 12,
         overflow: "hidden",
         border: "1px solid var(--border, #e5e7eb)",
         background: "#525659",

@@ -1,34 +1,54 @@
 import { Text, View } from "@react-pdf/renderer";
-import { ESPACOS, FONTES, NEUTROS, TAMANHOS, type CoresTema } from "../tema";
+import { FONTES, NEUTROS, type CoresTema, type Metricas } from "../tema";
 import { TEXTOS } from "../textos";
 import type { DadosPdfProposta } from "../tipos";
 import { TituloSecao } from "./comum";
 
-export function Aceite({ dados, cores }: { dados: DadosPdfProposta; cores: CoresTema }) {
+export function Aceite({ dados, cores, m }: { dados: DadosPdfProposta; cores: CoresTema; m: Metricas }) {
+  const { espacos: ESPACOS, tamanhos: TAMANHOS } = m;
+  const local = dados.empresa.municipio
+    ? `${dados.empresa.municipio}, ____ / ____ / ________`
+    : TEXTOS.localData;
+
   return (
-    <View style={{ marginTop: ESPACOS.entreSecoes + 4 }} wrap={false}>
-      <TituloSecao texto={TEXTOS.secaoAceite} cores={cores} />
-      <Text style={{ fontSize: TAMANHOS.pequeno + 0.5, color: NEUTROS.textoSuave, lineHeight: 1.5 }}>{TEXTOS.textoAceite}</Text>
-
-      <View style={{ flexDirection: "row", marginTop: 38 }}>
-        <Assinatura titulo={TEXTOS.assinaturaEmpresa} nome={dados.empresa.nome} cores={cores} />
-        <View style={{ width: 36 }} />
-        <Assinatura titulo={TEXTOS.assinaturaCliente} nome={dados.cliente.nome} cores={cores} />
+    <View style={{ marginTop: ESPACOS.entreSecoes }}>
+      <TituloSecao texto={TEXTOS.secaoAceite} cores={cores} m={m} />
+      <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+        <View style={{ flex: 1.4, paddingRight: 12 }}>
+          <Text style={{ fontSize: TAMANHOS.pequeno, color: NEUTROS.textoSuave, lineHeight: 1.32 }}>
+            {TEXTOS.textoAceite}
+          </Text>
+          <Text style={{ fontSize: TAMANHOS.minimo, color: NEUTROS.textoFraco, marginTop: ESPACOS.folgaAssinatura }}>
+            {local}
+          </Text>
+        </View>
+        <Assinatura titulo={TEXTOS.assinaturaEmpresa} nome={dados.empresa.nome} cores={cores} m={m} />
+        <View style={{ width: 14 }} />
+        <Assinatura titulo={TEXTOS.assinaturaCliente} nome={dados.cliente.nome} cores={cores} m={m} />
       </View>
-
-      <Text style={{ fontSize: TAMANHOS.pequeno, color: NEUTROS.textoFraco, marginTop: 18 }}>
-        {dados.empresa.municipio ? `${dados.empresa.municipio}, ____ de ______________ de ________` : TEXTOS.localData}
-      </Text>
     </View>
   );
 }
 
-function Assinatura({ titulo, nome, cores }: { titulo: string; nome: string; cores: CoresTema }) {
+function Assinatura({
+  titulo,
+  nome,
+  cores,
+  m,
+}: {
+  titulo: string;
+  nome: string;
+  cores: CoresTema;
+  m: Metricas;
+}) {
+  const { tamanhos: TAMANHOS } = m;
   return (
-    <View style={{ flex: 1 }}>
-      <View style={{ height: 1, backgroundColor: cores.escuro }} />
-      <Text style={{ fontSize: TAMANHOS.corpo, fontFamily: FONTES.negrito, color: NEUTROS.texto, marginTop: 5 }}>{nome}</Text>
-      <Text style={{ fontSize: TAMANHOS.minimo + 0.5, color: NEUTROS.textoFraco, marginTop: 1 }}>{titulo}</Text>
+    <View style={{ flex: 1, paddingTop: 2 }}>
+      <View style={{ height: 0.8, backgroundColor: cores.escuro }} />
+      <Text style={{ fontSize: TAMANHOS.pequeno, fontFamily: FONTES.negrito, color: NEUTROS.texto, marginTop: 3 }}>
+        {nome}
+      </Text>
+      <Text style={{ fontSize: TAMANHOS.minimo, color: NEUTROS.textoFraco, marginTop: 1 }}>{titulo}</Text>
     </View>
   );
 }
