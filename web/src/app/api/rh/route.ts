@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/models/db/prisma";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { withApi } from "@/lib/apiError";
 
 function calcInss(salario: number) {
@@ -19,8 +19,8 @@ function calcIrrf(base: number) {
 }
 
 export const GET = withApi(async () => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("RH");
+  if (acesso instanceof NextResponse) return acesso;
   const [funcionarios, faltas, ferias, folhas, calendario] = await Promise.all([
     prisma.funcionario.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.faltaRh.findMany({ orderBy: { data: "desc" }, take: 100 }),
@@ -32,8 +32,8 @@ export const GET = withApi(async () => {
 });
 
 export const POST = withApi(async (req: Request) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("RH");
+  if (acesso instanceof NextResponse) return acesso;
   const body = await req.json();
 
   if (body.action === "funcionario") {

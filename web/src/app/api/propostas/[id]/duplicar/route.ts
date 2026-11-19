@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { withApi } from "@/lib/apiError";
 import { duplicarDocumento } from "@/models/services/documento/documentoService";
 import { responderErroDocumento } from "@/models/services/pdf/proposta/resposta";
 
 export const POST = withApi(async (_req: Request, ctx: { params: Promise<{ id: string }> }) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Orçamentos");
+  if (acesso instanceof NextResponse) return acesso;
+  const session = acesso;
   const { id } = await ctx.params;
   try {
     const copia = await duplicarDocumento(id, session.id);

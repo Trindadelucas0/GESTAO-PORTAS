@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { withApi } from "@/lib/apiError";
 import { documentoSchema } from "@/models/services/documento/schema";
 import { obterDocumento, salvarDocumento } from "@/models/services/documento/documentoService";
 import { responderErroDocumento } from "@/models/services/pdf/proposta/resposta";
 
 export const GET = withApi(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Orçamentos");
+  if (acesso instanceof NextResponse) return acesso;
   const { id } = await ctx.params;
   const sugerir = new URL(req.url).searchParams.get("sugerir") === "1";
   try {
@@ -20,8 +20,8 @@ export const GET = withApi(async (req: Request, ctx: { params: Promise<{ id: str
 });
 
 export const PUT = withApi(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Orçamentos");
+  if (acesso instanceof NextResponse) return acesso;
   const { id } = await ctx.params;
   try {
     const dados = documentoSchema.parse(await req.json());

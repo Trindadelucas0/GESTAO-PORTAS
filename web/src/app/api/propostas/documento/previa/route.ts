@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { prisma } from "@/models/db/prisma";
 import { withApi } from "@/lib/apiError";
 import { documentoSchema } from "@/models/services/documento/schema";
@@ -11,8 +11,9 @@ export const runtime = "nodejs";
 type ItemBruto = Record<string, unknown>;
 
 export const POST = withApi(async (req: Request) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Orçamentos");
+  if (acesso instanceof NextResponse) return acesso;
+  const session = acesso;
 
   let bruto: Record<string, unknown>;
   try {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { calcularTotaisDocumento } from "../src/models/services/documento/totais";
 import { valorPorExtenso } from "../src/models/services/documento/extenso";
 import { sugerirDocumento } from "../src/models/services/documento/sugerir";
+import { abasEfetivas, rotaPermitida } from "../src/lib/abas";
 
 const semDesconto = calcularTotaisDocumento(
   [
@@ -64,5 +65,13 @@ const materiais = sugerirDocumento({
 assert.equal(materiais.itens[0].descricao, "Guia");
 assert.equal(materiais.itens[1].descricao, "Impostos e encargos");
 assert.equal(materiais.itens[1].valorUnitario, 18);
+
+assert.equal(abasEfetivas(null), null);
+assert.equal(abasEfetivas([]), null);
+assert.equal(abasEfetivas([""]), null);
+assert.deepEqual(abasEfetivas(["Orçamentos"]), ["Orçamentos"]);
+assert.equal(rotaPermitida("/rh", null), true);
+assert.equal(rotaPermitida("/rh", ["Orçamentos"]), false);
+assert.equal(rotaPermitida("/propostas/1/documento", ["Orçamentos"]), true);
 
 console.log("test:documento ok");

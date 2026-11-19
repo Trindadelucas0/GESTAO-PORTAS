@@ -1,7 +1,7 @@
 import { prisma } from "@/models/db/prisma";
 import { revalidatePath } from "next/cache";
 import { PessoaCadastroClient } from "@/components/cadastros/PessoaCadastroClient";
-import { bloquearSemSessao } from "@/lib/auth";
+import { negarSemModulo } from "@/lib/permissao";
 
 function pessoaData(formData: FormData) {
   return {
@@ -18,7 +18,7 @@ function pessoaData(formData: FormData) {
 
 async function criar(formData: FormData) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Cadastros");
   if (bloqueio) return bloqueio;
   const data = pessoaData(formData);
   if (!data.nome) return { ok: false, error: "Nome obrigatório" };
@@ -31,7 +31,7 @@ async function criar(formData: FormData) {
 
 async function atualizar(id: string, formData: FormData) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Cadastros");
   if (bloqueio) return bloqueio;
   const data = pessoaData(formData);
   if (!data.nome) return { ok: false, error: "Nome obrigatório" };
@@ -42,7 +42,7 @@ async function atualizar(id: string, formData: FormData) {
 
 async function excluir(id: string) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Cadastros");
   if (bloqueio) return bloqueio;
   await prisma.cadastroPessoa.delete({ where: { id } }).catch(() => null);
   revalidatePath("/cadastros/transportadoras");

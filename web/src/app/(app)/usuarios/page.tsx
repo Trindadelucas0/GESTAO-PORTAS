@@ -1,5 +1,6 @@
 import { prisma } from "@/models/db/prisma";
-import { bloquearSemSessao, hashPassword } from "@/lib/auth";
+import { hashPassword } from "@/lib/auth";
+import { negarSemModulo } from "@/lib/permissao";
 import { revalidatePath } from "next/cache";
 import { UsuariosClient } from "@/components/modules/usuarios/UsuariosClient";
 
@@ -21,7 +22,7 @@ const ABAS = [
 
 async function criar(formData: FormData) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Usuários");
   if (bloqueio) return bloqueio;
   const name = String(formData.get("name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
@@ -48,7 +49,7 @@ async function criar(formData: FormData) {
 
 async function excluir(id: string) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Usuários");
   if (bloqueio) return bloqueio;
   const count = await prisma.user.count();
   if (count <= 1) return { ok: false, error: "Não é possível excluir o último usuário" };

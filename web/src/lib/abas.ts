@@ -16,10 +16,16 @@ const REGRAS: { prefix: string; aba: string }[] = [
   { prefix: "/usuarios", aba: "Usuários" },
 ];
 
-/** `null` = todas as abas (usuário antigo, sem lista gravada). */
+/**
+ * `null` = todas as abas.
+ * Lista ausente, nula ou vazia é o administrador com acesso total.
+ * Uma lista com itens restringe o menu, as páginas, as APIs e as server actions.
+ */
 export function abasEfetivas(raw: unknown): string[] | null {
   if (!Array.isArray(raw)) return null;
-  return raw.map((item) => String(item)).filter(Boolean);
+  const lista = raw.map((item) => String(item)).filter(Boolean);
+  if (lista.length === 0) return null;
+  return lista;
 }
 
 export function abaDaRota(pathname: string): string | null {

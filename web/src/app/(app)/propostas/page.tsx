@@ -7,11 +7,11 @@ import { money } from "@/lib/utils";
 import { KpiStrip, PageHeader } from "@/components/patterns";
 import { FilterForm } from "@/components/patterns/FilterForm";
 import { PropostasTable, type PropostaRow } from "@/components/modules/propostas/PropostasTable";
-import { bloquearSemSessao } from "@/lib/auth";
+import { negarSemModulo } from "@/lib/permissao";
 
 async function deleteProposta(formData: FormData) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Orçamentos");
   if (bloqueio) return bloqueio;
   const id = String(formData.get("id") || "");
   if (!id) return;

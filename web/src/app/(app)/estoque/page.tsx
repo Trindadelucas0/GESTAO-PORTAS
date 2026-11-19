@@ -1,11 +1,11 @@
 import { prisma } from "@/models/db/prisma";
 import { revalidatePath } from "next/cache";
 import { EstoqueClient } from "@/components/modules/estoque/EstoqueClient";
-import { bloquearSemSessao } from "@/lib/auth";
+import { negarSemModulo } from "@/lib/permissao";
 
 async function salvar(formData: FormData) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Estoque");
   if (bloqueio) return bloqueio;
   const id = String(formData.get("id") || "");
   const nome = String(formData.get("nome") || "").trim();
@@ -28,7 +28,7 @@ async function salvar(formData: FormData) {
 
 async function ajustar(formData: FormData) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Estoque");
   if (bloqueio) return bloqueio;
   const id = String(formData.get("id") || "");
   const delta = Number(formData.get("delta") || 0);
@@ -44,7 +44,7 @@ async function ajustar(formData: FormData) {
 
 async function excluir(id: string) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Estoque");
   if (bloqueio) return bloqueio;
   await prisma.estoqueItem.delete({ where: { id } }).catch(() => null);
   revalidatePath("/estoque");

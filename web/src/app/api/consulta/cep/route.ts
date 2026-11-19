@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { isValidCep, onlyDigits } from "@/lib/documento";
 import { BrasilApiError, fetchCep } from "@/models/services/brasilApi";
 import { withApi } from "@/lib/apiError";
 
 export const GET = withApi(async (req: Request) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Cadastros");
+  if (acesso instanceof NextResponse) return acesso;
 
   const { searchParams } = new URL(req.url);
   const cep = onlyDigits(searchParams.get("cep") || "");

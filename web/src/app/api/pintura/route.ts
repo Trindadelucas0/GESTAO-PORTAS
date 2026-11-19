@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/models/db/prisma";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import type { Prisma } from "@prisma/client";
 import { withApi } from "@/lib/apiError";
 
@@ -21,8 +21,8 @@ async function resolveCliente(clienteIdRaw: unknown) {
 }
 
 export const GET = withApi(async () => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Pintura");
+  if (acesso instanceof NextResponse) return acesso;
   const [orcamentos, agenda, clientes] = await Promise.all([
     prisma.pinturaOrcamento.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.pinturaAgenda.findMany({ orderBy: { data: "asc" } }),
@@ -35,8 +35,8 @@ export const GET = withApi(async () => {
 });
 
 export const POST = withApi(async (req: Request) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Pintura");
+  if (acesso instanceof NextResponse) return acesso;
   const body = await req.json();
 
   if (body.action === "orcamento" || body.action === "update_orcamento") {

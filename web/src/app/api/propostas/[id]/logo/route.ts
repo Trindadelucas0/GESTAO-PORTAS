@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { withApi } from "@/lib/apiError";
 import { saveUpload } from "@/models/services/upload";
 import { definirLogoDocumento } from "@/models/services/documento/documentoService";
 import { responderErroDocumento } from "@/models/services/pdf/proposta/resposta";
 
 export const POST = withApi(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Orçamentos");
+  if (acesso instanceof NextResponse) return acesso;
   const { id } = await ctx.params;
   const form = await req.formData();
   const file = form.get("file");
@@ -33,8 +33,8 @@ export const POST = withApi(async (req: Request, ctx: { params: Promise<{ id: st
 });
 
 export const DELETE = withApi(async (_req: Request, ctx: { params: Promise<{ id: string }> }) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Orçamentos");
+  if (acesso instanceof NextResponse) return acesso;
   const { id } = await ctx.params;
   try {
     await definirLogoDocumento(id, "");

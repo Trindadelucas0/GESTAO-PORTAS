@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { prisma } from "@/models/db/prisma";
 import { saveUpload } from "@/models/services/upload";
 import { withApi } from "@/lib/apiError";
 
 export const POST = withApi(async (req: Request) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const form = await req.formData();
   const file = form.get("file");
   const clienteId = String(form.get("clienteId") || "");
   const empresa = form.get("empresa") === "1";
+  const acesso = await exigirAcessoApi(empresa ? "Configurações" : ["Orçamentos", "Cadastros"]);
+  if (acesso instanceof NextResponse) return acesso;
 
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Arquivo obrigatório" }, { status: 400 });

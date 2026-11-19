@@ -25,4 +25,4 @@ Validação · Empty
 Criar · Editar · Excluir · Reset senha
 
 ## Regras
-Senha bcrypt, obrigatória na criação (mínimo 8 caracteres) · abas JSON filtram o menu e bloqueiam a rota · lista vazia no banco (usuário antigo) mantém acesso total
+Senha bcrypt, obrigatória na criação (mínimo 8 caracteres) · abas JSON filtram o menu, as páginas, as APIs autenticadas e as server actions · lista vazia ou ausente mantém acesso total · sem a aba a API responde 403

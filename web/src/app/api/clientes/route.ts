@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/models/db/prisma";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { withApi } from "@/lib/apiError";
 
 export const GET = withApi(async () => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi(["Orçamentos", "Cadastros"]);
+  if (acesso instanceof NextResponse) return acesso;
   return NextResponse.json(await prisma.cliente.findMany({ orderBy: { createdAt: "desc" } }));
 });
 
 export const POST = withApi(async (req: Request) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi(["Orçamentos", "Cadastros"]);
+  if (acesso instanceof NextResponse) return acesso;
+  const session = acesso;
   const body = await req.json();
   const c = await prisma.cliente.create({
     data: {

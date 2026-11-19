@@ -2,11 +2,11 @@ import { prisma } from "@/models/db/prisma";
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { ExpedicaoClient } from "@/components/modules/expedicao/ExpedicaoClient";
-import { bloquearSemSessao } from "@/lib/auth";
+import { negarSemModulo } from "@/lib/permissao";
 
 async function addPacote(id: string, volumes: number) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Expedição");
   if (bloqueio) return bloqueio;
   if (!id) return { ok: false as const, error: "ID inválido" };
   if (!volumes || volumes < 1) return { ok: false as const, error: "Volumes inválidos" };
@@ -29,7 +29,7 @@ async function addPacote(id: string, volumes: number) {
 
 async function marcarEntregue(id: string) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Expedição");
   if (bloqueio) return bloqueio;
   if (!id) return { ok: false as const, error: "ID inválido" };
   await prisma.ordemProducao.update({ where: { id }, data: { status: "entregue" } });

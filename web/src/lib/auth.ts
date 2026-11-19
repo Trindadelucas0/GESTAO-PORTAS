@@ -66,13 +66,6 @@ export async function readSession(): Promise<SessionUser | null> {
   }
 }
 
-/** Server Actions: devolve o erro para o cliente em vez de executar sem login. */
-export async function bloquearSemSessao(): Promise<{ ok: false; error: string } | null> {
-  const session = await readSession();
-  if (!session) return { ok: false, error: "Sessão expirada. Entre novamente." };
-  return null;
-}
-
 export async function setSessionCookie(token: string) {
   const jar = await cookies();
   jar.set(COOKIE, token, {

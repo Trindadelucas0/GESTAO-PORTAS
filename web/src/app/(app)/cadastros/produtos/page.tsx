@@ -1,11 +1,11 @@
 import { prisma } from "@/models/db/prisma";
 import { revalidatePath } from "next/cache";
 import { ProdutosClient } from "@/components/cadastros/ProdutosClient";
-import { bloquearSemSessao } from "@/lib/auth";
+import { negarSemModulo } from "@/lib/permissao";
 
 async function criar(formData: FormData) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Cadastros");
   if (bloqueio) return bloqueio;
   const nome = String(formData.get("nome") || "").trim();
   if (!nome) return { ok: false, error: "Nome obrigatório" };
@@ -27,7 +27,7 @@ async function criar(formData: FormData) {
 
 async function atualizar(id: string, formData: FormData) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Cadastros");
   if (bloqueio) return bloqueio;
   const nome = String(formData.get("nome") || "").trim();
   if (!nome) return { ok: false, error: "Nome obrigatório" };
@@ -50,7 +50,7 @@ async function atualizar(id: string, formData: FormData) {
 
 async function excluir(id: string) {
   "use server";
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Cadastros");
   if (bloqueio) return bloqueio;
   await prisma.cadastroProduto.delete({ where: { id } }).catch(() => null);
   revalidatePath("/cadastros/produtos");
