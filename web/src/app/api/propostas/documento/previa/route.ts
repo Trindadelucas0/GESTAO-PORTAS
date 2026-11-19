@@ -15,11 +15,14 @@ export const POST = withApi(async (req: Request) => {
   if (acesso instanceof NextResponse) return acesso;
   const session = acesso;
 
-  let bruto: Record<string, unknown>;
+  let bruto: Record<string, unknown> | null;
   try {
-    bruto = (await req.json()) as Record<string, unknown>;
+    bruto = (await req.json()) as Record<string, unknown> | null;
   } catch {
     return NextResponse.json({ error: "Corpo da requisição não é um JSON válido." }, { status: 400 });
+  }
+  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) {
+    return NextResponse.json({ error: "Corpo da prévia inválido." }, { status: 400 });
   }
 
   const itensPreenchidos = Array.isArray(bruto.itens)

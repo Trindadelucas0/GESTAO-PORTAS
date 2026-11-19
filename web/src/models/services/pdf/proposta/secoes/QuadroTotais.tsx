@@ -1,34 +1,36 @@
 import { Text, View } from "@react-pdf/renderer";
 import { moeda } from "@/models/services/documento/formato";
 import { valorPorExtenso } from "@/models/services/documento/extenso";
-import { ESPACOS, FONTES, NEUTROS, TAMANHOS, type CoresTema } from "../tema";
+import { FONTES, NEUTROS, type CoresTema, type Metricas } from "../tema";
 import { TEXTOS } from "../textos";
 import type { DadosPdfProposta } from "../tipos";
 
-export function QuadroTotais({ dados, cores }: { dados: DadosPdfProposta; cores: CoresTema }) {
+export function QuadroTotais({ dados, cores, m }: { dados: DadosPdfProposta; cores: CoresTema; m: Metricas }) {
+  const { espacos: ESPACOS, tamanhos: TAMANHOS } = m;
   const temDesconto = dados.desconto > 0;
 
   return (
-    <View style={{ marginTop: 12, flexDirection: "row", justifyContent: "flex-end" }} wrap={false}>
-      <View style={{ width: 270 }}>
+    <View style={{ marginTop: 6, flexDirection: "row", justifyContent: "flex-end" }}>
+      <View style={{ width: 250 }}>
         {temDesconto ? (
           <>
-            <Linha rotulo={TEXTOS.subtotal} valor={moeda(dados.subtotal)} />
+            <Linha rotulo={TEXTOS.subtotal} valor={moeda(dados.subtotal)} m={m} />
             <Linha
               rotulo={dados.descontoRotulo ? `${TEXTOS.desconto} (${dados.descontoRotulo})` : TEXTOS.desconto}
               valor={`- ${moeda(dados.desconto)}`}
               cor={NEUTROS.desconto}
+              m={m}
             />
           </>
         ) : null}
 
         <View
           style={{
-            marginTop: temDesconto ? 6 : 0,
+            marginTop: temDesconto ? 4 : 0,
             backgroundColor: cores.principal,
             borderRadius: ESPACOS.raio,
-            paddingVertical: 10,
-            paddingHorizontal: 14,
+            paddingVertical: 6,
+            paddingHorizontal: 10,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
@@ -38,8 +40,8 @@ export function QuadroTotais({ dados, cores }: { dados: DadosPdfProposta; cores:
             style={{
               color: cores.sobrePrincipalSuave,
               fontFamily: FONTES.negrito,
-              fontSize: TAMANHOS.pequeno,
-              letterSpacing: 1,
+              fontSize: TAMANHOS.minimo,
+              letterSpacing: 0.6,
             }}
           >
             {TEXTOS.total}
@@ -50,8 +52,8 @@ export function QuadroTotais({ dados, cores }: { dados: DadosPdfProposta; cores:
         </View>
         <Text
           style={{
-            marginTop: 5,
-            fontSize: TAMANHOS.minimo + 0.5,
+            marginTop: 2,
+            fontSize: TAMANHOS.minimo,
             fontFamily: FONTES.italico,
             color: NEUTROS.textoFraco,
             textAlign: "right",
@@ -64,20 +66,20 @@ export function QuadroTotais({ dados, cores }: { dados: DadosPdfProposta; cores:
   );
 }
 
-function Linha({ rotulo, valor, cor }: { rotulo: string; valor: string; cor?: string }) {
+function Linha({ rotulo, valor, cor, m }: { rotulo: string; valor: string; cor?: string; m: Metricas }) {
   return (
     <View
       style={{
         flexDirection: "row",
         justifyContent: "space-between",
-        paddingVertical: 4,
-        paddingHorizontal: 14,
-        borderBottomWidth: 0.5,
+        paddingVertical: 2,
+        paddingHorizontal: 10,
+        borderBottomWidth: 0.4,
         borderBottomColor: NEUTROS.borda,
       }}
     >
-      <Text style={{ fontSize: TAMANHOS.corpo, color: NEUTROS.textoSuave }}>{rotulo}</Text>
-      <Text style={{ fontSize: TAMANHOS.corpo, color: cor ?? NEUTROS.texto, fontFamily: FONTES.negrito }}>{valor}</Text>
+      <Text style={{ fontSize: m.tamanhos.corpo, color: NEUTROS.textoSuave }}>{rotulo}</Text>
+      <Text style={{ fontSize: m.tamanhos.corpo, color: cor ?? NEUTROS.texto, fontFamily: FONTES.negrito }}>{valor}</Text>
     </View>
   );
 }

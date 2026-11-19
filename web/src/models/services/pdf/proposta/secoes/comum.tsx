@@ -1,34 +1,41 @@
 import { Text, View } from "@react-pdf/renderer";
-import { ESPACOS, FONTES, NEUTROS, TAMANHOS, type CoresTema } from "../tema";
+import { FONTES, NEUTROS, type CoresTema, type Metricas } from "../tema";
 
-export function TituloSecao({ texto, cores }: { texto: string; cores: CoresTema }) {
+export function TituloSecao({ texto, cores, m }: { texto: string; cores: CoresTema; m: Metricas }) {
+  const { tamanhos: TAMANHOS } = m;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }} minPresenceAhead={40}>
-      <View style={{ width: 4, height: 12, backgroundColor: cores.principal, borderRadius: 2 }} />
+    <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 4 }}>
+      <View style={{ width: 3, height: 9, backgroundColor: cores.principal, borderRadius: 2 }} />
       <Text
         style={{
-          marginLeft: 7,
+          marginLeft: 5,
           fontFamily: FONTES.negrito,
           fontSize: TAMANHOS.pequeno,
-          letterSpacing: 1.2,
+          letterSpacing: 0.8,
           color: cores.escuro,
         }}
       >
         {texto}
       </Text>
-      <View style={{ flex: 1, height: 1, marginLeft: 8, backgroundColor: cores.claro }} />
+      <View style={{ flex: 1, height: 0.6, marginLeft: 6, backgroundColor: cores.claro }} />
     </View>
   );
 }
 
-export function Paragrafo({ texto, cor = NEUTROS.textoSuave }: { texto: string; cor?: string }) {
-  return <Text style={{ fontSize: TAMANHOS.corpo, lineHeight: 1.55, color: cor }}>{texto.trim()}</Text>;
-}
-
-export function Secao({ children, semQuebra }: { children: React.ReactNode; semQuebra?: boolean }) {
+export function Paragrafo({
+  texto,
+  cor = NEUTROS.textoSuave,
+  m,
+}: {
+  texto: string;
+  cor?: string;
+  m: Metricas;
+}) {
   return (
-    <View style={{ marginTop: ESPACOS.entreSecoes }} wrap={!semQuebra}>
-      {children}
-    </View>
+    <Text style={{ fontSize: m.tamanhos.corpo, lineHeight: 1.32, color: cor }}>{texto.trim()}</Text>
   );
+}
+
+export function Secao({ children, m }: { children: React.ReactNode; m: Metricas }) {
+  return <View style={{ marginTop: m.espacos.entreSecoes }}>{children}</View>;
 }

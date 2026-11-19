@@ -2,6 +2,7 @@
  * PDF simples (jsPDF) mantido como utilitário. A rota
  * `GET /api/propostas/[id]/pdf` usa o gerador em `pdf/proposta`, com tema,
  * condições e aceite. Este arquivo não entra mais nesse fluxo.
+ * O desenho encolhe até caber em uma única A4.
  */
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -75,18 +76,27 @@ function listAsText(v: unknown): string {
   return "";
 }
 
-export async function buildPropostaPdf(input: PropostaPdfInput): Promise<Buffer> {
+const ESCALAS_JSPDF = [1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52, 0.46, 0.4, 0.34];
+
+function desenharProposta(
+  input: PropostaPdfInput,
+  logos: {
+    logoEmp: { data: string; format: "PNG" | "JPEG" } | null;
+    logoCli: { data: string; format: "PNG" | "JPEG" } | null;
+  },
+  escala: number,
+): { doc: jsPDF; fim: number; limite: number } {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
-  const margin = 14;
-  let y = 12;
-
-  const logoEmp = await loadImageForPdf(input.empresa.logoUrl);
-  const logoCli = await loadImageForPdf(input.logoClienteUrl);
-
+  const pageH = doc.internal.pageSize.getHeight();
+  const u = (n: number) => n * escala;
+  const margin = u(12);
+  let y = u(10);
+  const { logoEmp, logoCli } = logos;
+  const logoLado = u(22);
   if (logoEmp) {
     try {
-      doc.addImage(logoEmp.data, logoEmp.format, margin, y, 28, 28);
+      doc.addImage(logoEmp.data, logoEmp.format, margin, y, logoLado, logoLado);
     } catch {
       /* ignore broken image */
     }
@@ -94,20 +104,20 @@ export async function buildPropostaPdf(input: PropostaPdfInput): Promise<Buffer>
 
   if (logoCli) {
     try {
-      doc.addImage(logoCli.data, logoCli.format, pageW - margin - 28, y, 28, 28);
+      doc.addImage(logoCli.data, logoCli.format, pageW - margin - logoLado, y, logoLado, logoLado);
     } catch {
       /* ignore */
     }
   }
 
-  const textX = logoEmp ? margin + 32 : margin;
+  const textX = logoEmp ? margin + logoLado + u(4) : margin;
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.setTextColor(180, 83, 9);
-  doc.text(input.empresa.nome || "Gestão Portas", textX, y + 8);
+  doc.setFontSize(u(14));
+  doc.setTextColor(198, 40, 40);
+  doc.text(input.empresa.nome || "Gestão Portas", textX, y + u(6));
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(u(8));
   doc.setTextColor(60);
   const empLines = [
     input.empresa.cnpj ? `CNPJ: ${input.empresa.cnpj}` : "",
@@ -117,54 +127,54 @@ export async function buildPropostaPdf(input: PropostaPdfInput): Promise<Buffer>
       .join(" · "),
     input.empresa.email || "",
   ].filter(Boolean);
-  let ly = y + 14;
+  let ly = y + u(11);
   for (const line of empLines) {
     doc.text(line, textX, ly);
-    ly += 4.5;
+    ly += u(3.6);
   }
 
-  y = Math.max(y + 34, ly + 4);
-  doc.setDrawColor(180, 83, 9);
-  doc.setLineWidth(0.6);
+  y = Math.max(y + logoLado + u(4), ly + u(2));
+  doc.setDrawColor(198, 40, 40);
+  doc.setLineWidth(0.4);
   doc.line(margin, y, pageW - margin, y);
-  y += 8;
+  y += u(6);
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
+  doc.setFontSize(u(12));
   doc.setTextColor(20);
   doc.text(`Proposta comercial #${input.numero}`, margin, y);
-  y += 6;
+  y += u(5);
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(u(8));
   doc.setTextColor(70);
   const emissao = (input.dataEmissao || new Date()).toLocaleDateString("pt-BR");
   const validade = input.empresa.validadePropostaDias
     ? `${input.empresa.validadePropostaDias} dias`
     : "—";
   doc.text(`Emissão: ${emissao}  ·  Validade: ${validade}  ·  Status: ${input.status}`, margin, y);
-  y += 5;
+  y += u(4);
   doc.text(`Tipo: ${input.tipo}${input.vendedor ? `  ·  Vendedor: ${input.vendedor}` : ""}`, margin, y);
-  y += 8;
+  y += u(6);
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(180, 83, 9);
+  doc.setFontSize(u(10));
+  doc.setTextColor(198, 40, 40);
   doc.text("Cliente", margin, y);
-  y += 5;
+  y += u(4);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
+  doc.setFontSize(u(9));
   doc.setTextColor(30);
   doc.text(input.clienteNome || "—", margin, y);
-  y += 5;
-  doc.setFontSize(9);
+  y += u(4);
+  doc.setFontSize(u(8));
   doc.setTextColor(70);
   const cliBits = [input.clienteTelefone, input.clienteCidade, input.clienteEmail].filter(Boolean);
   if (cliBits.length) {
     doc.text(cliBits.join(" · "), margin, y);
-    y += 6;
+    y += u(4);
   } else {
-    y += 2;
+    y += u(1);
   }
 
   const rows =
@@ -180,23 +190,23 @@ export async function buildPropostaPdf(input: PropostaPdfInput): Promise<Buffer>
     startY: y,
     head: [["Descrição", "Qtd", "Valor"]],
     body: rows,
-    styles: { fontSize: 9, cellPadding: 2.2 },
-    headStyles: { fillColor: [180, 83, 9], textColor: 255 },
-    alternateRowStyles: { fillColor: [250, 250, 249] },
+    styles: { fontSize: u(8), cellPadding: u(1.4), overflow: "linebreak" },
+    headStyles: { fillColor: [198, 40, 40], textColor: 255 },
+    alternateRowStyles: { fillColor: [253, 236, 236] },
     margin: { left: margin, right: margin },
   });
 
   let finalY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || y + 20;
-  finalY += 8;
+  finalY += u(5);
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(180, 83, 9);
+  doc.setFontSize(u(10));
+  doc.setTextColor(198, 40, 40);
   doc.text("Resumo financeiro", margin, finalY);
-  finalY += 6;
+  finalY += u(4.5);
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(u(8));
   doc.setTextColor(50);
   const resumoLines: string[] = [];
   if (input.resumo?.area != null) resumoLines.push(`Área: ${input.resumo.area.toFixed(2)} m²`);
@@ -209,23 +219,23 @@ export async function buildPropostaPdf(input: PropostaPdfInput): Promise<Buffer>
   if (input.resumo?.imposto != null) resumoLines.push(`Impostos: R$ ${input.resumo.imposto.toFixed(2)}`);
   for (const line of resumoLines) {
     doc.text(line, margin, finalY);
-    finalY += 4.5;
+    finalY += u(3.6);
   }
 
-  finalY += 2;
+  finalY += u(1.5);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  doc.setTextColor(180, 83, 9);
+  doc.setFontSize(u(12));
+  doc.setTextColor(198, 40, 40);
   doc.text(`Total: R$ ${input.valorFinal.toFixed(2)}`, margin, finalY);
-  finalY += 10;
+  finalY += u(6);
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
+  doc.setFontSize(u(9));
   doc.setTextColor(30);
   doc.text("Condições comerciais", margin, finalY);
-  finalY += 5;
+  finalY += u(4);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
+  doc.setFontSize(u(7.5));
   doc.setTextColor(60);
   const condicoes = [
     input.empresa.prazoEntregaPadrao ? `Prazo de entrega: ${input.empresa.prazoEntregaPadrao}` : "",
@@ -244,33 +254,49 @@ export async function buildPropostaPdf(input: PropostaPdfInput): Promise<Buffer>
   ].filter(Boolean);
 
   for (const c of condicoes) {
-    const wrapped = doc.splitTextToSize(c, pageW - margin * 2);
+    const wrapped = doc.splitTextToSize(c, pageW - margin * 2) as string[];
     doc.text(wrapped, margin, finalY);
-    finalY += wrapped.length * 4 + 1;
+    finalY += wrapped.length * u(3.3) + u(0.6);
   }
 
   if (input.observacoes) {
-    finalY += 3;
+    finalY += u(2);
     doc.setFont("helvetica", "bold");
+    doc.setFontSize(u(9));
     doc.text("Observações", margin, finalY);
-    finalY += 4;
+    finalY += u(3.4);
     doc.setFont("helvetica", "normal");
-    const obs = doc.splitTextToSize(input.observacoes, pageW - margin * 2);
+    doc.setFontSize(u(7.5));
+    const obs = doc.splitTextToSize(input.observacoes, pageW - margin * 2) as string[];
     doc.text(obs, margin, finalY);
-    finalY += obs.length * 4;
+    finalY += obs.length * u(3.2);
   }
 
-  const footerY = doc.internal.pageSize.getHeight() - 12;
+  const footerY = pageH - u(8);
   doc.setDrawColor(200);
-  doc.line(margin, footerY - 4, pageW - margin, footerY - 4);
-  doc.setFontSize(7.5);
+  doc.line(margin, footerY - u(3), pageW - margin, footerY - u(3));
+  doc.setFontSize(u(7));
   doc.setTextColor(120);
   doc.text(
     `Documento gerado pelo Gestão Portas — ${input.empresa.nome || "Oficina"} · ${emissao}`,
     margin,
-    footerY
+    footerY,
   );
 
-  const ab = doc.output("arraybuffer");
-  return Buffer.from(ab);
+  return { doc, fim: finalY, limite: footerY - u(4) };
+}
+
+export async function buildPropostaPdf(input: PropostaPdfInput): Promise<Buffer> {
+  const logoEmp = await loadImageForPdf(input.empresa.logoUrl);
+  const logoCli = await loadImageForPdf(input.logoClienteUrl);
+  let escolhido: Buffer | null = null;
+
+  for (const escala of ESCALAS_JSPDF) {
+    const { doc, fim, limite } = desenharProposta(input, { logoEmp, logoCli }, escala);
+    const buffer = Buffer.from(doc.output("arraybuffer"));
+    escolhido = buffer;
+    if (doc.getNumberOfPages() === 1 && fim <= limite) return buffer;
+  }
+
+  return escolhido ?? Buffer.alloc(0);
 }

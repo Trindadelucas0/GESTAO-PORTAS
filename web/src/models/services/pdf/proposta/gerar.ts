@@ -1,18 +1,14 @@
-import { createElement } from "react";
 import { readFile } from "fs/promises";
 import path from "path";
-import { renderToBuffer } from "@react-pdf/renderer";
 import { prisma } from "@/models/db/prisma";
 import { calcularTotaisDocumento } from "@/models/services/documento/totais";
 import type { DadosDocumento } from "@/models/services/documento/schema";
 import { obterDocumento, type DocumentoView } from "@/models/services/documento/documentoService";
 import { enderecoDoCadastro } from "@/models/services/documento/sugerir";
-import { DocumentoProposta } from "./DocumentoProposta";
+import { renderizarPdf } from "./renderizar";
 import type { DadosPdfProposta, EmpresaPdf } from "./tipos";
 
-export async function renderizarPdf(dados: DadosPdfProposta): Promise<Buffer> {
-  return renderToBuffer(createElement(DocumentoProposta, { dados }) as never);
-}
+export { renderizarPdf };
 
 async function logoDataUri(url: string | null | undefined): Promise<string | null> {
   if (!url || !url.startsWith("/uploads/")) return null;

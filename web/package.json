@@ -13,7 +13,8 @@
     "db:setup": "prisma db push && tsx prisma/seed.ts",
     "typecheck": "tsc --noEmit",
     "test:calc": "tsx scripts/test-calc.ts",
-    "test:documento": "tsx scripts/test-documento.ts"
+    "test:documento": "tsx scripts/test-documento.ts",
+    "test:pdf": "esbuild scripts/test-pdf-pagina.mts --bundle --platform=node --format=esm --packages=external --alias:@=./src --outfile=node_modules/.cache/test-pdf.mjs --jsx=automatic && node node_modules/.cache/test-pdf.mjs"
   },
   "dependencies": {
     "@ant-design/cssinjs": "^2.2.0",
