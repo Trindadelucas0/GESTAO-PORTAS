@@ -1,10 +1,50 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { readSession } from "@/lib/auth";
+import { AuthConfigError, clearSessionCookie, readSession } from "@/lib/auth";
+import { abasEfetivas, rotaPermitida } from "@/lib/abas";
+import { prisma } from "@/models/db/prisma";
 import { AppShell } from "@/components/AppShell";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const session = await readSession();
+  let session;
+  try {
+    session = await readSession();
+  } catch (erro) {
+    if (erro instanceof AuthConfigError) {
+      return (
+        <main style={{ maxWidth: 560, margin: "48px auto", padding: 24 }}>
+          <h1>Configuração incompleta</h1>
+          <p>{erro.message}</p>
+        </main>
+      );
+    }
+    throw erro;
+  }
   if (!session) redirect("/entrar");
 
-  return <AppShell userName={session.name}>{children}</AppShell>;
+  const user = await prisma.user.findUnique({
+    where: { id: session.id },
+    select: { name: true, abas: true },
+  });
+  if (!user) {
+    await clearSessionCookie();
+    redirect("/entrar");
+  }
+
+  const abas = abasEfetivas(user.abas);
+  const pathname = (await headers()).get("x-pathname") || "";
+  const bloqueado = pathname.length > 0 && !rotaPermitida(pathname, abas);
+
+  return (
+    <AppShell userName={user.name} abas={abas}>
+      {bloqueado ? (
+        <div>
+          <h2 style={{ marginTop: 0 }}>Sem acesso a este módulo</h2>
+          <p>Sua conta não tem esta aba liberada. Escolha outro item do menu ou peça a um administrador.</p>
+        </div>
+      ) : (
+        children
+      )}
+    </AppShell>
+  );
 }

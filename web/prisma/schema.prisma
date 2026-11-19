@@ -94,10 +94,49 @@ model Proposta {
   shareToken   String?          @unique
   enviadoEm    DateTime?
   validoAte    DateTime?
+  /// Documento comercial (PDF). Não altera valorFinal nem o snapshot da Denara.
+  tituloDocumento      String   @default("")
+  introducao           String   @default("")
+  escopo               String   @default("")
+  condicoesDocumento   String   @default("")
+  prazoExecucao        String   @default("")
+  observacoesDocumento String   @default("")
+  validadeDias         Int      @default(30)
+  /// PERCENTUAL | FIXO. Vale só para o PDF; a apuração permanece em valorFinal.
+  descontoTipo         String?
+  descontoValor        Float    @default(0)
+  corTema              String   @default("#C62828")
+  motivoRecusa         String   @default("")
+  clienteDocumento     String   @default("")
+  clienteEmailDoc      String   @default("")
+  clienteTelefoneDoc   String   @default("")
+  clienteEndereco      String   @default("")
+  subtotalDocumento    Float    @default(0)
+  totalDocumento       Float    @default(0)
+  documentoSalvo       Boolean  @default(false)
+  logoDocumentoUrl     String   @default("")
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
   ordens       OrdemProducao[]
   vendas       Venda[]
+  itensDocumento PropostaItem[]
+}
+
+/// Linha do PDF comercial. Independente do BOM da apuração.
+model PropostaItem {
+  id            String   @id @default(cuid())
+  propostaId    String
+  proposta      Proposta @relation(fields: [propostaId], references: [id], onDelete: Cascade)
+  posicao       Int
+  descricao     String
+  detalhe       String   @default("")
+  unidade       String   @default("un")
+  quantidade    Float
+  valorUnitario Float
+  total         Float
+
+  @@index([propostaId, posicao])
+  @@index([descricao])
 }
 
 model OrdemProducao {

@@ -1,4 +1,5 @@
 import { writeFileSync } from "fs";
+import { credenciaisAdmin } from "./loadEnv";
 
 const base = process.env.SMOKE_BASE || "http://localhost:3000";
 let cookie = "";
@@ -21,10 +22,11 @@ async function req(path: string, init: RequestInit = {}) {
 }
 
 async function main() {
+  const admin = credenciaisAdmin();
   const login = await req("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "oficina@systemorc.local", password: "131201" }),
+    body: JSON.stringify({ email: admin.email, password: admin.password }),
   });
   if (!login.ok) throw new Error(`login ${login.status}`);
 

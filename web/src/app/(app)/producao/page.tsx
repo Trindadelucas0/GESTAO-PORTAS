@@ -2,6 +2,7 @@ import { prisma } from "@/models/db/prisma";
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { ProducaoClient } from "@/components/modules/producao/ProducaoClient";
+import { negarSemModulo } from "@/lib/permissao";
 
 const NEXT: Record<string, string | null> = {
   aguardando_fabricacao: "em_fabricacao",
@@ -12,6 +13,8 @@ const NEXT: Record<string, string | null> = {
 
 async function avancar(id: string) {
   "use server";
+  const bloqueio = await negarSemModulo("Produção");
+  if (bloqueio) return bloqueio;
   if (!id) return { ok: false as const, error: "ID inválido" };
   const of = await prisma.ordemProducao.findUnique({ where: { id } });
   if (!of) return { ok: false as const, error: "OF não encontrada" };

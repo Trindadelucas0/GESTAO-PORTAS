@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/models/db/prisma";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { withApi } from "@/lib/apiError";
 
 export const GET = withApi(async (
   _req: Request,
   ctx: { params: Promise<{ id: string }> }
 ) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Orçamentos");
+  if (acesso instanceof NextResponse) return acesso;
   const { id } = await ctx.params;
   const p = await prisma.proposta.findUnique({ where: { id } });
   if (!p) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -19,8 +19,8 @@ export const PATCH = withApi(async (
   req: Request,
   ctx: { params: Promise<{ id: string }> }
 ) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Orçamentos");
+  if (acesso instanceof NextResponse) return acesso;
   const { id } = await ctx.params;
   const body = await req.json();
   const current = await prisma.proposta.findUnique({ where: { id } });

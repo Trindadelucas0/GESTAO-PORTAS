@@ -17,7 +17,7 @@ export const POST = withApi(async (_: Request, ctx: { params: Promise<{ token: s
   if (p.status === "recusada") {
     return NextResponse.json({ error: "Orçamento foi recusado" }, { status: 409 });
   }
-  if (p.validoAte && new Date() > p.validoAte) {
+  if (p.status === "expirada" || (p.validoAte && new Date() > p.validoAte)) {
     return NextResponse.json({ error: "Orçamento expirado", estado: "expirado" }, { status: 410 });
   }
 

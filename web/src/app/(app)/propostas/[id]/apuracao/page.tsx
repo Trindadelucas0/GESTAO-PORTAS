@@ -260,6 +260,7 @@ export default function ApuracaoPage() {
         <Button onClick={() => void copiarLinkCliente()}>Copiar link</Button>
         <Button onClick={() => void salvar()}>Salvar</Button>
         <Button onClick={() => window.open(`/api/propostas/${id}/pdf`, "_blank")}>PDF</Button>
+        <Button onClick={() => router.push(`/propostas/${id}/documento`)}>Proposta comercial</Button>
         {status !== "aprovada" ? (
           <Button type="primary" onClick={() => void aprovar()}>
             Aprovar{gerarOf ? " + OF" : ""}

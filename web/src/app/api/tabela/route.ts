@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/models/db/prisma";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { withApi } from "@/lib/apiError";
 
 export const GET = withApi(async () => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Configurações");
+  if (acesso instanceof NextResponse) return acesso;
   const [materiais, motores, empresa] = await Promise.all([
     prisma.material.findMany({ orderBy: { nome: "asc" } }),
     prisma.motor.findMany({ orderBy: { cap: "asc" } }),
@@ -19,8 +19,8 @@ export const GET = withApi(async () => {
 });
 
 export const PATCH = withApi(async (req: Request) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Configurações");
+  if (acesso instanceof NextResponse) return acesso;
   const body = await req.json();
   if (body.kind === "material") {
     await prisma.material.update({

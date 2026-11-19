@@ -1,9 +1,12 @@
 import { prisma } from "@/models/db/prisma";
 import { revalidatePath } from "next/cache";
 import { VendasClient } from "@/components/modules/vendas/VendasClient";
+import { negarSemModulo } from "@/lib/permissao";
 
 async function novaVenda(formData: FormData) {
   "use server";
+  const bloqueio = await negarSemModulo("Vendas");
+  if (bloqueio) return bloqueio;
   const clienteNome = String(formData.get("clienteNome") || "").trim();
   const valor = Number(formData.get("valor") || 0);
   const formaPagamento = String(formData.get("formaPagamento") || "Pix");

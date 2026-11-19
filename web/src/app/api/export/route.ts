@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { prisma } from "@/models/db/prisma";
 import { buildExcelBuffer } from "@/models/services/exportExcel";
 import { withApi } from "@/lib/apiError";
 
 export const GET = withApi(async (req: Request) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { searchParams } = new URL(req.url);
   const kind = searchParams.get("kind") || "estoque";
+  const acesso = await exigirAcessoApi(kind === "financeiro" ? "Financeiro" : "Estoque");
+  if (acesso instanceof NextResponse) return acesso;
 
   if (kind === "estoque") {
     const list = await prisma.estoqueItem.findMany({ orderBy: { nome: "asc" } });

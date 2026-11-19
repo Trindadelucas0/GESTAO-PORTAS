@@ -1,18 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/models/db/prisma";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { withApi } from "@/lib/apiError";
 
 export const GET = withApi(async () => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Configurações");
+  if (acesso instanceof NextResponse) return acesso;
   const e = await prisma.empresaConfig.findUnique({ where: { id: 1 } });
   return NextResponse.json(e);
 });
 
 export const PUT = withApi(async (req: Request) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Configurações");
+  if (acesso instanceof NextResponse) return acesso;
   const body = await req.json();
 
   if (body.onlyRegra && body.regraCalculo) {

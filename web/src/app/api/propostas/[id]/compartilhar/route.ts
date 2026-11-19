@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
-import { readSession } from "@/lib/auth";
+import { exigirAcessoApi } from "@/lib/permissao";
 import { appUrl } from "@/lib/appUrl";
 import { prisma } from "@/models/db/prisma";
 import { withApi } from "@/lib/apiError";
@@ -10,8 +10,8 @@ function newShareToken() {
 }
 
 export const POST = withApi(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
-  const session = await readSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const acesso = await exigirAcessoApi("Orçamentos");
+  if (acesso instanceof NextResponse) return acesso;
 
   const { id } = await ctx.params;
   const body = (await req.json().catch(() => ({}))) as { regenerar?: boolean };

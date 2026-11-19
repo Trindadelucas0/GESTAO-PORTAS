@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
+import { AuthConfigError } from "@/lib/auth";
 
 /** Mensagem única para "banco fora do ar", usada na API e na tela de login. */
 export const DB_DOWN_MESSAGE =
@@ -26,6 +27,10 @@ export function isDbUnavailable(e: unknown): boolean {
  * (com senha). O detalhe fica no console do servidor.
  */
 export function toApiError(e: unknown): NextResponse {
+  if (e instanceof AuthConfigError) {
+    console.error("[api]", e.message);
+    return NextResponse.json({ error: e.message, code: "AUTH_CONFIG" }, { status: 500 });
+  }
   if (isDbUnavailable(e)) {
     console.error("[api] banco indisponível:", e);
     return NextResponse.json(

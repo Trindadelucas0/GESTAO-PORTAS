@@ -75,7 +75,6 @@ export default function EntrarPage() {
           <Form<LoginForm>
             layout="vertical"
             requiredMark={false}
-            initialValues={{ email: "oficina@systemorc.local", password: "131201" }}
             onFinish={onFinish}
           >
             <Form.Item

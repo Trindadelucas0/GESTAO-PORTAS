@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/models/db/prisma";
-import { readSession } from "@/lib/auth";
+import { negarSemModulo } from "@/lib/permissao";
 import { MateriaisClient } from "@/components/configuracoes/MateriaisClient";
 import { MATERIAIS_DO_CALCULO, parseNumero, slugId } from "@/models/calc/catalogoIds";
 import configCalculoSeed from "@/data/seeds/config-calculo-seed.json";
@@ -13,16 +13,12 @@ function texto(formData: FormData, key: string) {
   return String(formData.get(key) || "").trim();
 }
 
-async function exigirSessao() {
-  const session = await readSession();
-  return Boolean(session);
-}
-
 // ---------------- Materiais ----------------
 
 async function criarMaterial(formData: FormData): Promise<Resultado> {
   "use server";
-  if (!(await exigirSessao())) return { ok: false, error: "Sessão expirada. Entre novamente." };
+  const bloqueio = await negarSemModulo("Configurações");
+  if (bloqueio) return bloqueio;
 
   const nome = texto(formData, "nome");
   if (!nome) return { ok: false, error: "Nome obrigatório" };
@@ -48,7 +44,8 @@ async function criarMaterial(formData: FormData): Promise<Resultado> {
 
 async function atualizarMaterial(id: string, formData: FormData): Promise<Resultado> {
   "use server";
-  if (!(await exigirSessao())) return { ok: false, error: "Sessão expirada. Entre novamente." };
+  const bloqueio = await negarSemModulo("Configurações");
+  if (bloqueio) return bloqueio;
 
   const nome = texto(formData, "nome");
   if (!nome) return { ok: false, error: "Nome obrigatório" };
@@ -71,7 +68,8 @@ async function atualizarMaterial(id: string, formData: FormData): Promise<Result
 
 async function excluirMaterial(id: string): Promise<Resultado> {
   "use server";
-  if (!(await exigirSessao())) return { ok: false, error: "Sessão expirada. Entre novamente." };
+  const bloqueio = await negarSemModulo("Configurações");
+  if (bloqueio) return bloqueio;
 
   const existe = await prisma.material.findUnique({ where: { id } });
   if (!existe) return { ok: false, error: "Material não encontrado" };
@@ -85,7 +83,8 @@ async function excluirMaterial(id: string): Promise<Resultado> {
 
 async function criarMotor(formData: FormData): Promise<Resultado> {
   "use server";
-  if (!(await exigirSessao())) return { ok: false, error: "Sessão expirada. Entre novamente." };
+  const bloqueio = await negarSemModulo("Configurações");
+  if (bloqueio) return bloqueio;
 
   const nome = texto(formData, "nome");
   if (!nome) return { ok: false, error: "Nome obrigatório" };
@@ -111,7 +110,8 @@ async function criarMotor(formData: FormData): Promise<Resultado> {
 
 async function atualizarMotor(id: string, formData: FormData): Promise<Resultado> {
   "use server";
-  if (!(await exigirSessao())) return { ok: false, error: "Sessão expirada. Entre novamente." };
+  const bloqueio = await negarSemModulo("Configurações");
+  if (bloqueio) return bloqueio;
 
   const nome = texto(formData, "nome");
   if (!nome) return { ok: false, error: "Nome obrigatório" };
@@ -134,7 +134,8 @@ async function atualizarMotor(id: string, formData: FormData): Promise<Resultado
 
 async function excluirMotor(id: string): Promise<Resultado> {
   "use server";
-  if (!(await exigirSessao())) return { ok: false, error: "Sessão expirada. Entre novamente." };
+  const bloqueio = await negarSemModulo("Configurações");
+  if (bloqueio) return bloqueio;
 
   const existe = await prisma.motor.findUnique({ where: { id } });
   if (!existe) return { ok: false, error: "Motor não encontrado" };

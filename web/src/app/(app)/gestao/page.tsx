@@ -2,9 +2,12 @@ import { prisma } from "@/models/db/prisma";
 import { aprovarProposta } from "@/models/services/aprovarProposta";
 import { revalidatePath } from "next/cache";
 import { GestaoClient } from "@/components/modules/gestao/GestaoClient";
+import { negarSemModulo } from "@/lib/permissao";
 
 async function aprovar(id: string, gerarOf: boolean) {
   "use server";
+  const bloqueio = await negarSemModulo("Orçamentos");
+  if (bloqueio) return bloqueio;
   try {
     const result = await aprovarProposta({ propostaId: id, gerarOf });
     revalidatePath("/gestao");
@@ -24,6 +27,8 @@ async function aprovar(id: string, gerarOf: boolean) {
 
 async function recusar(id: string) {
   "use server";
+  const bloqueio = await negarSemModulo("Orçamentos");
+  if (bloqueio) return bloqueio;
   if (!id) return { ok: false as const, error: "ID inválido" };
   await prisma.proposta.update({ where: { id }, data: { status: "recusada" } });
   revalidatePath("/gestao");

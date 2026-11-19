@@ -17,6 +17,7 @@ import {
 } from "antd";
 import { LogoutOutlined, MenuOutlined, UserOutlined } from "@ant-design/icons";
 import { NAV_GROUPS, activeNavKey, navLabel } from "@/lib/nav";
+import { rotaPermitida } from "@/lib/abas";
 import { Brand, APP_NAME } from "@/components/Brand";
 
 const { Header, Sider, Content } = Layout;
@@ -25,34 +26,39 @@ const { Text } = Typography;
 const SIDER_WIDTH = 236;
 const SIDER_COLLAPSED = 72;
 
-function useMenuItems(): MenuProps["items"] {
+function useMenuItems(abas: string[] | null): MenuProps["items"] {
   return useMemo(
     () =>
       NAV_GROUPS.map((group) => ({
         key: group.title,
         type: "group" as const,
         label: group.title,
-        children: group.items.map((item) => ({
-          key: item.href,
-          icon: item.icon,
-          label: <Link href={item.href}>{item.label}</Link>,
-        })),
-      })),
-    []
+        children: group.items
+          .filter((item) => rotaPermitida(item.href, abas))
+          .map((item) => ({
+            key: item.href,
+            icon: item.icon,
+            label: <Link href={item.href}>{item.label}</Link>,
+          })),
+      })).filter((group) => (group.children?.length ?? 0) > 0),
+    [abas],
   );
 }
 
 export function AppShell({
   children,
   userName,
+  abas = null,
 }: {
   children: React.ReactNode;
   userName: string;
+  /** `null` libera todas as abas. */
+  abas?: string[] | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const { token } = theme.useToken();
-  const items = useMenuItems();
+  const items = useMenuItems(abas);
 
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);

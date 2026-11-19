@@ -1,3 +1,8 @@
+/**
+ * PDF simples (jsPDF) mantido como utilitário. A rota
+ * `GET /api/propostas/[id]/pdf` usa o gerador em `pdf/proposta`, com tema,
+ * condições e aceite. Este arquivo não entra mais nesse fluxo.
+ */
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { readFile } from "fs/promises";
