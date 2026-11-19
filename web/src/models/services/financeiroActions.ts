@@ -5,7 +5,7 @@ import { prisma } from "@/models/db/prisma";
 import { baixarTitulo } from "@/models/services/baixarTitulo";
 import { criarContasPagar } from "@/models/services/criarContasPagar";
 import { lancarRapido } from "@/models/services/lancarRapido";
-import { bloquearSemSessao } from "@/lib/auth";
+import { negarSemModulo } from "@/lib/permissao";
 
 function revalidateFinanceiro() {
   revalidatePath("/financeiro/pagar");
@@ -17,7 +17,7 @@ function revalidateFinanceiro() {
 }
 
 export async function actionBaixarTitulo(formData: FormData) {
-  if (await bloquearSemSessao()) return;
+  if (await negarSemModulo("Financeiro")) return;
   const id = String(formData.get("id") || "");
   if (!id) return;
   const valorRaw = formData.get("valor");
@@ -38,7 +38,7 @@ export async function actionBaixarTitulo(formData: FormData) {
 }
 
 export async function actionExcluirTitulo(formData: FormData) {
-  if (await bloquearSemSessao()) return;
+  if (await negarSemModulo("Financeiro")) return;
   const id = String(formData.get("id") || "");
   if (!id) return;
   await prisma.contaFinanceira.delete({ where: { id } }).catch(() => null);
@@ -46,7 +46,7 @@ export async function actionExcluirTitulo(formData: FormData) {
 }
 
 export async function actionLancarReceber(formData: FormData) {
-  if (await bloquearSemSessao()) return;
+  if (await negarSemModulo("Financeiro")) return;
   const descricao = String(formData.get("descricao") || "").trim();
   const valor = Number(formData.get("valor") || 0);
   if (!descricao || !(valor > 0)) return;
@@ -71,7 +71,7 @@ export async function actionLancarReceber(formData: FormData) {
 }
 
 export async function actionLancarPagar(formData: FormData) {
-  if (await bloquearSemSessao()) return;
+  if (await negarSemModulo("Financeiro")) return;
   const fornecedorId = String(formData.get("fornecedorId") || "");
   const fornecedor = fornecedorId
     ? await prisma.cadastroPessoa.findUnique({ where: { id: fornecedorId } })
@@ -99,7 +99,7 @@ export async function actionLancarPagar(formData: FormData) {
 }
 
 export async function actionLancarRapido(formData: FormData) {
-  const bloqueio = await bloquearSemSessao();
+  const bloqueio = await negarSemModulo("Financeiro");
   if (bloqueio) return bloqueio;
   const tipo = String(formData.get("tipo") || "") as "receber" | "pagar";
   if (tipo !== "receber" && tipo !== "pagar") return { ok: false as const };
@@ -127,7 +127,7 @@ export async function actionLancarRapido(formData: FormData) {
 }
 
 export async function actionCriarContaCaixa(formData: FormData) {
-  if (await bloquearSemSessao()) return;
+  if (await negarSemModulo("Financeiro")) return;
   const nome = String(formData.get("nome") || "").trim();
   if (!nome) return;
   await prisma.contaCaixa.create({
@@ -143,7 +143,7 @@ export async function actionCriarContaCaixa(formData: FormData) {
 }
 
 export async function actionCriarCategoria(formData: FormData) {
-  if (await bloquearSemSessao()) return;
+  if (await negarSemModulo("Financeiro")) return;
   const nome = String(formData.get("nome") || "").trim();
   if (!nome) return;
   await prisma.categoriaFinanceira.create({
