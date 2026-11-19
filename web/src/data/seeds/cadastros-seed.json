@@ -1,0 +1,53 @@
+{
+  "fonte": "prints Cadastros — 2026-07-29",
+  "printsDir": "captures/prints-cadastros",
+  "abas": ["Clientes", "Fornecedores", "Produtos", "Serviços", "Transportadoras"],
+  "buscaClienteFornecedorTransportadora": "nome, telefone ou cidade",
+  "pessoaContatoSchema": {
+    "aplicaA": ["cliente", "fornecedor", "transportadora"],
+    "campos": [
+      "nomeRazaoSocial",
+      "cpfCnpj",
+      "inscricaoEstadual",
+      "telefone",
+      "telefone2",
+      "email",
+      "endereco",
+      "numero",
+      "complemento",
+      "bairro",
+      "cidade",
+      "uf",
+      "cep",
+      "pessoaContato",
+      "observacoes"
+    ],
+    "nota": "Transportadora usa o mesmo schema — sem campo frete dedicado no form"
+  },
+  "produto": {
+    "campos": [
+      "nome",
+      "unidade",
+      "estoqueMinimo",
+      "sku",
+      "gtinEan",
+      "ncm",
+      "categoria",
+      "descricaoDetalhada",
+      "ipiPct",
+      "pisPct",
+      "cofinsPct"
+    ],
+    "unidadeDefault": "un",
+    "tributacaoOpcional": true
+  },
+  "servico": {
+    "campos": ["cnae", "descricao", "unidadeMO", "valor"],
+    "unidadeMOOpcoes": ["Hora", "Unidade", "Diária", "Metro", "Metro quadrado", "Kit", "Visita"],
+    "exemploLista": {
+      "descricao": "Chamado técnico para manutenção em porta de enrolar",
+      "unidade": "h",
+      "valor": 0
+    }
+  }
+}

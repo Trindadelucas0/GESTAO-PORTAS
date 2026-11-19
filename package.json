@@ -1,0 +1,23 @@
+{
+  "name": "systemorc",
+  "version": "1.0.0",
+  "description": "Sistema escolar de orçamentos — regras Denara, visual próprio",
+  "main": "index.js",
+  "scripts": {
+    "scrape": "node scripts/scrape-denara.mjs",
+    "scrape:calc": "node scripts/scrape-calc-visible.mjs",
+    "scrape:gaps": "node scripts/scrape-gaps.mjs",
+    "test:rules": "node scripts/run-rule-tests.mjs",
+    "dev": "npm run dev --prefix web",
+    "build": "npm run build --prefix web",
+    "db:setup": "npm run db:setup --prefix web",
+    "test:calc": "npm run test:calc --prefix web"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "playwright": "^1.62.0"
+  }
+}

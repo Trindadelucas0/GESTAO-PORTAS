@@ -1,0 +1,90 @@
+{
+  "fonte": "prints Orçamento Porta Completa — 2026-07-29",
+  "printsDir": "captures/prints-wizard-porta",
+  "passos": ["Cliente", "Porta", "Acabamento", "Detalhes do Orçamento"],
+  "cliente": {
+    "campos": ["nomeRazaoSocial*", "telefoneWhatsApp", "cidade", "email", "observacoes"]
+  },
+  "porta": {
+    "casoPrint": {
+      "larguraVaoM": 3.5,
+      "alturaVaoM": 2.8,
+      "posicaoEixo": "Escondido (porta sobe)",
+      "tipoInstalacao": "Atrás do vão",
+      "guiaCm": 7,
+      "qtdPortas": 1,
+      "ladoMotor": "Direito",
+      "lamina": "Chapa 22 Fechada",
+      "instalacaoR": 1500,
+      "freteR": 350,
+      "soldaR": 280
+    },
+    "posicaoEixoOpcoes": [
+      "Aparente (porta diminui)",
+      "Escondido (porta sobe)"
+    ],
+    "tipoInstalacaoOpcoes": ["Mista", "Entre paredes", "Atrás do vão"],
+    "guiaOpcoesCm": [5, 6, 7, 9, 12],
+    "tuboOpcoes": [
+      "Tubo afastamento 40x40",
+      "Tubo afastamento 40x60",
+      "Tubo afastamento 40x80"
+    ],
+    "ladoMotorOpcoes": ["Direito", "Esquerdo"],
+    "laminaOpcoes": {
+      "lisaFechada": ["Chapa 20", "Chapa 22", "Chapa 24"],
+      "transvision": ["Chapa 20", "Chapa 22", "Chapa 24"],
+      "mista": ["Porta mista (fechada + Transvision)"]
+    },
+    "kitTesteiraOpcoes": [
+      "Sem Testeira",
+      "200 kg — 32 cm",
+      "300 kg — 36 cm",
+      "400 kg — 36 cm",
+      "500 kg — 42 cm",
+      "600 kg — 42 cm",
+      "700 kg — 45 cm",
+      "800 kg — 45 cm",
+      "1000 kg — 50 cm",
+      "1300 kg — 50 cm",
+      "1500 kg — 50 cm"
+    ],
+    "eixoOpcoes": [
+      "4,5\" — 114mm",
+      "5,5\" — 140mm",
+      "6,5\" — 165mm",
+      "8,5\" — 220mm"
+    ],
+    "comprimentoEixo": "depende de eixo + lâmina (bloqueado até selecionar ambos)",
+    "motor": "opcional — se vazio, recomenda por faixa de área",
+    "opcionais": [
+      "Caixa para automatizador",
+      "Fechamento frontal",
+      "Fechamento em L",
+      "Fechamento em U",
+      "Portinhola",
+      "Alçapão",
+      "Painel lateral"
+    ],
+    "servicosNoWizard": {
+      "nota": "Editáveis no passo Porta; no POST /calcular vão em config (não em orc)",
+      "defaultsPrint": { "instalacao": 1500, "frete": 350, "solda": 280 }
+    }
+  },
+  "acabamento": {
+    "acabamentoOpcoes": ["Galvanizada natural", "Pintura eletrostatica"],
+    "travaLaminas": true,
+    "soleira": "Soleira",
+    "fitaPvc": { "ativo": true, "cores": ["Preto", "Branco", "Cinza"] },
+    "borrachaSoleira": true,
+    "central220v": true,
+    "obsInternas": "só fábrica — não aparece pro cliente",
+    "botaoCalcular": "Ver valor e continuar →"
+  },
+  "detalhes": {
+    "vendedor": "Lucas",
+    "acoes": ["WhatsApp", "PDF", "Ordem fab.", "Salvar"],
+    "avisoSemCalc": "Preencha as abas 'Porta' (lâmina e motor) para calcular.",
+    "status": "print sem totais — falta Kit Testeira + Eixo (e motor se obrigatório) na Porta"
+  }
+}

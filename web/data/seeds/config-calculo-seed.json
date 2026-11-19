@@ -1,0 +1,75 @@
+{
+  "fonte": "prints Configuração de Cálculo — 2026-07-29",
+  "printsDir": "captures/prints-config",
+  "motorBase": "area",
+  "motorFaixas": [
+    { "de": 0, "ate": 12, "motor": "AC 200kg", "motorId": "ac_200" },
+    { "de": 12, "ate": 18, "motor": "AC 300kg", "motorId": "ac_300" },
+    { "de": 18, "ate": 26, "motor": "AC 400kg", "motorId": "ac_400" },
+    { "de": 26, "ate": 33, "motor": "AC 500kg", "motorId": "ac_500" },
+    { "de": 33, "ate": 39, "motor": "AC 600kg", "motorId": "ac_600" },
+    { "de": 39, "ate": 46, "motor": "AC 700kg", "motorId": "ac_700" },
+    { "de": 46, "ate": 52, "motor": "AC 800kg", "motorId": "ac_800" },
+    { "de": 52, "ate": 60, "motor": "AC 1000kg", "motorId": "ac_1000" },
+    { "de": 60, "ate": 80, "motor": "AC 1300kg", "motorId": "ac_1300" },
+    { "de": 80, "ate": 999, "motor": "AC 1500kg", "motorId": "ac_1500" }
+  ],
+  "encaixeTesteiraApartirKg": 800,
+  "eixoBase": "area",
+  "eixoFaixas": [
+    { "de": 0, "ate": 18, "eixo": "4,5\" — 114mm" },
+    { "de": 18, "ate": 33, "eixo": "5,5\" — 140mm" },
+    { "de": 33, "ate": 46, "eixo": "6,5\" — 165mm" },
+    { "de": 46, "ate": 999, "eixo": "8,5\" — 220mm" }
+  ],
+  "larguraMaxEixo114mm": 5.99,
+  "alturaMaxTesteiraM": {
+    "200": 3.5,
+    "300": 5,
+    "400": 6,
+    "500": 7.5,
+    "600": 7.5,
+    "700": 7.5,
+    "800": 7.5,
+    "1000": 7.5,
+    "1300": 7.5,
+    "1500": 7.5
+  },
+  "alturaMaxPadraoM": 7.5,
+  "alturaTesteiraCm": {
+    "200": 32,
+    "300": 36,
+    "400": 36,
+    "500": 42,
+    "600": 42,
+    "700": 45,
+    "800": 45,
+    "1000": 50,
+    "1300": 50,
+    "1500": 50
+  },
+  "transpasseCm": {
+    "200": 60,
+    "300": 60,
+    "400": 60,
+    "500": 60,
+    "600": 60,
+    "700": 90,
+    "800": 90,
+    "1000": 90,
+    "1300": 90,
+    "1500": 90
+  },
+  "offsetEixoCm": -4,
+  "fechamentoFrontalAjusteLarguraCm": 0,
+  "usarTravaLaminas": true,
+  "travaACada": 2,
+  "abaMergulhoCm": { "semPortinhola": 5, "comPortinhola": 5, "qtdPorPorta": 2 },
+  "tuboAfastamento": { "tamanho": "vao", "qtdPorPorta": 2 },
+  "ajustesLarguraCm": {
+    "mista": { "5": -3, "6": -2, "7": -1, "9": 1, "12": 4 },
+    "entre_paredes": { "5": -12, "6": -12, "7": -12, "9": -12, "12": -12 },
+    "atras_vao": { "5": 6, "6": 8, "7": 10, "9": 14, "12": 20 }
+  },
+  "freteConfigCalculo": { "forma": "taxa_fixa", "taxa": 0 }
+}

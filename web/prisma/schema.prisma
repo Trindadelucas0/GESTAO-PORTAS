@@ -1,0 +1,341 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  perfil       String     @default("Admin")
+  abas         Json?
+  createdAt    DateTime   @default(now())
+  propostas    Proposta[]
+  clientes     Cliente[]
+}
+
+model EmpresaConfig {
+  id                   Int      @id @default(1)
+  nome                 String   @default("Gestão Portas")
+  cnpj                 String   @default("")
+  cnae                 String   @default("")
+  endereco             String   @default("")
+  email                String   @default("")
+  telefone             String   @default("")
+  whatsapp             String   @default("")
+  cidadeEstado         String   @default("")
+  logoUrl              String   @default("")
+  corPrimaria          String   @default("#0f766e")
+  corDestaque          String   @default("#134e4a")
+  margemClientePct     Float    @default(25)
+  margemParceiroPct    Float    @default(25)
+  comissaoVendedorPct  Float    @default(5)
+  impostoVendaPct      Float    @default(8)
+  impostoServicoPct    Float    @default(6)
+  prazoEntregaPadrao   String   @default("20 dias úteis")
+  validadePropostaDias Int      @default(30)
+  descontoAVistaPct    Float    @default(5)
+  condicoesPagamento   Json
+  formasPagamento      Json
+  regraCalculo         Json
+  updatedAt            DateTime @updatedAt
+}
+
+model Material {
+  id        String @id
+  nome      String
+  categoria String
+  unidade   String
+  custo     Float
+}
+
+model Motor {
+  id    String @id
+  nome  String
+  tipo  String
+  cap   Int
+  custo Float
+}
+
+model Cliente {
+  id        String            @id @default(cuid())
+  nome      String
+  telefone  String            @default("")
+  cidade    String            @default("")
+  email     String            @default("")
+  obs       String            @default("")
+  logoUrl   String            @default("")
+  dados     Json?
+  userId    String?
+  user      User?             @relation(fields: [userId], references: [id])
+  createdAt DateTime          @default(now())
+  propostas Proposta[]
+  contas    ContaFinanceira[]
+}
+
+model Proposta {
+  id           String           @id @default(cuid())
+  numero       Int              @default(autoincrement())
+  tipo         String
+  status       String           @default("rascunho")
+  clienteId    String?
+  cliente      Cliente?         @relation(fields: [clienteId], references: [id])
+  clienteNome  String           @default("")
+  userId       String?
+  user         User?            @relation(fields: [userId], references: [id])
+  dados        Json
+  calcSnapshot Json?
+  valorFinal   Float            @default(0)
+  shareToken   String?          @unique
+  enviadoEm    DateTime?
+  validoAte    DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  ordens       OrdemProducao[]
+  vendas       Venda[]
+}
+
+model OrdemProducao {
+  id          String    @id @default(cuid())
+  numero      Int       @default(autoincrement())
+  propostaId  String?
+  proposta    Proposta? @relation(fields: [propostaId], references: [id])
+  clienteNome String    @default("")
+  status      String    @default("aguardando_fabricacao")
+  dados       Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Venda {
+  id          String    @id @default(cuid())
+  numero      Int       @default(autoincrement())
+  propostaId  String?
+  proposta    Proposta? @relation(fields: [propostaId], references: [id])
+  clienteNome String    @default("")
+  valor       Float     @default(0)
+  status      String    @default("ativa")
+  formaPagamento String @default("Pix")
+  dados       Json?
+  createdAt   DateTime  @default(now())
+}
+
+model CategoriaFinanceira {
+  id        String            @id @default(cuid())
+  nome      String
+  tipo      String            @default("ambos") // entrada | saida | ambos
+  ativo     Boolean           @default(true)
+  createdAt DateTime          @default(now())
+  contas    ContaFinanceira[]
+}
+
+model ContaCaixa {
+  id           String            @id @default(cuid())
+  nome         String
+  tipo         String            @default("caixa") // caixa | banco | cartao
+  saldoInicial Float             @default(0)
+  ativo        Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  baixas       BaixaFinanceira[]
+}
+
+model ContaFinanceira {
+  id             String              @id @default(cuid())
+  tipo           String // receber | pagar
+  descricao      String
+  valor          Float // valor original do título
+  valorPago      Float               @default(0)
+  status         String              @default("pendente") // pendente | pago
+  vencimento     DateTime?
+  formaPagamento String              @default("Pix")
+  centroCusto    String              @default("")
+  categoriaId    String?
+  categoria      CategoriaFinanceira? @relation(fields: [categoriaId], references: [id])
+  clienteId      String?
+  cliente        Cliente?            @relation(fields: [clienteId], references: [id])
+  fornecedorId   String?
+  compraId       String?
+  grupoId        String?
+  parcelaN       Int?
+  parcelaTotal   Int?
+  documentoTipo  String              @default("") // boleto | comprovante | nf | outro
+  documentoRef   String              @default("")
+  pagoEm         DateTime?
+  dados          Json?
+  createdAt      DateTime            @default(now())
+  baixas         BaixaFinanceira[]
+}
+
+model BaixaFinanceira {
+  id             String          @id @default(cuid())
+  contaId        String
+  conta          ContaFinanceira @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  valor          Float
+  pagoEm         DateTime        @default(now())
+  formaPagamento String          @default("Pix")
+  contaCaixaId   String?
+  contaCaixa     ContaCaixa?     @relation(fields: [contaCaixaId], references: [id])
+  observacao     String          @default("")
+  createdAt      DateTime        @default(now())
+}
+
+model Compra {
+  id                 String    @id @default(cuid())
+  numero             String    @default("")
+  fornecedor         String    @default("")
+  fornecedorId       String?
+  valor              Float     @default(0)
+  formaPagamento     String    @default("Boleto")
+  status             String    @default("aberta")
+  parcelas           Int       @default(1)
+  primeiroVencimento DateTime?
+  documentoTipo      String    @default("boleto")
+  documentoRef       String    @default("")
+  itens              Json?
+  createdAt          DateTime  @default(now())
+}
+
+model EstoqueItem {
+  id        String   @id @default(cuid())
+  nome      String
+  sku       String   @default("")
+  unidade   String   @default("un")
+  quantidade Float   @default(0)
+  minimo    Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CadastroPessoa {
+  id        String   @id @default(cuid())
+  tipo      String   // fornecedor | transportadora
+  nome      String
+  telefone  String   @default("")
+  cidade    String   @default("")
+  email     String   @default("")
+  dados     Json?
+  createdAt DateTime @default(now())
+}
+
+model CadastroProduto {
+  id        String   @id @default(cuid())
+  nome      String
+  unidade   String   @default("un")
+  sku       String   @default("")
+  categoria String   @default("")
+  dados     Json?
+  createdAt DateTime @default(now())
+}
+
+model CadastroServico {
+  id          String   @id @default(cuid())
+  descricao   String
+  cnae        String   @default("")
+  unidadeMO   String   @default("Hora")
+  valor       Float    @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model Funcionario {
+  id        String   @id @default(cuid())
+  nome      String
+  cargo     String   @default("")
+  salario   Float    @default(0)
+  status    String   @default("ativo")
+  dados     Json?
+  createdAt DateTime @default(now())
+}
+
+model FaltaRh {
+  id            String   @id @default(cuid())
+  funcionarioId String
+  data          DateTime
+  tipo          String
+  horas         Float    @default(0)
+  descricao     String   @default("")
+  createdAt     DateTime @default(now())
+}
+
+model PinturaOrcamento {
+  id          String   @id @default(cuid())
+  numero      String   @default("")
+  clienteId   String?
+  clienteNome String   @default("")
+  cor         String   @default("")
+  ral         String   @default("")
+  area        Float    @default(0)
+  unitario    Float    @default(0)
+  total       Float    @default(0)
+  dados       Json?
+  createdAt   DateTime @default(now())
+}
+
+model PinturaAgenda {
+  id          String   @id @default(cuid())
+  data        DateTime
+  clienteId   String?
+  clienteNome String   @default("")
+  cor         String   @default("")
+  ral         String   @default("")
+  status      String   @default("agendado")
+  observacao  String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model MetaFinanceira {
+  id        String   @id @default(cuid())
+  titulo    String
+  periodo   String
+  valorMeta Float
+  tipo      String   @default("vendas")
+  inicio    DateTime
+  fim       DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ExtratoBancario {
+  id          String    @id @default(cuid())
+  data        DateTime
+  descricao   String
+  valor       Float
+  tipo        String    @default("credito")
+  conciliado  Boolean   @default(false)
+  contaId     String?
+  createdAt   DateTime  @default(now())
+}
+
+model FeriasRh {
+  id            String   @id @default(cuid())
+  funcionarioId String
+  inicio        DateTime
+  fim           DateTime
+  status        String   @default("solicitada")
+  observacao    String   @default("")
+  createdAt     DateTime @default(now())
+}
+
+model FolhaPagamento {
+  id          String   @id @default(cuid())
+  competencia String
+  tipo        String   @default("Mensal")
+  status      String   @default("aberta")
+  itens       Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CalendarioRh {
+  id          String   @id @default(cuid())
+  data        DateTime
+  titulo      String
+  tipo        String   @default("evento")
+  observacao  String   @default("")
+  createdAt   DateTime @default(now())
+}

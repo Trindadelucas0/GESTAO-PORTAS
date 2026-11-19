@@ -1,0 +1,42 @@
+{
+  "fonte": "prints Configurações gerais — 2026-07-29",
+  "printsDir": "captures/prints-config-gerais",
+  "empresa": {
+    "nome": "Denara Software",
+    "cnpj": "00.000.000/0001-00",
+    "whatsapp": "47999990000",
+    "cidadeEstado": "Jaraguá do Sul SC",
+    "cores": {
+      "primaria": "#1A5FA8",
+      "destaque": "#FFD700",
+      "escritaMenu": "#FFFFFF"
+    },
+    "nota": "Cores afetam UI; não afetam PDF/etiquetas. Logo PNG/JPG até 2MB."
+  },
+  "margens": {
+    "clienteFinalPct": 25,
+    "parceiroPct": 25,
+    "ocultasNoOrcamento": true
+  },
+  "custos": {
+    "comissaoVendedorPadraoPct": 5,
+    "nota": "Aba Custos só tem comissão. Instalação/frete/solda NÃO estão aqui."
+  },
+  "impostoVendaPct": 8,
+  "impostoServicoPct": 6,
+  "impostoServicoNota": "Usado somente em Orçamentos de Serviço, no lugar do Imposto de Venda.",
+  "prazos": {
+    "prazoEntregaPadrao": "20 dias úteis",
+    "prazoEntregaOpcoes": ["15 dias úteis", "20 dias úteis", "30 dias úteis", "Sob consulta"],
+    "validadePropostaDias": 30,
+    "condicoesPagamento": [
+      "50% entrada + 50% na entrega",
+      "30% entrada + 70% em 30 dias",
+      "Pagamento à vista"
+    ],
+    "formasPagamentoAceitas": ["Pix", "Cartão de crédito", "Boleto bancário"],
+    "formasPagamentoOff": ["Dinheiro", "Cartão de débito", "Transferência bancária", "Cheque"],
+    "descontoAVistaPct": 5,
+    "mostrarVendaPorItemNoPdf": false
+  }
+}
