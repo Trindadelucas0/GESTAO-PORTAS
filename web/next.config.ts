@@ -3,6 +3,7 @@ import path from "path";
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
+  serverExternalPackages: ["@react-pdf/renderer"],
   experimental: {
     serverActions: {
       bodySizeLimit: "2mb",

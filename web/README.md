@@ -14,9 +14,11 @@ npm run dev
 ```
 
 - http://localhost:3000
-- Login: `oficina@systemorc.local` / `131201`
+- Login inicial, depois do seed: `admin@admin.com` / `admin123`
+- **Troque essa senha no primeiro acesso.** O seed usa `ADMIN_EMAIL` e `ADMIN_PASSWORD` do `.env` e só cai nesse par se as variáveis não existirem.
+- Em produção, `AUTH_SECRET` precisa estar definido com uma chave longa. Sem ela o sistema recusa subir a sessão.
 
-Configure no `.env` o domínio usado no link público do orçamento:
+Configure no `.env` (veja `.env.example`) o domínio usado no link público do orçamento:
 
 ```env
 NEXT_PUBLIC_APP_URL=http://localhost:3000
@@ -30,7 +32,25 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 ## Módulos
 
-Dashboard · Propostas (PDF/Excel/logo) · Gestão · Vendas · Produção · Expedição · Compras · Estoque · Pintura · Financeiro (receber/pagar/relatórios/conciliação/metas) · Cadastros · RH · Configurações · Usuários
+Dashboard · Propostas (apuração Denara + proposta comercial em PDF) · Gestão · Vendas · Produção · Expedição · Compras · Estoque · Pintura · Financeiro (receber/pagar/relatórios/conciliação/metas) · Cadastros · RH · Configurações · Usuários
+
+## Proposta comercial
+
+Depois da apuração, **Proposta comercial** abre o editor do PDF: itens (preenchidos com a porta calculada), prévia, logo, cor, condições, aceite, duplicar e situação. Atalho: `/propostas/[id]/documento`. O PDF oficial continua em `/api/propostas/[id]/pdf`.
+
+Aplicar o modelo novo no banco:
+
+```bash
+npx prisma db push
+```
+
+O SQL equivalente está em `prisma/migrations/20261119120000_documento_proposta/migration.sql`.
+
+```bash
+npm run test:calc
+npm run test:documento
+npm run typecheck
+```
 
 ## Docs UX
 

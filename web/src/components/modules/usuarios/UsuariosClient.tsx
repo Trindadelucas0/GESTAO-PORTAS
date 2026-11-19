@@ -80,7 +80,7 @@ export function UsuariosClient({
     const fd = new FormData();
     fd.set("name", values.name);
     fd.set("email", values.email);
-    fd.set("password", values.password || "131201");
+    fd.set("password", values.password || "");
     fd.set("perfil", values.perfil || "Vendedor");
     (values.abas || []).forEach((a) => fd.set(`aba_${a}`, "on"));
     start(async () => {
@@ -182,7 +182,7 @@ export function UsuariosClient({
           form={form}
           layout="vertical"
           onFinish={onFinish}
-          initialValues={{ password: "131201", perfil: "Vendedor", abas: ABAS }}
+          initialValues={{ perfil: "Vendedor", abas: ABAS }}
         >
           <Row gutter={16}>
             <Col xs={24} md={12}>
@@ -196,8 +196,12 @@ export function UsuariosClient({
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name="password" label="Senha inicial">
-                <Input.Password />
+              <Form.Item
+                name="password"
+                label="Senha inicial"
+                rules={[{ required: true, min: 8, message: "Mínimo de 8 caracteres." }]}
+              >
+                <Input.Password autoComplete="new-password" placeholder="Defina uma senha" />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
@@ -212,7 +216,11 @@ export function UsuariosClient({
             </Col>
           </Row>
 
-          <Form.Item name="abas" label="Abas liberadas">
+          <Form.Item
+            name="abas"
+            label="Abas liberadas"
+            rules={[{ required: true, type: "array", min: 1, message: "Selecione ao menos uma aba." }]}
+          >
             <Checkbox.Group options={ABAS.map((a) => ({ label: a, value: a }))} />
           </Form.Item>
 

@@ -23,6 +23,7 @@ Transformar medidas/itens em valorFinal confiável, PDF para cliente e trilha at
 7. Em **Apuração**, sistema calcula automaticamente (motor local)
 8. Revisar BOM + valorFinal no **resumo lateral**
 9. **Salvar** (rascunho) · **Marcar enviado** · **Copiar link** · **Gerar PDF** · **Exportar Excel**
+10. Abrir **Proposta comercial** para ajustar o PDF (itens, logo, cor, condições, aceite) sem recalcular a porta
 10. Cliente abre `/o/{token}` no celular, vê o orçamento e pode **Aprovar**
 11. Em Gestão: **Aprovar** (gera OF/venda) ou **Recusar** — aprovação pelo link do cliente só muda status, sem OF
 
@@ -63,6 +64,7 @@ O link permanece válido enquanto `now <= validoAte`. Depois disso a página mos
 | `/propostas/[id]/medidas` | Dados da porta |
 | `/propostas/[id]/acabamento` | Acabamento |
 | `/propostas/[id]/apuracao` | Cálculo, BOM, ações finais |
+| `/propostas/[id]/documento` | Editor da proposta comercial (itens, prévia, PDF, situação, duplicar) |
 | `/propostas/[id]/ficha` | Visualização/impressão + link público |
 | `/o/[token]` | Orçamento público do cliente |
 
@@ -82,8 +84,19 @@ O link permanece válido enquanto `now <= validoAte`. Depois disso a página mos
 ## Ações possíveis
 Criar · Editar · Visualizar · Excluir · Calcular · Salvar · Cancelar · Gerar PDF · Exportar Excel · Enviar · Copiar link · Aprovar (cliente pelo link) · Aprovar (gestão + OF) · Recusar
 
+## Proposta comercial (PDF)
+
+O orçamento da Denara continua em `Proposta.dados`, `calcSnapshot` e `valorFinal`. O PDF do cliente é outro documento, gravado nos campos `tituloDocumento`, `escopo`, `corTema`, `desconto*` e na tabela `PropostaItem`.
+
+- Ao abrir o editor sem nada salvo, os itens são sugeridos: a porta vira uma linha no `valorFinal` (medidas, acabamento, motor e composição no detalhe/escopo, sem custo nem comissão). Materiais/serviços usam as linhas do orçamento e, se faltar, uma linha de impostos para fechar o total da apuração.
+- Salvar, desconto e textos **não** alteram `valorFinal`. Aprovação com ordem de produção segue na Apuração e em Gestão.
+- Situações do documento: `rascunho` / `pronta` → `enviado` → `aprovada` | `recusada` | `expirada`. Aprovada, recusada e expirada não editam; dá para reabrir como enviada ou duplicar.
+- Prévia: `POST /api/propostas/documento/previa` (marca “PRÉVIA”). PDF oficial: `GET /api/propostas/[id]/pdf`.
+- Logo da proposta (PNG/JPG) em `logoDocumentoUrl`; se vazio, usa o logo da oficina.
+- Duplicar copia orçamento, apuração e documento como novo rascunho.
+
 ## Status
-`rascunho` → `enviado` → `aprovada` | `recusada`
+`rascunho` → `pronta` (após calcular) → `enviado` → `aprovada` | `recusada` | `expirada`
 
 ## Regras de negócio
 - `preco = custo / (1 - margem/100)` (cliente 25% ou parceiro 25%)

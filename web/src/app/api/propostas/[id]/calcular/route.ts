@@ -41,9 +41,9 @@ export const POST = withApi(async (
 
   const result = await apurarPorta(
     {
-      largura: Number(m.larguraVaoM) || 3.5,
-      altura: Number(m.alturaVaoM) || 2.8,
-      guia: Number(m.guiaCm) || 7,
+      largura: Number(m.larguraVaoM ?? m.largura) || 3.5,
+      altura: Number(m.alturaVaoM ?? m.altura) || 2.8,
+      guia: Number(m.guiaCm ?? m.guia) || 7,
       tipoInstalacao: String(m.tipoInstalacao || "atras_vao"),
       laminaId: laminaIdFromLabel(String(m.lamina || "Chapa 22")),
       tuboId: tuboIdFromLabel(String(m.tubo || "")),
@@ -56,9 +56,9 @@ export const POST = withApi(async (
       usarCentral: a.central220v !== false,
     },
     {
-      instalacao: Number(m.instalacaoR) || 1500,
-      frete: Number(m.freteR) || 350,
-      solda: Number(m.soldaR) || 280,
+      instalacao: Number(m.instalacaoR ?? m.instalacao) || 1500,
+      frete: Number(m.freteR ?? m.frete) || 350,
+      solda: Number(m.soldaR ?? m.solda) || 280,
     }
   );
 

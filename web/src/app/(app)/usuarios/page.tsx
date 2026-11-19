@@ -1,5 +1,5 @@
 import { prisma } from "@/models/db/prisma";
-import { hashPassword } from "@/lib/auth";
+import { bloquearSemSessao, hashPassword } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { UsuariosClient } from "@/components/modules/usuarios/UsuariosClient";
 
@@ -21,14 +21,18 @@ const ABAS = [
 
 async function criar(formData: FormData) {
   "use server";
+  const bloqueio = await bloquearSemSessao();
+  if (bloqueio) return bloqueio;
   const name = String(formData.get("name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
-  const password = String(formData.get("password") || "131201");
+  const password = String(formData.get("password") || "");
   const perfil = String(formData.get("perfil") || "Vendedor");
   if (!name || !email) return { ok: false, error: "Nome e e-mail obrigatórios" };
+  if (password.length < 8) return { ok: false, error: "A senha precisa ter pelo menos 8 caracteres." };
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) return { ok: false, error: "E-mail já cadastrado" };
   const abas = ABAS.filter((a) => formData.get(`aba_${a}`) === "on");
+  if (abas.length === 0) return { ok: false, error: "Selecione ao menos uma aba." };
   await prisma.user.create({
     data: {
       name,
@@ -44,6 +48,8 @@ async function criar(formData: FormData) {
 
 async function excluir(id: string) {
   "use server";
+  const bloqueio = await bloquearSemSessao();
+  if (bloqueio) return bloqueio;
   const count = await prisma.user.count();
   if (count <= 1) return { ok: false, error: "Não é possível excluir o último usuário" };
   await prisma.user.delete({ where: { id } }).catch(() => null);

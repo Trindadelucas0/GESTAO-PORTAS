@@ -2,12 +2,17 @@
 import { revalidatePath } from "next/cache";
 import { Button, Space, DownloadOutlined, PlusOutlined } from "@/components/ui/antd";
 import { prisma } from "@/models/db/prisma";
-import { PageHeader } from "@/components/patterns";
+import { indicadoresDocumentos } from "@/models/services/documento/documentoService";
+import { money } from "@/lib/utils";
+import { KpiStrip, PageHeader } from "@/components/patterns";
 import { FilterForm } from "@/components/patterns/FilterForm";
 import { PropostasTable, type PropostaRow } from "@/components/modules/propostas/PropostasTable";
+import { bloquearSemSessao } from "@/lib/auth";
 
 async function deleteProposta(formData: FormData) {
   "use server";
+  const bloqueio = await bloquearSemSessao();
+  if (bloqueio) return bloqueio;
   const id = String(formData.get("id") || "");
   if (!id) return;
   await prisma.proposta.delete({ where: { id } }).catch(() => null);
@@ -39,6 +44,8 @@ export default async function PropostasPage({
               OR: [
                 { clienteNome: { contains: q, mode: "insensitive" } },
                 { tipo: { contains: q, mode: "insensitive" } },
+                { tituloDocumento: { contains: q, mode: "insensitive" } },
+                ...(/^\d+$/.test(q) && Number(q) <= 2147483647 ? [{ numero: Number(q) }] : []),
               ],
             }
           : {},
@@ -48,6 +55,8 @@ export default async function PropostasPage({
     },
     orderBy: { updatedAt: "desc" },
   });
+
+  const indicadores = await indicadoresDocumentos();
 
   const rows: PropostaRow[] = list.map((p) => ({
     id: p.id,
@@ -62,7 +71,7 @@ export default async function PropostasPage({
     <div className="page-enter">
       <PageHeader
         title="Propostas"
-        subtitle="Orçamentos de porta, revendedor, materiais e serviços."
+        subtitle="Orçamentos de porta e a proposta comercial em PDF (itens, tema, condições e aceite)."
         actions={
           <>
             <Button icon={<DownloadOutlined />} href="/api/propostas/export">
@@ -92,6 +101,7 @@ export default async function PropostasPage({
               { value: "pronta", label: "Pronta" },
               { value: "aprovada", label: "Aprovada" },
               { value: "recusada", label: "Recusada" },
+              { value: "expirada", label: "Expirada" },
             ],
           },
           {
@@ -104,6 +114,24 @@ export default async function PropostasPage({
               { value: "materiais", label: "Materiais" },
               { value: "servicos", label: "Serviços" },
             ],
+          },
+        ]}
+      />
+
+      <KpiStrip
+        items={[
+          { label: "Em aberto", value: indicadores.emAberto, hint: "Rascunho, pronta ou enviada" },
+          { label: "Em negociação", value: money(indicadores.valorEmNegociacao), hint: "Soma das propostas em aberto" },
+          {
+            label: "Aprovado no mês",
+            value: money(indicadores.valorAprovadoNoMes),
+            hint: `${indicadores.aprovadasNoMes} proposta(s)`,
+            tone: "ok",
+          },
+          {
+            label: "Taxa de aprovação",
+            value: indicadores.taxaAprovacao == null ? "—" : `${indicadores.taxaAprovacao}%`,
+            hint: "Aprovadas sobre decididas",
           },
         ]}
       />

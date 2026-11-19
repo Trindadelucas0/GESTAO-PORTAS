@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button, Popconfirm, Space, Typography } from "antd";
-import { DeleteOutlined, FilePdfOutlined } from "@ant-design/icons";
+import { CopyOutlined, DeleteOutlined, FilePdfOutlined, FileTextOutlined } from "@ant-design/icons";
 import { DataTable, StatusBadge, type Column } from "@/components/ModuleFrame";
 import { useFeedback } from "@/lib/feedback";
 import { money } from "@/lib/utils";
@@ -36,13 +37,32 @@ export function PropostasTable({
   empty?: React.ReactNode;
 }) {
   const feedback = useFeedback();
+  const router = useRouter();
   const [pending, start] = useTransition();
+
+  function duplicar(id: string) {
+    start(async () => {
+      const resposta = await fetch(`/api/propostas/${id}/duplicar`, { method: "POST" });
+      const dados = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) {
+        feedback.error(dados.error || "Não foi possível duplicar");
+        return;
+      }
+      feedback.success(`Cópia #${dados.numero} criada`);
+      router.push(`/propostas/${dados.id}/documento`);
+      router.refresh();
+    });
+  }
 
   function onExcluir(id: string) {
     const fd = new FormData();
     fd.set("id", id);
     start(async () => {
-      await excluir(fd);
+      const resultado = (await excluir(fd)) as { ok?: boolean; error?: string } | void;
+      if (resultado && resultado.ok === false) {
+        feedback.error(resultado.error || "Não foi possível excluir");
+        return;
+      }
       feedback.success("Proposta excluída");
     });
   }
@@ -87,12 +107,20 @@ export function PropostasTable({
       title: "Ações",
       key: "acoes",
       align: "right",
-      width: 230,
+      width: 320,
       render: (_, p) => (
-        <Space size={4}>
+        <Space size={4} wrap>
           <Link href={`/propostas/${p.id}/apuracao`}>
             <Button size="small">Abrir</Button>
           </Link>
+          <Link href={`/propostas/${p.id}/documento`}>
+            <Button size="small" icon={<FileTextOutlined />}>
+              Proposta
+            </Button>
+          </Link>
+          <Button size="small" type="link" icon={<CopyOutlined />} onClick={() => duplicar(p.id)}>
+            Duplicar
+          </Button>
           <Button size="small" type="link" icon={<FilePdfOutlined />} href={`/api/propostas/${p.id}/pdf`}>
             PDF
           </Button>

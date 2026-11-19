@@ -87,7 +87,7 @@ export function statusTone(raw: string): StatusTone {
     )
   )
     return "ok";
-  if (["atrasado", "vencido", "cancel", "recus", "inativ"].some((k) => s.includes(k))) return "danger";
+  if (["atrasado", "vencido", "cancel", "recus", "expirad", "inativ"].some((k) => s.includes(k))) return "danger";
   if (["pendente", "aguardando", "aberta", "aberto", "pronta", "rascunho", "enviado"].some((k) => s.includes(k)))
     return "warn";
   if (["fabricacao", "producao", "em "].some((k) => s.includes(k))) return "accent";

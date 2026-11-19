@@ -1,0 +1,48 @@
+import { z } from "zod";
+import { ErroDocumento } from "./erros";
+
+const vazio = z.union([z.string(), z.null()]).optional();
+
+export const itemDocumentoSchema = z.object({
+  descricao: z.string().trim().min(1, "Descreva o item").max(500),
+  detalhe: z.string().trim().max(1000).optional().nullable(),
+  unidade: z.string().trim().max(12).optional().nullable(),
+  quantidade: z.coerce.number().positive("Quantidade deve ser maior que zero").max(1_000_000),
+  valorUnitario: z.coerce.number().min(0).max(1_000_000_000),
+});
+
+export const documentoSchema = z.object({
+  clienteId: z.string().trim().min(1).nullable().optional(),
+  clienteNome: z.string().trim().max(200).optional().nullable(),
+  clienteDocumento: z.string().trim().max(40).optional().nullable(),
+  clienteEmail: vazio,
+  clienteTelefone: z.string().trim().max(40).optional().nullable(),
+  clienteEndereco: z.string().trim().max(400).optional().nullable(),
+  titulo: z.string().trim().min(3, "Informe o título (mínimo 3 letras)").max(200),
+  introducao: z.string().trim().max(3000).optional().nullable(),
+  escopo: z.string().trim().max(8000).optional().nullable(),
+  condicoesPagamento: z.string().trim().max(2000).optional().nullable(),
+  prazoExecucao: z.string().trim().max(200).optional().nullable(),
+  observacoes: z.string().trim().max(3000).optional().nullable(),
+  validadeDias: z.coerce.number().int().min(1).max(365),
+  descontoTipo: z.enum(["FIXO", "PERCENTUAL"]).nullable().optional(),
+  descontoValor: z.coerce.number().min(0).max(1_000_000_000).optional().nullable(),
+  corTema: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Cor inválida"),
+  itens: z.array(itemDocumentoSchema).min(1, "Inclua pelo menos um item").max(80),
+});
+
+export const situacaoSchema = z.object({
+  situacao: z.enum(["rascunho", "enviado", "aprovada", "recusada", "expirada"]),
+  motivo: z.string().trim().max(1000).optional(),
+});
+
+export type DadosDocumento = z.infer<typeof documentoSchema>;
+
+export function emailOuVazio(valor: string | null | undefined): string {
+  const texto = String(valor ?? "").trim();
+  if (!texto) return "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto)) {
+    throw new ErroDocumento("E-mail inválido.");
+  }
+  return texto;
+}

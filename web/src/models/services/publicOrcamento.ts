@@ -78,7 +78,7 @@ export async function loadPublicOrcamento(token: string): Promise<{
   const dados = (p.dados || {}) as Record<string, unknown>;
   const validadeDias = Math.max(1, Number(empresa?.validadePropostaDias) || 30);
   const agora = new Date();
-  const expirado = p.validoAte ? agora > p.validoAte : false;
+  const expirado = p.status === "expirada" || (p.validoAte ? agora > p.validoAte : false);
 
   let estado: PublicOrcamentoPayload["estado"] = "ativo";
   if (p.status === "aprovada") estado = "aprovada";

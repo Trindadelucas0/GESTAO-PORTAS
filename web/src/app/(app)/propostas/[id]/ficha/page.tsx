@@ -210,8 +210,14 @@ export default function FichaPage() {
               {msg ? <Alert type="info" message={msg} style={{ marginTop: 12 }} /> : null}
 
               <Space orientation="vertical" size={8} style={{ width: "100%", marginTop: 16 }}>
+                <Button block icon={<PrinterOutlined />} onClick={() => router.push(`/propostas/${id}/documento`)}>
+                  Proposta comercial
+                </Button>
+                <Button block onClick={() => window.open(`/api/propostas/${id}/pdf`, "_blank")}>
+                  PDF personalizado
+                </Button>
                 <Button block icon={<PrinterOutlined />} onClick={() => window.print()}>
-                  Imprimir / PDF
+                  Imprimir ficha
                 </Button>
                 <Button
                   block

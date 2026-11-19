@@ -4,9 +4,31 @@ import bcrypt from "bcryptjs";
 
 const COOKIE = "so_session";
 
+/** Valores que não podem ir para produção (incluindo o placeholder do .env.example). */
+const AUTH_SECRET_INSEGURO = new Set([
+  "trocar-em-producao",
+  "systemorc-dev-secret",
+  "changeme",
+  "secret",
+]);
+
+export class AuthConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AuthConfigError";
+  }
+}
+
 function secret() {
-  const s = process.env.AUTH_SECRET || "systemorc-dev-secret";
-  return new TextEncoder().encode(s);
+  const valor = process.env.AUTH_SECRET?.trim() ?? "";
+  if (process.env.NODE_ENV === "production") {
+    if (!valor || valor.length < 16 || AUTH_SECRET_INSEGURO.has(valor)) {
+      throw new AuthConfigError(
+        "AUTH_SECRET não está definido para produção. Gere uma chave longa e exclusiva e coloque no ambiente antes de iniciar o sistema.",
+      );
+    }
+  }
+  return new TextEncoder().encode(valor || "dev-only-not-for-production");
 }
 
 export type SessionUser = { id: string; email: string; name: string };
@@ -38,9 +60,17 @@ export async function readSession(): Promise<SessionUser | null> {
       email: String(payload.email),
       name: String(payload.name),
     };
-  } catch {
+  } catch (erro) {
+    if (erro instanceof AuthConfigError) throw erro;
     return null;
   }
+}
+
+/** Server Actions: devolve o erro para o cliente em vez de executar sem login. */
+export async function bloquearSemSessao(): Promise<{ ok: false; error: string } | null> {
+  const session = await readSession();
+  if (!session) return { ok: false, error: "Sessão expirada. Entre novamente." };
+  return null;
 }
 
 export async function setSessionCookie(token: string) {

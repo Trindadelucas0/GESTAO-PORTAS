@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Steps } from "antd";
 
-export type WizardStage = "tipo" | "medidas" | "acabamento" | "apuracao" | "ficha";
+export type WizardStage = "tipo" | "medidas" | "acabamento" | "apuracao" | "documento" | "ficha";
 
 const STAGES: {
   key: WizardStage;
@@ -14,6 +14,7 @@ const STAGES: {
   { key: "medidas", label: "Medidas", href: (id) => `/propostas/${id}/medidas` },
   { key: "acabamento", label: "Acabamento", href: (id) => `/propostas/${id}/acabamento` },
   { key: "apuracao", label: "Apuração", href: (id) => `/propostas/${id}/apuracao` },
+  { key: "documento", label: "Proposta", href: (id) => `/propostas/${id}/documento` },
   { key: "ficha", label: "Ficha", href: (id) => `/propostas/${id}/ficha` },
 ];
 
@@ -27,6 +28,16 @@ export function TopStages({
   const router = useRouter();
   const curIdx = STAGES.findIndex((s) => s.key === current);
 
+  function podeAbrir(indice: number) {
+    const alvo = STAGES[indice];
+    if (!alvo) return false;
+    if (alvo.key === "tipo" && propostaId !== "nova") return false;
+    if (indice < curIdx) return true;
+    if (alvo.key === "documento" && propostaId && propostaId !== "nova") return true;
+    if (current === "documento" && alvo.key === "ficha") return true;
+    return false;
+  }
+
   return (
     <Steps
       size="small"
@@ -34,14 +45,12 @@ export function TopStages({
       style={{ marginBottom: 24 }}
       onChange={(idx) => {
         const target = STAGES[idx];
-        // Só volta para etapas já concluídas, e nunca para "tipo" de uma proposta existente.
-        if (idx >= curIdx) return;
-        if (target.key === "tipo" && propostaId !== "nova") return;
+        if (!podeAbrir(idx)) return;
         router.push(target.href(propostaId));
       }}
       items={STAGES.map((s, i) => ({
         title: s.label,
-        disabled: i >= curIdx || (s.key === "tipo" && propostaId !== "nova"),
+        disabled: !podeAbrir(i),
       }))}
     />
   );

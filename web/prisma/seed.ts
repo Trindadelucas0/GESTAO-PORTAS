@@ -3,19 +3,25 @@ import bcrypt from "bcryptjs";
 import catalogo from "../src/data/seeds/catalogo-dump.json";
 import configGerais from "../src/data/seeds/config-gerais-seed.json";
 import configCalculo from "../src/data/seeds/config-calculo-seed.json";
+import { credenciaisAdmin } from "../scripts/loadEnv";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const passwordHash = await bcrypt.hash("131201", 10);
+  const admin = credenciaisAdmin();
+  if (admin.password.length < 8) {
+    throw new Error("ADMIN_PASSWORD precisa ter pelo menos 8 caracteres.");
+  }
+  const passwordHash = await bcrypt.hash(admin.password, 10);
 
   await prisma.user.upsert({
-    where: { email: "oficina@systemorc.local" },
+    where: { email: admin.email },
     update: {},
     create: {
-      name: "Gestão Portas",
-      email: "oficina@systemorc.local",
+      name: admin.name,
+      email: admin.email,
       passwordHash,
+      perfil: "Admin",
     },
   });
 
@@ -144,7 +150,7 @@ async function main() {
     motores: catalogo.motoresCount,
     categorias: categorias.length,
     contasCaixa: contasCaixa.length,
-    user: "oficina@systemorc.local / 131201",
+    user: `${admin.email} (troque a senha no primeiro acesso)`,
   });
 }
 

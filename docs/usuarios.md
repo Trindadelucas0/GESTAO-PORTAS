@@ -25,4 +25,4 @@ Validação · Empty
 Criar · Editar · Excluir · Reset senha
 
 ## Regras
-Senha bcrypt · abas JSON filtram NAV_GROUPS
+Senha bcrypt, obrigatória na criação (mínimo 8 caracteres) · abas JSON filtram o menu e bloqueiam a rota · lista vazia no banco (usuário antigo) mantém acesso total

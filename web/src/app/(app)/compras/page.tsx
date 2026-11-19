@@ -2,9 +2,12 @@ import { prisma } from "@/models/db/prisma";
 import { revalidatePath } from "next/cache";
 import { criarContasPagar } from "@/models/services/criarContasPagar";
 import { ComprasClient } from "@/components/modules/compras/ComprasClient";
+import { bloquearSemSessao } from "@/lib/auth";
 
 async function novaCompra(formData: FormData) {
   "use server";
+  const bloqueio = await bloquearSemSessao();
+  if (bloqueio) return bloqueio;
   const fornecedorId = String(formData.get("fornecedorId") || "");
   const fornecedorRow = fornecedorId
     ? await prisma.cadastroPessoa.findUnique({ where: { id: fornecedorId } })
