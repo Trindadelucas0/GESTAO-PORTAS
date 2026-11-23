@@ -1,6 +1,6 @@
 {
   "name": "systemorc",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Sistema escolar de orçamentos — regras Denara, visual próprio",
   "main": "index.js",
   "scripts": {

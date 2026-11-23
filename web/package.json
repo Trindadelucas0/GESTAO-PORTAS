@@ -1,6 +1,6 @@
 {
   "name": "systemorc-web",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -11,6 +11,7 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "db:setup": "prisma db push && tsx prisma/seed.ts",
+    "migrar:dados": "tsx scripts/importar-migracao.ts",
     "typecheck": "tsc --noEmit",
     "test:calc": "tsx scripts/test-calc.ts",
     "test:documento": "tsx scripts/test-documento.ts",

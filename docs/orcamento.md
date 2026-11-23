@@ -109,6 +109,7 @@ O orçamento da Denara continua em `Proposta.dados`, `calcSnapshot` e `valorFina
 - Aprovar (link público) só altera status para `aprovada`
 - Logo empresa (config) + logo cliente (proposta) no PDF
 - Validade do link = `EmpresaConfig.validadePropostaDias` a partir do compartilhamento
+- Migração de contrato legado preserva cliente, materiais, valor, condições, prazo e referência. Documento sem assinatura visível entra como `enviado`; documento assinado pode entrar como `aprovada`, gerando venda, OF e parcelas pendentes, sem registrar pagamento sem evidência.
 
 ## Layout da tela de criação/edição (obrigatório)
 ```
