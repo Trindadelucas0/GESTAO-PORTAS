@@ -35,6 +35,7 @@ Financeiro, gestor.
 - Saldo da conta caixa = saldoInicial + baixas receber − baixas pagar
 - Fluxo: saldo inicial do período + entradas − saídas; projeção = títulos pendentes com vencimento no período
 - Relatório mensal: soma de **baixas** no mês (não só títulos)
+- Excluir uma proposta aprovada remove o título gerado por ela somente quando ainda não existe baixa nem valor recebido. Com movimento financeiro, é obrigatório estornar a baixa antes.
 
 ## Formas de pagamento
 Dinheiro, Pix, Cartão, Boleto (`FORMAS_PAGAMENTO` em `lib/financeiro.ts`)

@@ -29,3 +29,5 @@ Aprovar · Recusar · Abrir proposta
 
 ## Regras
 Aprovação chama aprovarProposta service
+
+Ao excluir uma proposta aprovada sem recebimento registrado, a proposta, a OF, a venda e o título a receber são removidos juntos. Havendo baixa financeira, a exclusão é bloqueada até o estorno.

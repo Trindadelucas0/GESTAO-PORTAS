@@ -63,7 +63,8 @@ export function PropostasTable({
         feedback.error(resultado.error || "Não foi possível excluir");
         return;
       }
-      feedback.success("Proposta excluída");
+      feedback.success("Proposta e registros relacionados excluídos");
+      router.refresh();
     });
   }
 
@@ -125,8 +126,8 @@ export function PropostasTable({
             PDF
           </Button>
           <Popconfirm
-            title="Excluir proposta?"
-            description="Esta ação não pode ser desfeita."
+            title="Excluir proposta e registros relacionados?"
+            description="Também serão removidos a OF, a venda e o título a receber sem baixa. Esta ação não pode ser desfeita."
             okText="Excluir"
             cancelText="Cancelar"
             okButtonProps={{ danger: true, loading: pending }}

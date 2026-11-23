@@ -8,15 +8,42 @@ import { KpiStrip, PageHeader } from "@/components/patterns";
 import { FilterForm } from "@/components/patterns/FilterForm";
 import { PropostasTable, type PropostaRow } from "@/components/modules/propostas/PropostasTable";
 import { negarSemModulo } from "@/lib/permissao";
+import { excluirPropostaCompleta } from "@/models/services/excluirPropostaCompleta";
+
+function revalidarExclusaoProposta() {
+  for (const path of [
+    "/propostas",
+    "/gestao",
+    "/producao",
+    "/expedicao",
+    "/vendas",
+    "/financeiro/receber",
+    "/financeiro/fluxo",
+    "/financeiro/relatorios",
+    "/dashboard",
+  ]) {
+    revalidatePath(path);
+  }
+}
 
 async function deleteProposta(formData: FormData) {
   "use server";
   const bloqueio = await negarSemModulo("Orçamentos");
   if (bloqueio) return bloqueio;
   const id = String(formData.get("id") || "");
-  if (!id) return;
-  await prisma.proposta.delete({ where: { id } }).catch(() => null);
-  revalidatePath("/propostas");
+  if (!id) return { ok: false as const, error: "Proposta inválida." };
+  try {
+    const resultado = await excluirPropostaCompleta(id);
+    if (!resultado.ok) return resultado;
+    revalidarExclusaoProposta();
+    return resultado;
+  } catch (error) {
+    console.error("Falha ao excluir proposta e registros derivados", error);
+    return {
+      ok: false as const,
+      error: "Não foi possível excluir a proposta. Tente novamente.",
+    };
+  }
 }
 
 const ATALHOS = [
