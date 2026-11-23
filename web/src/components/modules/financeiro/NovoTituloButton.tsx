@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Button, Col, DatePicker, Form, Input, InputNumber, Row, Select, Typography } from "antd";
-import dayjs, { type Dayjs } from "dayjs";
+import { Button, Col, Form, Input, InputNumber, Row, Select, Typography } from "antd";
+import dayjs from "dayjs";
 import { CrudDialog } from "@/components/patterns/CrudDialog";
 import { useFeedback } from "@/lib/feedback";
-import { FORMAS_PAGAMENTO } from "@/lib/financeiro";
+import { PlanoPagamentoEditor } from "@/components/modules/financeiro/PlanoPagamentoEditor";
+import type { PlanoPagamentoParte } from "@/lib/planoPagamento";
 
 const { Text } = Typography;
 
@@ -19,11 +20,9 @@ type TituloForm = {
   descricao: string;
   valor: number;
   categoriaId?: string;
-  parcelas: number;
-  data: Dayjs;
   documentoTipo?: string;
   documentoRef?: string;
-  forma: string;
+  plano: PlanoPagamentoParte[];
 };
 
 export function NovoTituloButton({
@@ -32,12 +31,14 @@ export function NovoTituloButton({
   clientes = [],
   categorias,
   action,
+  initialOpen = false,
 }: {
   tipo: "pagar" | "receber";
   fornecedores?: Opt[];
   clientes?: Opt[];
   categorias: Opt[];
   action: (formData: FormData) => Promise<void | { ok?: boolean; error?: string }>;
+  initialOpen?: boolean;
 }) {
   const [form] = Form.useForm<TituloForm>();
   const [open, setOpen] = useState(false);
@@ -45,6 +46,11 @@ export function NovoTituloButton({
   const router = useRouter();
   const feedback = useFeedback();
   const isPagar = tipo === "pagar";
+  const valorTotal = Form.useWatch("valor", form) || 0;
+
+  useEffect(() => {
+    if (initialOpen) setOpen(true);
+  }, [initialOpen]);
 
   function onFinish(values: TituloForm) {
     const fd = new FormData();
@@ -53,14 +59,13 @@ export function NovoTituloButton({
     fd.set("descricao", values.descricao);
     fd.set("valor", String(values.valor ?? 0));
     fd.set("categoriaId", values.categoriaId || "");
-    fd.set("parcelas", String(values.parcelas ?? 1));
     fd.set(
       isPagar ? "primeiroVencimento" : "vencimento",
-      (values.data || dayjs()).format("YYYY-MM-DD")
+      values.plano?.[0]?.primeiroVencimento || dayjs().format("YYYY-MM-DD")
     );
     fd.set("documentoTipo", values.documentoTipo || "");
     fd.set("documentoRef", values.documentoRef || "");
-    fd.set("forma", values.forma);
+    fd.set("plano", JSON.stringify(values.plano));
     start(async () => {
       const res = await action(fd);
       if (res && typeof res === "object" && res.ok === false) {
@@ -92,7 +97,7 @@ export function NovoTituloButton({
   return (
     <>
       <Button onClick={() => setOpen(true)}>
-        {isPagar ? "Novo título a pagar" : "Novo título a receber"}
+        {isPagar ? "Novo título a pagar com condições" : "Novo título a receber com condições"}
       </Button>
       <CrudDialog
         open={open}
@@ -111,11 +116,15 @@ export function NovoTituloButton({
             layout="vertical"
             onFinish={onFinish}
             initialValues={{
-              parcelas: 1,
               valor: 0,
-              data: dayjs(),
               documentoTipo: isPagar ? "boleto" : "",
-              forma: isPagar ? "Boleto" : "Pix",
+              plano: [{
+                modo: "percentual",
+                valor: 100,
+                formaPagamento: isPagar ? "Boleto" : "Pix",
+                parcelas: 1,
+                primeiroVencimento: dayjs().format("YYYY-MM-DD"),
+              }],
             }}
           >
             <Row gutter={16}>
@@ -168,20 +177,6 @@ export function NovoTituloButton({
                 </Form.Item>
               </Col>
               <Col xs={12} md={6}>
-                <Form.Item name="parcelas" label="Parcelas">
-                  <InputNumber min={1} style={{ width: "100%" }} />
-                </Form.Item>
-              </Col>
-              <Col xs={12} md={6}>
-                <Form.Item
-                  name="data"
-                  label={isPagar ? "1º vencimento" : "Vencimento"}
-                  rules={[{ required: isPagar }]}
-                >
-                  <DatePicker format="DD/MM/YYYY" style={{ width: "100%" }} />
-                </Form.Item>
-              </Col>
-              <Col xs={12} md={6}>
                 <Form.Item name="documentoTipo" label="Documento">
                   <Select options={docOptions} />
                 </Form.Item>
@@ -191,9 +186,9 @@ export function NovoTituloButton({
                   <Input />
                 </Form.Item>
               </Col>
-              <Col xs={24} md={12}>
-                <Form.Item name="forma" label="Forma de pagamento">
-                  <Select options={FORMAS_PAGAMENTO.map((f) => ({ value: f, label: f }))} />
+              <Col xs={24}>
+                <Form.Item name="plano" label="Condições de pagamento" rules={[{ required: true }]}>
+                  <PlanoPagamentoEditor total={Number(valorTotal)} formaPadrao={isPagar ? "Boleto" : "Pix"} />
                 </Form.Item>
               </Col>
             </Row>

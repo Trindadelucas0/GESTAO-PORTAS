@@ -86,7 +86,7 @@ export function LancarRapidoButtons({
     });
   }
 
-  const moreHref = tipo === "receber" ? "/financeiro/receber" : "/financeiro/pagar";
+  const moreHref = tipo === "receber" ? "/financeiro/receber?novo=1" : "/financeiro/pagar?novo=1";
 
   return (
     <>
@@ -113,7 +113,7 @@ export function LancarRapidoButtons({
         onOk={() => form.submit()}
         footer={(_, { OkBtn, CancelBtn }) => (
           <Flex align="center" justify="space-between">
-            <Link href={moreHref}>Mais opções</Link>
+            <Link href={moreHref} onClick={() => setOpen(false)}>Mais opções de pagamento</Link>
             <Flex gap={8}>
               <CancelBtn />
               <OkBtn />

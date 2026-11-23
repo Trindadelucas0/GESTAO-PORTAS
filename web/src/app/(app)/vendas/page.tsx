@@ -2,6 +2,8 @@ import { prisma } from "@/models/db/prisma";
 import { revalidatePath } from "next/cache";
 import { VendasClient } from "@/components/modules/vendas/VendasClient";
 import { negarSemModulo } from "@/lib/permissao";
+import { parsePlanoPagamento } from "@/lib/planoPagamento";
+import { criarPlanoFinanceiro } from "@/models/services/planoFinanceiro";
 
 async function novaVenda(formData: FormData) {
   "use server";
@@ -9,19 +11,13 @@ async function novaVenda(formData: FormData) {
   if (bloqueio) return bloqueio;
   const clienteNome = String(formData.get("clienteNome") || "").trim();
   const valor = Number(formData.get("valor") || 0);
-  const formaPagamento = String(formData.get("formaPagamento") || "Pix");
+  const plano = parsePlanoPagamento(String(formData.get("plano") || ""));
   if (!clienteNome) return { ok: false, error: "Cliente obrigatório" };
   if (valor <= 0) return { ok: false, error: "Valor inválido" };
-  await prisma.venda.create({ data: { clienteNome, valor, formaPagamento, status: "ativa" } });
-  await prisma.contaFinanceira.create({
-    data: {
-      tipo: "receber",
-      descricao: `Venda manual — ${clienteNome}`,
-      valor,
-      valorPago: 0,
-      status: "pendente",
-      formaPagamento,
-    },
+  await prisma.$transaction(async (tx) => {
+    const venda = await tx.venda.create({ data: { clienteNome, valor, formaPagamento: plano.length > 1 ? "Misto" : plano[0].formaPagamento, status: "ativa" } });
+    await criarPlanoFinanceiro(tx, { tipo: "receber", descricaoBase: `Venda manual — ${clienteNome}`, valorTotal: valor, plano,
+      vendaId: venda.id, clienteId: String(formData.get("clienteId") || "") || null });
   });
   revalidatePath("/vendas");
   revalidatePath("/financeiro/receber");

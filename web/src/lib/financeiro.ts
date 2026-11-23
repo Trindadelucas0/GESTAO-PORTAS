@@ -51,6 +51,31 @@ export function monthKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
+export function dateKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function parseDateKey(value: string | undefined, fallback = new Date()) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
+  if (!match) return startOfDay(fallback);
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(year, month - 1, day);
+  if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) {
+    return startOfDay(fallback);
+  }
+  return startOfDay(parsed);
+}
+
+export function addMonthsClamped(date: Date, amount: number) {
+  const target = new Date(date.getFullYear(), date.getMonth() + amount, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(date.getDate(), lastDay));
+  return startOfDay(target);
+}
+
 export function lastNMonths(n: number) {
   const out: { key: string; label: string; start: Date; end: Date }[] = [];
   const now = new Date();
@@ -107,5 +132,5 @@ export function periodRange(kind: "dia" | "semana" | "mes", ref = new Date()) {
 }
 
 export function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
+  return dateKey(new Date());
 }

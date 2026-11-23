@@ -38,7 +38,7 @@ export const GET = withApi(async (req: Request) => {
       const start = new Date(y, m - 1, 1);
       const end = new Date(y, m, 0, 23, 59, 59);
       const baixas = await prisma.baixaFinanceira.findMany({
-        where: { pagoEm: { gte: start, lte: end } },
+        where: { pagoEm: { gte: start, lte: end }, estornadoEm: null },
         include: {
           conta: { include: { categoria: true } },
         },

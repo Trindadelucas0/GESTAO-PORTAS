@@ -1,28 +1,39 @@
 import Link from "next/link";
-import { Button, Col, Row, DownloadOutlined, LeftOutlined, RightOutlined } from "@/components/ui/antd";
+import { Button, Col, Row, Title, DownloadOutlined, LeftOutlined, RightOutlined } from "@/components/ui/antd";
 import { ModuleFrame, FormCard, KpiStrip, QuickLinks } from "@/components/ModuleFrame";
 import { ValueTable } from "@/components/ui/ValueTable";
+import { FinanceiroDateControl } from "@/components/modules/financeiro/FinanceiroDateControl";
 import { prisma } from "@/models/db/prisma";
-import { monthKey, parseMonthKey } from "@/lib/financeiro";
+import {
+  addMonthsClamped,
+  dateKey,
+  endOfDay,
+  formatDateBr,
+  monthKey,
+  parseDateKey,
+  parseMonthKey,
+} from "@/lib/financeiro";
 import { money } from "@/lib/utils";
 
 export default async function RelatoriosPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ mes?: string }>;
+  searchParams?: Promise<{ mes?: string; data?: string }>;
 }) {
   const sp = (await searchParams) || {};
-  const mes = sp.mes && /^\d{4}-\d{2}$/.test(sp.mes) ? sp.mes : monthKey(new Date());
+  const mesLegado = sp.mes && /^\d{4}-\d{2}$/.test(sp.mes) ? sp.mes : null;
+  const fallback = mesLegado ? parseMonthKey(mesLegado).end : new Date();
+  const dataReferencia = parseDateKey(sp.data, fallback);
+  const data = dateKey(dataReferencia);
+  const mes = monthKey(dataReferencia);
   const { start, end, label } = parseMonthKey(mes);
+  const prev = addMonthsClamped(dataReferencia, -1);
+  const next = addMonthsClamped(dataReferencia, 1);
+  const limiteAcumulado = endOfDay(dataReferencia);
 
-  const prev = new Date(start);
-  prev.setMonth(prev.getMonth() - 1);
-  const next = new Date(start);
-  next.setMonth(next.getMonth() + 1);
-
-  const [baixas, categorias] = await Promise.all([
+  const [baixas, categorias, entradasAcumuladas, saidasAcumuladas] = await Promise.all([
     prisma.baixaFinanceira.findMany({
-      where: { pagoEm: { gte: start, lte: end } },
+      where: { pagoEm: { gte: start, lte: end }, estornadoEm: null },
       include: {
         conta: {
           select: { tipo: true, categoriaId: true, categoria: { select: { nome: true } } },
@@ -30,6 +41,14 @@ export default async function RelatoriosPage({
       },
     }),
     prisma.categoriaFinanceira.findMany(),
+    prisma.baixaFinanceira.aggregate({
+      _sum: { valor: true },
+      where: { pagoEm: { lte: limiteAcumulado }, estornadoEm: null, conta: { tipo: "receber" } },
+    }),
+    prisma.baixaFinanceira.aggregate({
+      _sum: { valor: true },
+      where: { pagoEm: { lte: limiteAcumulado }, estornadoEm: null, conta: { tipo: "pagar" } },
+    }),
   ]);
 
   const catMap = Object.fromEntries(categorias.map((c) => [c.id, c.nome]));
@@ -39,6 +58,9 @@ export default async function RelatoriosPage({
   const totalEntradas = entradas.reduce((s, b) => s + b.valor, 0);
   const totalSaidas = saidas.reduce((s, b) => s + b.valor, 0);
   const saldo = Math.round((totalEntradas - totalSaidas) * 100) / 100;
+  const totalEntradasAcumuladas = entradasAcumuladas._sum.valor || 0;
+  const totalSaidasAcumuladas = saidasAcumuladas._sum.valor || 0;
+  const saldoAcumulado = Math.round((totalEntradasAcumuladas - totalSaidasAcumuladas) * 100) / 100;
 
   function groupByCategoria(items: typeof baixas) {
     const map = new Map<string, number>();
@@ -69,10 +91,15 @@ export default async function RelatoriosPage({
       subtitle={`Resumo mensal — ${label}`}
       actions={
         <>
-          <Link href={`/financeiro/relatorios?mes=${monthKey(prev)}`}>
+          <FinanceiroDateControl
+            label="Data-limite"
+            pathname="/financeiro/relatorios"
+            value={data}
+          />
+          <Link href={`/financeiro/relatorios?data=${dateKey(prev)}`}>
             <Button icon={<LeftOutlined />}>Mês anterior</Button>
           </Link>
-          <Link href={`/financeiro/relatorios?mes=${monthKey(next)}`}>
+          <Link href={`/financeiro/relatorios?data=${dateKey(next)}`}>
             <Button icon={<RightOutlined />} iconPosition="end">
               Próximo mês
             </Button>
@@ -85,20 +112,38 @@ export default async function RelatoriosPage({
     >
       <QuickLinks
         links={[
-          { href: "/financeiro/fluxo", label: "Fluxo de caixa" },
+          { href: `/financeiro/fluxo?periodo=mes&data=${data}`, label: "Fluxo de caixa" },
           { href: "/financeiro/contas", label: "Contas" },
           { href: "/financeiro/receber", label: "A receber" },
           { href: "/financeiro/pagar", label: "A pagar" },
         ]}
       />
 
-      <KpiStrip
-        items={[
-          { label: "Entradas", value: money(totalEntradas), hint: `${entradas.length} baixas`, tone: "ok" },
-          { label: "Saídas", value: money(totalSaidas), hint: `${saidas.length} baixas`, tone: "danger" },
-          { label: "Saldo do mês", value: money(saldo) },
-        ]}
-      />
+      <section aria-labelledby="resumo-mensal">
+        <Title id="resumo-mensal" level={5} style={{ marginTop: 0 }}>
+          Resumo do mês
+        </Title>
+        <KpiStrip
+          items={[
+            { label: "Entradas", value: money(totalEntradas), hint: `${entradas.length} baixas`, tone: "ok" },
+            { label: "Saídas", value: money(totalSaidas), hint: `${saidas.length} baixas`, tone: "danger" },
+            { label: "Saldo do mês", value: money(saldo) },
+          ]}
+        />
+      </section>
+
+      <section aria-labelledby="resumo-acumulado">
+        <Title id="resumo-acumulado" level={5} style={{ marginTop: 0 }}>
+          Acumulado até {formatDateBr(dataReferencia)}
+        </Title>
+        <KpiStrip
+          items={[
+            { label: "Entradas acumuladas", value: money(totalEntradasAcumuladas), tone: "ok" },
+            { label: "Saídas acumuladas", value: money(totalSaidasAcumuladas), tone: "danger" },
+            { label: "Saldo acumulado", value: money(saldoAcumulado) },
+          ]}
+        />
+      </section>
 
       <Row gutter={[16, 16]} align="top">
         <Col xs={24} md={12}>

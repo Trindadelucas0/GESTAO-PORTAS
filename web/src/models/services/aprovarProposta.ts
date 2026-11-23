@@ -1,73 +1,31 @@
 import { prisma } from "@/models/db/prisma";
 import { revalidatePath } from "next/cache";
+import { criarPlanoFinanceiro } from "@/models/services/planoFinanceiro";
+import { planoPadrao, type PlanoPagamentoParte } from "@/lib/planoPagamento";
 
-export async function aprovarProposta(opts: {
-  propostaId: string;
-  gerarOf?: boolean;
-}) {
+export async function aprovarProposta(opts: { propostaId: string; gerarOf?: boolean; plano?: PlanoPagamentoParte[] }) {
   const gerarOf = opts.gerarOf !== false;
   const p = await prisma.proposta.findUnique({ where: { id: opts.propostaId } });
   if (!p) throw new Error("Proposta não encontrada");
-  if (p.status === "aprovada") {
-    return { already: true as const, ofId: null as string | null, vendaId: null as string | null };
-  }
+  if (p.status === "aprovada") return { already: true as const, ofId: null as string | null, vendaId: null as string | null };
 
-  await prisma.proposta.update({
-    where: { id: p.id },
-    data: { status: "aprovada" },
+  const vencimento = new Date(); vencimento.setDate(vencimento.getDate() + 30);
+  const plano = opts.plano?.length ? opts.plano : planoPadrao("Pix", vencimento.toISOString().slice(0, 10));
+  const categoria = await prisma.categoriaFinanceira.findFirst({ where: { nome: "Vendas", ativo: true } });
+
+  const resultado = await prisma.$transaction(async (tx) => {
+    await tx.proposta.update({ where: { id: p.id }, data: { status: "aprovada" } });
+    let ofId: string | null = null;
+    if (gerarOf) {
+      const of = await tx.ordemProducao.create({ data: { propostaId: p.id, clienteNome: p.clienteNome, status: "aguardando_fabricacao", dados: { valorFinal: p.valorFinal, tipo: p.tipo, numeroProposta: p.numero } } });
+      ofId = of.id;
+    }
+    const venda = await tx.venda.create({ data: { propostaId: p.id, clienteNome: p.clienteNome, valor: p.valorFinal, formaPagamento: plano.length > 1 ? "Misto" : plano[0].formaPagamento, status: "ativa" } });
+    await criarPlanoFinanceiro(tx, { tipo: "receber", descricaoBase: `Proposta #${p.numero} — ${p.clienteNome}`, valorTotal: p.valorFinal, plano,
+      clienteId: p.clienteId || null, categoriaId: categoria?.id || null, vendaId: venda.id, dados: { propostaId: p.id, vendaId: venda.id } });
+    return { ofId, vendaId: venda.id };
   });
 
-  let ofId: string | null = null;
-  if (gerarOf) {
-    const of = await prisma.ordemProducao.create({
-      data: {
-        propostaId: p.id,
-        clienteNome: p.clienteNome,
-        status: "aguardando_fabricacao",
-        dados: { valorFinal: p.valorFinal, tipo: p.tipo, numeroProposta: p.numero },
-      },
-    });
-    ofId = of.id;
-  }
-
-  const venda = await prisma.venda.create({
-    data: {
-      propostaId: p.id,
-      clienteNome: p.clienteNome,
-      valor: p.valorFinal,
-      status: "ativa",
-    },
-  });
-
-  const venc = new Date();
-  venc.setDate(venc.getDate() + 30);
-
-  const catVendas = await prisma.categoriaFinanceira.findFirst({
-    where: { nome: "Vendas", ativo: true },
-  });
-
-  await prisma.contaFinanceira.create({
-    data: {
-      tipo: "receber",
-      descricao: `Proposta #${p.numero} — ${p.clienteNome}`,
-      valor: p.valorFinal,
-      valorPago: 0,
-      status: "pendente",
-      vencimento: venc,
-      clienteId: p.clienteId || null,
-      categoriaId: catVendas?.id || null,
-      dados: { propostaId: p.id, vendaId: venda.id },
-    },
-  });
-
-  revalidatePath("/gestao");
-  revalidatePath("/producao");
-  revalidatePath("/expedicao");
-  revalidatePath("/vendas");
-  revalidatePath("/financeiro/receber");
-  revalidatePath("/dashboard");
-  revalidatePath(`/propostas/${p.id}/apuracao`);
-  revalidatePath(`/propostas/${p.id}/ficha`);
-
-  return { already: false as const, ofId, vendaId: venda.id, gerarOf };
+  for (const path of ["/gestao", "/producao", "/expedicao", "/vendas", "/financeiro/receber", "/dashboard", `/propostas/${p.id}/apuracao`, `/propostas/${p.id}/ficha`]) revalidatePath(path);
+  return { already: false as const, ...resultado, gerarOf };
 }

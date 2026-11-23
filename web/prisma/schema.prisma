@@ -79,47 +79,47 @@ model Cliente {
 }
 
 model Proposta {
-  id           String           @id @default(cuid())
-  numero       Int              @default(autoincrement())
-  tipo         String
-  status       String           @default("rascunho")
-  clienteId    String?
-  cliente      Cliente?         @relation(fields: [clienteId], references: [id])
-  clienteNome  String           @default("")
-  userId       String?
-  user         User?            @relation(fields: [userId], references: [id])
-  dados        Json
-  calcSnapshot Json?
-  valorFinal   Float            @default(0)
-  shareToken   String?          @unique
-  enviadoEm    DateTime?
-  validoAte    DateTime?
+  id                   String          @id @default(cuid())
+  numero               Int             @default(autoincrement())
+  tipo                 String
+  status               String          @default("rascunho")
+  clienteId            String?
+  cliente              Cliente?        @relation(fields: [clienteId], references: [id])
+  clienteNome          String          @default("")
+  userId               String?
+  user                 User?           @relation(fields: [userId], references: [id])
+  dados                Json
+  calcSnapshot         Json?
+  valorFinal           Float           @default(0)
+  shareToken           String?         @unique
+  enviadoEm            DateTime?
+  validoAte            DateTime?
   /// Documento comercial (PDF). Não altera valorFinal nem o snapshot da Denara.
-  tituloDocumento      String   @default("")
-  introducao           String   @default("")
-  escopo               String   @default("")
-  condicoesDocumento   String   @default("")
-  prazoExecucao        String   @default("")
-  observacoesDocumento String   @default("")
-  validadeDias         Int      @default(30)
+  tituloDocumento      String          @default("")
+  introducao           String          @default("")
+  escopo               String          @default("")
+  condicoesDocumento   String          @default("")
+  prazoExecucao        String          @default("")
+  observacoesDocumento String          @default("")
+  validadeDias         Int             @default(30)
   /// PERCENTUAL | FIXO. Vale só para o PDF; a apuração permanece em valorFinal.
   descontoTipo         String?
-  descontoValor        Float    @default(0)
-  corTema              String   @default("#C62828")
-  motivoRecusa         String   @default("")
-  clienteDocumento     String   @default("")
-  clienteEmailDoc      String   @default("")
-  clienteTelefoneDoc   String   @default("")
-  clienteEndereco      String   @default("")
-  subtotalDocumento    Float    @default(0)
-  totalDocumento       Float    @default(0)
-  documentoSalvo       Boolean  @default(false)
-  logoDocumentoUrl     String   @default("")
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
-  ordens       OrdemProducao[]
-  vendas       Venda[]
-  itensDocumento PropostaItem[]
+  descontoValor        Float           @default(0)
+  corTema              String          @default("#C62828")
+  motivoRecusa         String          @default("")
+  clienteDocumento     String          @default("")
+  clienteEmailDoc      String          @default("")
+  clienteTelefoneDoc   String          @default("")
+  clienteEndereco      String          @default("")
+  subtotalDocumento    Float           @default(0)
+  totalDocumento       Float           @default(0)
+  documentoSalvo       Boolean         @default(false)
+  logoDocumentoUrl     String          @default("")
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  ordens               OrdemProducao[]
+  vendas               Venda[]
+  itensDocumento       PropostaItem[]
 }
 
 /// Linha do PDF comercial. Independente do BOM da apuração.
@@ -152,16 +152,17 @@ model OrdemProducao {
 }
 
 model Venda {
-  id          String    @id @default(cuid())
-  numero      Int       @default(autoincrement())
-  propostaId  String?
-  proposta    Proposta? @relation(fields: [propostaId], references: [id])
-  clienteNome String    @default("")
-  valor       Float     @default(0)
-  status      String    @default("ativa")
-  formaPagamento String @default("Pix")
-  dados       Json?
-  createdAt   DateTime  @default(now())
+  id             String            @id @default(cuid())
+  numero         Int               @default(autoincrement())
+  propostaId     String?
+  proposta       Proposta?         @relation(fields: [propostaId], references: [id])
+  clienteNome    String            @default("")
+  valor          Float             @default(0)
+  status         String            @default("ativa")
+  formaPagamento String            @default("Pix")
+  dados          Json?
+  createdAt      DateTime          @default(now())
+  contas         ContaFinanceira[]
 }
 
 model CategoriaFinanceira {
@@ -184,30 +185,37 @@ model ContaCaixa {
 }
 
 model ContaFinanceira {
-  id             String              @id @default(cuid())
+  id             String               @id @default(cuid())
   tipo           String // receber | pagar
   descricao      String
   valor          Float // valor original do título
-  valorPago      Float               @default(0)
-  status         String              @default("pendente") // pendente | pago
+  valorPago      Float                @default(0)
+  status         String               @default("pendente") // pendente | pago
   vencimento     DateTime?
-  formaPagamento String              @default("Pix")
-  centroCusto    String              @default("")
+  formaPagamento String               @default("Pix")
+  centroCusto    String               @default("")
   categoriaId    String?
   categoria      CategoriaFinanceira? @relation(fields: [categoriaId], references: [id])
   clienteId      String?
-  cliente        Cliente?            @relation(fields: [clienteId], references: [id])
+  cliente        Cliente?             @relation(fields: [clienteId], references: [id])
   fornecedorId   String?
   compraId       String?
+  compra         Compra?              @relation(fields: [compraId], references: [id])
+  vendaId        String?
+  venda          Venda?               @relation(fields: [vendaId], references: [id])
   grupoId        String?
   parcelaN       Int?
   parcelaTotal   Int?
-  documentoTipo  String              @default("") // boleto | comprovante | nf | outro
-  documentoRef   String              @default("")
+  documentoTipo  String               @default("") // boleto | comprovante | nf | outro
+  documentoRef   String               @default("")
   pagoEm         DateTime?
   dados          Json?
-  createdAt      DateTime            @default(now())
+  createdAt      DateTime             @default(now())
   baixas         BaixaFinanceira[]
+
+  @@index([grupoId])
+  @@index([compraId])
+  @@index([vendaId])
 }
 
 model BaixaFinanceira {
@@ -220,39 +228,48 @@ model BaixaFinanceira {
   contaCaixaId   String?
   contaCaixa     ContaCaixa?     @relation(fields: [contaCaixaId], references: [id])
   observacao     String          @default("")
+  operacaoId     String          @default(uuid())
+  registradoPor  String          @default("")
+  estornadoEm    DateTime?
+  estornoMotivo  String          @default("")
+  estornadoPor   String          @default("")
   createdAt      DateTime        @default(now())
+
+  @@index([operacaoId])
+  @@index([estornadoEm])
 }
 
 model Compra {
-  id                 String    @id @default(cuid())
-  numero             String    @default("")
-  fornecedor         String    @default("")
+  id                 String            @id @default(cuid())
+  numero             String            @default("")
+  fornecedor         String            @default("")
   fornecedorId       String?
-  valor              Float     @default(0)
-  formaPagamento     String    @default("Boleto")
-  status             String    @default("aberta")
-  parcelas           Int       @default(1)
+  valor              Float             @default(0)
+  formaPagamento     String            @default("Boleto")
+  status             String            @default("aberta")
+  parcelas           Int               @default(1)
   primeiroVencimento DateTime?
-  documentoTipo      String    @default("boleto")
-  documentoRef       String    @default("")
+  documentoTipo      String            @default("boleto")
+  documentoRef       String            @default("")
   itens              Json?
-  createdAt          DateTime  @default(now())
+  createdAt          DateTime          @default(now())
+  contas             ContaFinanceira[]
 }
 
 model EstoqueItem {
-  id        String   @id @default(cuid())
-  nome      String
-  sku       String   @default("")
-  unidade   String   @default("un")
-  quantidade Float   @default(0)
-  minimo    Float    @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(cuid())
+  nome       String
+  sku        String   @default("")
+  unidade    String   @default("un")
+  quantidade Float    @default(0)
+  minimo     Float    @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 model CadastroPessoa {
   id        String   @id @default(cuid())
-  tipo      String   // fornecedor | transportadora
+  tipo      String // fornecedor | transportadora
   nome      String
   telefone  String   @default("")
   cidade    String   @default("")
@@ -272,12 +289,12 @@ model CadastroProduto {
 }
 
 model CadastroServico {
-  id          String   @id @default(cuid())
-  descricao   String
-  cnae        String   @default("")
-  unidadeMO   String   @default("Hora")
-  valor       Float    @default(0)
-  createdAt   DateTime @default(now())
+  id        String   @id @default(cuid())
+  descricao String
+  cnae      String   @default("")
+  unidadeMO String   @default("Hora")
+  valor     Float    @default(0)
+  createdAt DateTime @default(now())
 }
 
 model Funcionario {
@@ -340,14 +357,14 @@ model MetaFinanceira {
 }
 
 model ExtratoBancario {
-  id          String    @id @default(cuid())
-  data        DateTime
-  descricao   String
-  valor       Float
-  tipo        String    @default("credito")
-  conciliado  Boolean   @default(false)
-  contaId     String?
-  createdAt   DateTime  @default(now())
+  id         String   @id @default(cuid())
+  data       DateTime
+  descricao  String
+  valor      Float
+  tipo       String   @default("credito")
+  conciliado Boolean  @default(false)
+  contaId    String?
+  createdAt  DateTime @default(now())
 }
 
 model FeriasRh {
@@ -371,10 +388,10 @@ model FolhaPagamento {
 }
 
 model CalendarioRh {
-  id          String   @id @default(cuid())
-  data        DateTime
-  titulo      String
-  tipo        String   @default("evento")
-  observacao  String   @default("")
-  createdAt   DateTime @default(now())
+  id         String   @id @default(cuid())
+  data       DateTime
+  titulo     String
+  tipo       String   @default("evento")
+  observacao String   @default("")
+  createdAt  DateTime @default(now())
 }

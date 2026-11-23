@@ -2,25 +2,28 @@ import Link from "next/link";
 import { Button, Col, Row } from "@/components/ui/antd";
 import { ModuleFrame, FormCard, KpiStrip, QuickLinks } from "@/components/ModuleFrame";
 import { ValueTable } from "@/components/ui/ValueTable";
+import { FinanceiroDateControl } from "@/components/modules/financeiro/FinanceiroDateControl";
 import { prisma } from "@/models/db/prisma";
-import { formatDateBr, periodRange, saldoAberto } from "@/lib/financeiro";
+import { dateKey, formatDateBr, parseDateKey, periodRange, saldoAberto } from "@/lib/financeiro";
 import { money } from "@/lib/utils";
 
 export default async function FluxoCaixaPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ periodo?: string }>;
+  searchParams?: Promise<{ periodo?: string; data?: string }>;
 }) {
   const sp = (await searchParams) || {};
   const periodo = (sp.periodo === "dia" || sp.periodo === "semana" ? sp.periodo : "mes") as
     | "dia"
     | "semana"
     | "mes";
-  const { start, end } = periodRange(periodo);
+  const dataReferencia = parseDateKey(sp.data);
+  const data = dateKey(dataReferencia);
+  const { start, end } = periodRange(periodo, dataReferencia);
 
   const [baixas, titulosPendentes, contasCaixa] = await Promise.all([
     prisma.baixaFinanceira.findMany({
-      where: { pagoEm: { gte: start, lte: end } },
+      where: { pagoEm: { gte: start, lte: end }, estornadoEm: null },
       include: { conta: { select: { tipo: true, descricao: true, categoriaId: true } } },
       orderBy: { pagoEm: "asc" },
     }),
@@ -33,7 +36,7 @@ export default async function FluxoCaixaPage({
 
   // Saldo inicial aproximado: soma saldoInicial das contas + baixas anteriores ao período
   const baixasAnteriores = await prisma.baixaFinanceira.findMany({
-    where: { pagoEm: { lt: start } },
+    where: { pagoEm: { lt: start }, estornadoEm: null },
     include: { conta: { select: { tipo: true } } },
   });
   let saldoInicial = contasCaixa.reduce((s, c) => s + c.saldoInicial, 0);
@@ -91,24 +94,34 @@ export default async function FluxoCaixaPage({
   }));
 
   const periodoLinks = [
-    { href: "/financeiro/fluxo?periodo=dia", label: "Dia", key: "dia" },
-    { href: "/financeiro/fluxo?periodo=semana", label: "Semana", key: "semana" },
-    { href: "/financeiro/fluxo?periodo=mes", label: "Mês", key: "mes" },
+    { href: `/financeiro/fluxo?periodo=dia&data=${data}`, label: "Dia", key: "dia" },
+    { href: `/financeiro/fluxo?periodo=semana&data=${data}`, label: "Semana", key: "semana" },
+    { href: `/financeiro/fluxo?periodo=mes&data=${data}`, label: "Mês", key: "mes" },
   ];
 
   return (
     <ModuleFrame
       title="Fluxo de caixa"
       subtitle={`${formatDateBr(start)} — ${formatDateBr(end)}`}
-      actions={periodoLinks.map((p) => (
-        <Link key={p.key} href={p.href}>
-          <Button type={periodo === p.key ? "primary" : "default"}>{p.label}</Button>
-        </Link>
-      ))}
+      actions={
+        <>
+          <FinanceiroDateControl
+            label="Data de referência"
+            pathname="/financeiro/fluxo"
+            value={data}
+            params={{ periodo }}
+          />
+          {periodoLinks.map((p) => (
+            <Link key={p.key} href={p.href}>
+              <Button type={periodo === p.key ? "primary" : "default"}>{p.label}</Button>
+            </Link>
+          ))}
+        </>
+      }
     >
       <QuickLinks
         links={[
-          { href: "/financeiro/relatorios", label: "Relatórios" },
+          { href: `/financeiro/relatorios?data=${data}`, label: "Relatórios" },
           { href: "/financeiro/contas", label: "Contas" },
           { href: "/financeiro/receber", label: "A receber" },
           { href: "/financeiro/pagar", label: "A pagar" },

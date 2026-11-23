@@ -8,6 +8,7 @@ import {
   actionBaixarTitulo,
   actionExcluirTitulo,
   actionLancarPagar,
+  actionEstornarBaixa,
 } from "@/models/services/financeiroActions";
 import {
   formatDateBr,
@@ -37,14 +38,14 @@ const FILTROS = [
 export default async function PagarPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ status?: string; grupo?: string; q?: string; hoje?: string }>;
+  searchParams?: Promise<{ status?: string; grupo?: string; q?: string; hoje?: string; novo?: string }>;
 }) {
   const sp = (await searchParams) || {};
   const [list, fornecedores, categorias, contasCaixa] = await Promise.all([
     prisma.contaFinanceira.findMany({
       where: { tipo: "pagar" },
       orderBy: [{ vencimento: "asc" }, { createdAt: "desc" }],
-      include: { categoria: true },
+      include: { categoria: true, baixas: { include: { contaCaixa: true }, orderBy: { pagoEm: "desc" } } },
     }),
     prisma.cadastroPessoa.findMany({ where: { tipo: "fornecedor" }, orderBy: { nome: "asc" } }),
     prisma.categoriaFinanceira.findMany({
@@ -122,6 +123,7 @@ export default async function PagarPage({
       documentoRef: c.documentoRef,
       grupoId: c.grupoId,
       grupoInfo: saldo ? `faltam ${saldo.faltantes}/${saldo.totalParcelas}` : null,
+      baixas: c.baixas.map((b) => ({ id: b.id, operacaoId: b.operacaoId, valor: b.valor, formaPagamento: b.formaPagamento, contaNome: b.contaCaixa?.nome || "Sem conta", pagoEmLabel: formatDateBr(b.pagoEm), estornado: Boolean(b.estornadoEm), estornoMotivo: b.estornoMotivo })),
     };
   });
 
@@ -138,6 +140,7 @@ export default async function PagarPage({
             fornecedores={fornecedores.map((f) => ({ id: f.id, nome: f.nome }))}
             categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))}
             action={actionLancarPagar}
+            initialOpen={sp.novo === "1"}
           />
           <LancarRapidoButtons
             categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))}
@@ -215,6 +218,7 @@ export default async function PagarPage({
         contasCaixa={contasCaixa.map((c) => ({ id: c.id, nome: c.nome }))}
         baixar={actionBaixarTitulo}
         excluir={actionExcluirTitulo}
+        estornar={actionEstornarBaixa}
         empty="Nenhum título neste filtro. Registre uma compra ou use Novo título a pagar."
       />
     </ModuleFrame>

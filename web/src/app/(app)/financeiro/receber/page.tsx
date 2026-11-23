@@ -7,6 +7,7 @@ import {
   actionBaixarTitulo,
   actionExcluirTitulo,
   actionLancarReceber,
+  actionEstornarBaixa,
 } from "@/models/services/financeiroActions";
 import {
   formatDateBr,
@@ -36,14 +37,14 @@ const FILTROS = [
 export default async function ReceberPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ status?: string; q?: string; hoje?: string }>;
+  searchParams?: Promise<{ status?: string; q?: string; hoje?: string; novo?: string }>;
 }) {
   const sp = (await searchParams) || {};
   const [list, clientes, categorias, contasCaixa] = await Promise.all([
     prisma.contaFinanceira.findMany({
       where: { tipo: "receber" },
       orderBy: [{ vencimento: "asc" }, { createdAt: "desc" }],
-      include: { categoria: true, cliente: true },
+      include: { categoria: true, cliente: true, baixas: { include: { contaCaixa: true }, orderBy: { pagoEm: "desc" } } },
     }),
     prisma.cliente.findMany({ orderBy: { nome: "asc" } }),
     prisma.categoriaFinanceira.findMany({
@@ -101,6 +102,7 @@ export default async function ReceberPage({
       tone: toneStatus(st),
       pago: c.status === "pago",
       pagoEmLabel: c.pagoEm ? formatDateBr(c.pagoEm) : null,
+      baixas: c.baixas.map((b) => ({ id: b.id, operacaoId: b.operacaoId, valor: b.valor, formaPagamento: b.formaPagamento, contaNome: b.contaCaixa?.nome || "Sem conta", pagoEmLabel: formatDateBr(b.pagoEm), estornado: Boolean(b.estornadoEm), estornoMotivo: b.estornoMotivo })),
     };
   });
 
@@ -117,6 +119,7 @@ export default async function ReceberPage({
             clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))}
             categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))}
             action={actionLancarReceber}
+            initialOpen={sp.novo === "1"}
           />
           <LancarRapidoButtons
             categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))}
@@ -194,6 +197,7 @@ export default async function ReceberPage({
         contasCaixa={contasCaixa.map((c) => ({ id: c.id, nome: c.nome }))}
         baixar={actionBaixarTitulo}
         excluir={actionExcluirTitulo}
+        estornar={actionEstornarBaixa}
         empty="Nenhum título neste filtro. Aprove uma proposta em Gestão ou use Novo título a receber."
       />
     </ModuleFrame>

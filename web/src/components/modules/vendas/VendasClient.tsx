@@ -16,6 +16,9 @@ import {
 import { CrudDialog, ListToolbar } from "@/components/patterns/CrudDialog";
 import { useFeedback } from "@/lib/feedback";
 import { money } from "@/lib/utils";
+import { PlanoPagamentoEditor } from "@/components/modules/financeiro/PlanoPagamentoEditor";
+import type { PlanoPagamentoParte } from "@/lib/planoPagamento";
+import dayjs from "dayjs";
 
 const { Text } = Typography;
 
@@ -38,7 +41,7 @@ type NovaVendaValues = {
   clienteId?: string;
   clienteNome?: string;
   valor: number;
-  formaPagamento: string;
+  plano: PlanoPagamentoParte[];
 };
 
 function formatDate(iso: string) {
@@ -66,6 +69,7 @@ export function VendasClient({
   const [filter, setFilter] = useState<FilterStatus>("todas");
   const [clienteLivre, setClienteLivre] = useState(false);
   const [pending, start] = useTransition();
+  const novoValor = Form.useWatch("valor", form) || 0;
 
   const ativas = vendas.filter((v) => v.status === "ativa").length;
   const comProposta = vendas.filter((v) => Boolean(v.proposta)).length;
@@ -98,7 +102,7 @@ export function VendasClient({
     fd.set("clienteNome", nome);
     if (!clienteLivre && values.clienteId) fd.set("clienteId", values.clienteId);
     fd.set("valor", String(values.valor ?? 0));
-    fd.set("formaPagamento", values.formaPagamento || "Pix");
+    fd.set("plano", JSON.stringify(values.plano));
     start(async () => {
       const res = await novaVenda(fd);
       if (!res.ok) {
@@ -244,7 +248,7 @@ export function VendasClient({
           form={form}
           layout="vertical"
           onFinish={onFinish}
-          initialValues={{ formaPagamento: "Pix", valor: 0 }}
+          initialValues={{ valor: 0, plano: [{ modo: "percentual", valor: 100, formaPagamento: "Pix", parcelas: 1, primeiroVencimento: dayjs().format("YYYY-MM-DD") }] }}
         >
           {!clienteLivre ? (
             <Form.Item
@@ -283,13 +287,8 @@ export function VendasClient({
             <InputNumber min={0.01} step={0.01} decimalSeparator="," style={{ width: "100%" }} />
           </Form.Item>
 
-          <Form.Item name="formaPagamento" label="Forma">
-            <Select
-              options={["Pix", "Boleto", "Cartão", "Dinheiro", "Transferência"].map((f) => ({
-                value: f,
-                label: f,
-              }))}
-            />
+          <Form.Item name="plano" label="Condições de recebimento">
+            <PlanoPagamentoEditor total={Number(novoValor)} formaPadrao="Pix" />
           </Form.Item>
 
           <Button type="primary" htmlType="submit" loading={pending}>

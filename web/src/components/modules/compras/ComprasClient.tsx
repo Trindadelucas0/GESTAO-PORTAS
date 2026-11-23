@@ -29,6 +29,8 @@ import {
 import { CrudDialog, ListToolbar } from "@/components/patterns/CrudDialog";
 import { useFeedback } from "@/lib/feedback";
 import { money } from "@/lib/utils";
+import { PlanoPagamentoEditor } from "@/components/modules/financeiro/PlanoPagamentoEditor";
+import type { PlanoPagamentoParte } from "@/lib/planoPagamento";
 
 const { Text } = Typography;
 
@@ -63,9 +65,7 @@ type CompraForm = {
   fornecedorId: string;
   numero?: string;
   valor: number;
-  forma: string;
-  parcelas: number;
-  primeiroVencimento: Dayjs;
+  plano: PlanoPagamentoParte[];
   documentoTipo: string;
   documentoRef?: string;
   item?: string;
@@ -89,8 +89,6 @@ export function ComprasClient({
   const [pending, start] = useTransition();
 
   const valor = Form.useWatch("valor", form) ?? 0;
-  const parcelas = Form.useWatch("parcelas", form) ?? 1;
-  const previewVals = previewParcelas(Number(valor) || 0, Number(parcelas) || 1);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -108,9 +106,8 @@ export function ComprasClient({
     fd.set("fornecedorId", values.fornecedorId);
     fd.set("numero", values.numero || "");
     fd.set("valor", String(values.valor ?? 0));
-    fd.set("forma", values.forma || "Boleto");
-    fd.set("parcelas", String(values.parcelas ?? 1));
-    fd.set("primeiroVencimento", (values.primeiroVencimento || dayjs()).format("YYYY-MM-DD"));
+    fd.set("plano", JSON.stringify(values.plano));
+    fd.set("primeiroVencimento", values.plano?.[0]?.primeiroVencimento || dayjs().format("YYYY-MM-DD"));
     fd.set("documentoTipo", values.documentoTipo || "boleto");
     fd.set("documentoRef", values.documentoRef || "");
     fd.set("item", values.item || "Material geral");
@@ -240,29 +237,13 @@ export function ComprasClient({
           layout="vertical"
           onFinish={onFinish}
           initialValues={{
-            forma: "Boleto",
-            parcelas: 1,
+            plano: [{ modo: "percentual", valor: 100, formaPagamento: "Boleto", parcelas: 1, primeiroVencimento: dayjs().format("YYYY-MM-DD") }],
             documentoTipo: "boleto",
             item: "Material geral",
             qtd: 1,
             valor: 0,
-            primeiroVencimento: dayjs(),
           }}
         >
-          {Number(valor) > 0 ? (
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginBottom: 16 }}
-              message={`Parcelamento: ${previewVals.length}× de ${money(previewVals[0])}`}
-              description={
-                previewVals.length > 1
-                  ? `Última parcela: ${money(previewVals[previewVals.length - 1])}`
-                  : undefined
-              }
-            />
-          ) : null}
-
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item name="fornecedorId" label="Fornecedor" rules={[{ required: true }]}>
@@ -284,24 +265,9 @@ export function ComprasClient({
                 <InputNumber min={0} step={0.01} decimalSeparator="," style={{ width: "100%" }} />
               </Form.Item>
             </Col>
-            <Col xs={12} md={6}>
-              <Form.Item name="forma" label="Forma">
-                <Select
-                  options={["Boleto", "Pix", "Transferência", "Cartão", "Dinheiro"].map((f) => ({
-                    value: f,
-                    label: f,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
-            <Col xs={12} md={6}>
-              <Form.Item name="parcelas" label="Parcelas">
-                <InputNumber min={1} max={60} style={{ width: "100%" }} />
-              </Form.Item>
-            </Col>
-            <Col xs={24} md={12}>
-              <Form.Item name="primeiroVencimento" label="1º vencimento" rules={[{ required: true }]}>
-                <DatePicker format="DD/MM/YYYY" style={{ width: "100%" }} />
+            <Col xs={24}>
+              <Form.Item name="plano" label="Condições de pagamento" rules={[{ required: true }]}>
+                <PlanoPagamentoEditor total={Number(valor)} formaPadrao="Boleto" />
               </Form.Item>
             </Col>
             <Col xs={12} md={6}>

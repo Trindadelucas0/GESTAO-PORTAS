@@ -16,6 +16,9 @@ import {
 import { ListToolbar, RowActions } from "@/components/patterns/CrudDialog";
 import { useFeedback } from "@/lib/feedback";
 import { money } from "@/lib/utils";
+import { PlanoPagamentoEditor } from "@/components/modules/financeiro/PlanoPagamentoEditor";
+import type { PlanoPagamentoParte } from "@/lib/planoPagamento";
+import dayjs from "dayjs";
 
 const { Text } = Typography;
 
@@ -44,7 +47,8 @@ export function GestaoClient({
   list: GestaoRow[];
   aprovar: (
     id: string,
-    gerarOf: boolean
+    gerarOf: boolean,
+    planoJson: string
   ) => Promise<{ ok: boolean; ofId?: string | null; error?: string }>;
   recusar: (id: string) => Promise<{ ok: boolean; error?: string }>;
 }) {
@@ -54,6 +58,7 @@ export function GestaoClient({
   const [filter, setFilter] = useState<FilterStatus>("todas");
   const [approveTarget, setApproveTarget] = useState<GestaoRow | null>(null);
   const [gerarOf, setGerarOf] = useState(true);
+  const [plano, setPlano] = useState<PlanoPagamentoParte[]>([{ modo: "percentual", valor: 100, formaPagamento: "Pix", parcelas: 1, primeiroVencimento: dayjs().add(30, "day").format("YYYY-MM-DD") }]);
   const [refuseTarget, setRefuseTarget] = useState<GestaoRow | null>(null);
   const [pending, start] = useTransition();
 
@@ -138,6 +143,7 @@ export function GestaoClient({
                 type="primary"
                 onClick={() => {
                   setGerarOf(true);
+                  setPlano([{ modo: "percentual", valor: 100, formaPagamento: "Pix", parcelas: 1, primeiroVencimento: dayjs().add(30, "day").format("YYYY-MM-DD") }]);
                   setApproveTarget(p);
                 }}
               >
@@ -208,6 +214,7 @@ export function GestaoClient({
       />
 
       <Modal
+        width={900}
         open={Boolean(approveTarget)}
         onCancel={() => setApproveTarget(null)}
         title={`Aprovar proposta #${approveTarget?.numero ?? ""}?`}
@@ -217,7 +224,7 @@ export function GestaoClient({
         onOk={() => {
           if (!approveTarget) return;
           start(async () => {
-            const res = await aprovar(approveTarget.id, gerarOf);
+            const res = await aprovar(approveTarget.id, gerarOf, JSON.stringify(plano));
             if (!res.ok) {
               feedback.error(res.error || "Falha ao aprovar");
               return;
@@ -236,6 +243,9 @@ export function GestaoClient({
         <Checkbox checked={gerarOf} onChange={(e) => setGerarOf(e.target.checked)}>
           Abrir ordem de produção (OF)
         </Checkbox>
+        <div style={{ marginTop: 16 }}>
+          <PlanoPagamentoEditor value={plano} onChange={setPlano} total={approveTarget?.venda || 0} formaPadrao="Pix" />
+        </div>
       </Modal>
 
       <Modal

@@ -2,11 +2,12 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Button, InputNumber, Popconfirm, Popover, Select, Space, Typography } from "antd";
-import { CheckOutlined, DeleteOutlined } from "@ant-design/icons";
+import { Button, Input, InputNumber, Modal, Popconfirm, Popover, Select, Space, Typography } from "antd";
+import { CheckOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { DataTable, StatusPill, type Column } from "@/components/ModuleFrame";
 import { useFeedback } from "@/lib/feedback";
 import { money } from "@/lib/utils";
+import { FORMAS_PAGAMENTO } from "@/lib/financeiro";
 
 const { Text } = Typography;
 
@@ -29,6 +30,7 @@ export type TituloRow = {
   documentoRef?: string | null;
   grupoId?: string | null;
   grupoInfo?: string | null;
+  baixas?: { id: string; operacaoId: string; valor: number; formaPagamento: string; contaNome: string; pagoEmLabel: string; estornado: boolean; estornoMotivo: string }[];
 };
 
 type Conta = { id: string; nome: string };
@@ -43,45 +45,50 @@ function BaixaForm({
   row: TituloRow;
   contasCaixa: Conta[];
   acaoLabel: string;
-  onBaixar: (id: string, valor: number, contaCaixaId: string) => void;
+  onBaixar: (id: string, partes: { valor: number; formaPagamento: string; contaCaixaId: string }[]) => void;
   pending: boolean;
 }) {
-  const [valor, setValor] = useState<number>(row.aberto);
-  const [contaCaixaId, setContaCaixaId] = useState<string>(contasCaixa[0]?.id || "");
+  const [partes, setPartes] = useState([{ valor: row.aberto, formaPagamento: "Pix", contaCaixaId: contasCaixa[0]?.id || "" }]);
+  const total = partes.reduce((soma, parte) => soma + Number(parte.valor || 0), 0);
+  function atualizar(indice: number, patch: Partial<(typeof partes)[number]>) {
+    setPartes(partes.map((parte, atual) => atual === indice ? { ...parte, ...patch } : parte));
+  }
 
   return (
-    <Space orientation="vertical" size={8} style={{ width: 240 }}>
-      <div>
-        <Text type="secondary" style={{ fontSize: 12 }}>
-          Valor da baixa
-        </Text>
+    <Space orientation="vertical" size={8} style={{ width: 440 }}>
+      {partes.map((parte, indice) => <Space key={indice} align="end" wrap>
+        <div style={{ width: 110 }}><Text type="secondary" style={{ fontSize: 12 }}>Valor</Text>
         <InputNumber
           min={0.01}
           max={row.aberto}
           step={0.01}
           decimalSeparator=","
-          value={valor}
-          onChange={(v) => setValor(Number(v ?? 0))}
+          value={parte.valor}
+          onChange={(v) => atualizar(indice, { valor: Number(v ?? 0) })}
           style={{ width: "100%" }}
         />
-      </div>
-      <div>
-        <Text type="secondary" style={{ fontSize: 12 }}>
-          Conta
-        </Text>
+        </div>
+        <div style={{ width: 120 }}><Text type="secondary" style={{ fontSize: 12 }}>Forma</Text>
+          <Select value={parte.formaPagamento} onChange={(formaPagamento) => atualizar(indice, { formaPagamento })} style={{ width: "100%" }} options={FORMAS_PAGAMENTO.map((forma) => ({ value: forma, label: forma }))} />
+        </div>
+        <div style={{ width: 140 }}><Text type="secondary" style={{ fontSize: 12 }}>Conta</Text>
         <Select
-          value={contaCaixaId}
-          onChange={setContaCaixaId}
+          value={parte.contaCaixaId}
+          onChange={(contaCaixaId) => atualizar(indice, { contaCaixaId })}
           style={{ width: "100%" }}
           options={contasCaixa.map((c) => ({ value: c.id, label: c.nome }))}
         />
-      </div>
+        </div>
+        {partes.length > 1 ? <Button danger type="text" icon={<DeleteOutlined />} onClick={() => setPartes(partes.filter((_, atual) => atual !== indice))} /> : null}
+      </Space>)}
+      <Button size="small" icon={<PlusOutlined />} onClick={() => setPartes([...partes, { valor: Math.max(0, row.aberto - total), formaPagamento: "Pix", contaCaixaId: contasCaixa[0]?.id || "" }])}>Adicionar forma</Button>
+      <Text type={Math.abs(total - row.aberto) < 0.01 ? "success" : "secondary"}>Total da baixa: {money(total)} · saldo do título: {money(row.aberto)}</Text>
       <Button
         type="primary"
         block
         loading={pending}
-        disabled={valor <= 0}
-        onClick={() => onBaixar(row.id, valor, contaCaixaId)}
+        disabled={total <= 0 || total > row.aberto + 0.001 || partes.some((parte) => !parte.contaCaixaId)}
+        onClick={() => onBaixar(row.id, partes)}
       >
         {acaoLabel}
       </Button>
@@ -95,6 +102,7 @@ export function TitulosTable({
   contasCaixa,
   baixar,
   excluir,
+  estornar,
   empty,
 }: {
   tipo: "receber" | "pagar";
@@ -102,20 +110,23 @@ export function TitulosTable({
   contasCaixa: Conta[];
   baixar: (formData: FormData) => Promise<unknown>;
   excluir: (formData: FormData) => Promise<unknown>;
+  estornar: (formData: FormData) => Promise<unknown>;
   empty?: React.ReactNode;
 }) {
   const feedback = useFeedback();
   const [pending, start] = useTransition();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [estornoTarget, setEstornoTarget] = useState<{ operacaoId: string; valor: number } | null>(null);
+  const [motivoEstorno, setMotivoEstorno] = useState("");
   const acaoLabel = tipo === "receber" ? "Receber" : "Pagar";
 
-  function onBaixar(id: string, valor: number, contaCaixaId: string) {
+  function onBaixar(id: string, partes: { valor: number; formaPagamento: string; contaCaixaId: string }[]) {
     const fd = new FormData();
     fd.set("id", id);
-    fd.set("valor", String(valor));
-    fd.set("contaCaixaId", contaCaixaId);
+    fd.set("partes", JSON.stringify(partes));
     start(async () => {
-      await baixar(fd);
+      const res = await baixar(fd) as { ok?: boolean; error?: string } | undefined;
+      if (res?.ok === false) { feedback.error(res.error || "Erro ao registrar baixa"); return; }
       feedback.success(tipo === "receber" ? "Título recebido" : "Título pago");
       setOpenId(null);
     });
@@ -125,8 +136,19 @@ export function TitulosTable({
     const fd = new FormData();
     fd.set("id", id);
     start(async () => {
-      await excluir(fd);
+      const res = await excluir(fd) as { ok?: boolean; error?: string } | undefined;
+      if (res?.ok === false) { feedback.error(res.error || "Não foi possível excluir"); return; }
       feedback.success("Título excluído");
+    });
+  }
+
+  function onEstornar() {
+    if (!estornoTarget) return;
+    const fd = new FormData(); fd.set("operacaoId", estornoTarget.operacaoId); fd.set("motivo", motivoEstorno);
+    start(async () => {
+      const res = await estornar(fd) as { ok?: boolean; error?: string } | undefined;
+      if (res?.ok === false) { feedback.error(res.error || "Não foi possível estornar"); return; }
+      feedback.success("Baixa estornada"); setEstornoTarget(null); setMotivoEstorno("");
     });
   }
 
@@ -255,6 +277,12 @@ export function TitulosTable({
               </Button>
             </Popover>
           ) : null}
+          {c.baixas?.length ? <Popover trigger="click" title="Histórico de baixas" content={<Space orientation="vertical" size={8} style={{ maxWidth: 360 }}>
+            {c.baixas.map((baixa) => <div key={baixa.id} style={{ borderBottom: "1px solid #eee", paddingBottom: 6 }}>
+              <Text delete={baixa.estornado}>{baixa.pagoEmLabel} · {baixa.formaPagamento} · {money(baixa.valor)} · {baixa.contaNome}</Text>
+              {baixa.estornado ? <Text type="secondary" style={{ display: "block", fontSize: 11 }}>Estornada: {baixa.estornoMotivo}</Text> : <Button type="link" danger size="small" onClick={() => setEstornoTarget({ operacaoId: baixa.operacaoId, valor: baixa.valor })}>Estornar operação</Button>}
+            </div>)}
+          </Space>}><Button type="link" size="small">Histórico</Button></Popover> : null}
           <Popconfirm
             title="Excluir título?"
             description="Esta ação não pode ser desfeita."
@@ -272,5 +300,10 @@ export function TitulosTable({
     },
   ];
 
-  return <DataTable<TituloRow> rows={rows} columns={columns} scrollX={960} empty={empty} />;
+  return <><DataTable<TituloRow> rows={rows} columns={columns} scrollX={960} empty={empty} />
+    <Modal open={Boolean(estornoTarget)} title="Estornar baixa?" okText="Estornar" okButtonProps={{ danger: true, disabled: motivoEstorno.trim().length < 3 }} confirmLoading={pending} onOk={onEstornar} onCancel={() => setEstornoTarget(null)}>
+      <Text>O título e o caixa serão recalculados. O histórico será preservado.</Text>
+      <Input.TextArea value={motivoEstorno} onChange={(e) => setMotivoEstorno(e.target.value)} placeholder="Motivo obrigatório" rows={3} style={{ marginTop: 12 }} />
+    </Modal>
+  </>;
 }

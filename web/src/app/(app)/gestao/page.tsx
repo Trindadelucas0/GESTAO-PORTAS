@@ -3,13 +3,14 @@ import { aprovarProposta } from "@/models/services/aprovarProposta";
 import { revalidatePath } from "next/cache";
 import { GestaoClient } from "@/components/modules/gestao/GestaoClient";
 import { negarSemModulo } from "@/lib/permissao";
+import { parsePlanoPagamento } from "@/lib/planoPagamento";
 
-async function aprovar(id: string, gerarOf: boolean) {
+async function aprovar(id: string, gerarOf: boolean, planoJson: string) {
   "use server";
   const bloqueio = await negarSemModulo("Orçamentos");
   if (bloqueio) return bloqueio;
   try {
-    const result = await aprovarProposta({ propostaId: id, gerarOf });
+    const result = await aprovarProposta({ propostaId: id, gerarOf, plano: parsePlanoPagamento(planoJson) });
     revalidatePath("/gestao");
     revalidatePath("/propostas");
     revalidatePath("/vendas");
