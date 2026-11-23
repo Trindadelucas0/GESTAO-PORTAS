@@ -22,7 +22,7 @@ Fonte de acompanhamento da carga de extratos e contratos legados. Dados financei
 ## Produção
 
 - [x] Criar backup do PostgreSQL antes da carga.
-- [ ] Publicar o importador pelo repositório oficial.
+- [x] Publicar o importador pelo repositório oficial e atualizar a cópia da VPS.
 - [x] Executar a carga uma única vez.
 - [x] Reexecutar em simulação para provar idempotência.
 
