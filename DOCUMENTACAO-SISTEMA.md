@@ -136,6 +136,8 @@ Variáveis e preparação local estão descritas no [`README.md`](README.md). Se
 
 O comando administrativo é `npm run migrar:dados -- --file <manifesto.json>` para simular e acrescenta `--apply` somente depois do backup. O arquivo de manifesto fica fora do repositório.
 
+Cada `push` na branch `main` aciona `.github/workflows/deploy-vps.yml` em um runner exclusivo da VPS. O fluxo instala dependências, valida tipos e regras financeiras e chama o publicador protegido. Antes de cada publicação, o publicador gera e valida um backup PostgreSQL; depois sincroniza o commit, aplica migrations pendentes, executa o build, reinicia o PM2 e confirma `/api/health`.
+
 ## 12. Ao atualizar este documento
 
 Atualize versão, data, histórico, mapa, regra afetada, guia e checklist na mesma entrega de qualquer mudança perceptível.
