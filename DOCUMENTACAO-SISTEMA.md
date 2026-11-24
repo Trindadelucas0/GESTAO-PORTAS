@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.4.0 — Relatórios financeiros didáticos |
-| Última atualização | 24/11/2026 — período adaptável, realizado × previsto e plano de contas explicado |
+| Versão do sistema | 1.4.1 — Relatórios financeiros didáticos |
+| Última atualização | 24/11/2026 — títulos financeiros longos passaram a ser exibidos de forma compacta e legível |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.4.1 | 24/11/2026 | A pagar e A receber passaram a limitar títulos e nomes longos a uma linha, com consulta do texto completo por tooltip e largura correta da tabela. |
 | 1.4.0 | 24/11/2026 | Relatórios, Fluxo, A pagar e A receber receberam leitura em formato de dashboard; mês e corte foram separados; o plano de contas passou a ter explicações, filtros e 45 contas iniciais. |
 | 1.3.0 | 23/11/2026 | Pagar e receber passaram a aceitar várias condições (percentual ou valor), formas e parcelas; baixas podem combinar meios e ser estornadas sem apagar o histórico. |
 | 1.2.0 | 23/11/2026 | Adicionada data de referência no Fluxo de Caixa e totais realizados acumulados até a data-limite nos Relatórios. |

@@ -158,12 +158,21 @@ export function TitulosTable({
     {
       title: "Título",
       key: "titulo",
+      width: 340,
       render: (_, c) => (
-        <div>
-          <Text strong style={{ display: "block" }}>
+        <div style={{ minWidth: 0 }}>
+          <Text
+            strong
+            ellipsis={{ tooltip: c.descricao }}
+            style={{ display: "block", maxWidth: 320 }}
+          >
             {c.descricao}
           </Text>
-          <Text type="secondary" style={{ fontSize: 12 }}>
+          <Text
+            type="secondary"
+            ellipsis={{ tooltip: c.pessoaNome }}
+            style={{ display: "block", maxWidth: 320, fontSize: 12 }}
+          >
             {c.pessoaNome}
             {c.grupoInfo ? ` · ${c.grupoInfo}` : ""}
           </Text>
@@ -305,7 +314,7 @@ export function TitulosTable({
     },
   ];
 
-  return <><DataTable<TituloRow> rows={rows} columns={columns} scrollX={960} empty={empty} />
+  return <><DataTable<TituloRow> rows={rows} columns={columns} scrollX={isPagar ? 1370 : 1250} empty={empty} />
     <Modal open={Boolean(estornoTarget)} title="Estornar baixa?" okText="Estornar" okButtonProps={{ danger: true, disabled: motivoEstorno.trim().length < 3 }} confirmLoading={pending} onOk={onEstornar} onCancel={() => setEstornoTarget(null)}>
       <Text>O título e o caixa serão recalculados. O histórico será preservado.</Text>
       <Input.TextArea value={motivoEstorno} onChange={(e) => setMotivoEstorno(e.target.value)} placeholder="Motivo obrigatório" rows={3} style={{ marginTop: 12 }} />

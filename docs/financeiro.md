@@ -45,6 +45,7 @@ Financeiro, gestor.
 - O plano inicial possui 45 contas e pode receber contas personalizadas. Contas inativas permanecem no histórico e deixam de aparecer em novos lançamentos.
 - Transferência entre contas próprias não impacta resultado e não pode ser usada como receita ou despesa comum.
 - A seleção de plano de contas é validada no servidor conforme entrada ou saída.
+- Títulos e nomes extensos aparecem resumidos em uma linha nas listagens; o conteúdo completo fica disponível ao passar o mouse, sem aumentar a altura da linha.
 - Excluir uma proposta aprovada remove o título gerado por ela somente quando ainda não existe baixa nem valor recebido. Com movimento financeiro, é obrigatório estornar a baixa antes.
 - Migração histórica: cada movimento bancário fica pendente em Conciliação. Movimentos liquidados também geram título pago e baixa na data original; transferências entre contas próprias ficam somente no extrato.
 - Classificações provisórias usam a categoria **A revisar** até existir comprovante para a reclassificação.
