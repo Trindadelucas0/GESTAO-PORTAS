@@ -18,7 +18,7 @@ import {
 import { LogoutOutlined, MenuOutlined, UserOutlined } from "@ant-design/icons";
 import { NAV_GROUPS, activeNavKey, navLabel } from "@/lib/nav";
 import { rotaPermitida } from "@/lib/abas";
-import { CompanyBrand, CompanyMark } from "@/components/Brand";
+import { CompanyBrand, CompanyIdentityProvider, CompanyMark } from "@/components/Brand";
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
@@ -57,7 +57,7 @@ export function AppShell({
   /** `null` libera todas as abas. */
   abas?: string[] | null;
   companyName: string;
-  companyLogoUrl: string;
+  companyLogoUrl: string | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -112,7 +112,8 @@ export function AppShell({
   );
 
   return (
-    <Layout style={{ minHeight: "100dvh" }} hasSider>
+    <CompanyIdentityProvider value={{ name: companyName, logoUrl: companyLogoUrl }}>
+      <Layout style={{ minHeight: "100dvh" }} hasSider>
       <Sider
         className="shell-sider"
         width={SIDER_WIDTH}
@@ -227,6 +228,7 @@ export function AppShell({
           <CompanyMark name={companyName} logoUrl={companyLogoUrl} size={72} decorative />
         </div>
       </Layout>
-    </Layout>
+      </Layout>
+    </CompanyIdentityProvider>
   );
 }

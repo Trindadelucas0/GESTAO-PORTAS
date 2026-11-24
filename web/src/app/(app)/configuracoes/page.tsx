@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button, Card, Flex, Input, InputNumber, Spin, Tabs, Typography, Upload } from "antd";
 import { UploadOutlined } from "@ant-design/icons";
 import { ModuleFrame, QuickLinks } from "@/components/ModuleFrame";
@@ -20,10 +21,12 @@ type Config = Record<string, unknown>;
 
 export default function ConfiguracoesPage() {
   const feedback = useFeedback();
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("empresa");
   const [cfg, setCfg] = useState<Config | null>(null);
   const [cnpjDisplay, setCnpjDisplay] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
 
   useEffect(() => {
     fetch("/api/ajustes")
@@ -90,8 +93,10 @@ export default function ConfiguracoesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...cfg, cnpj: cnpjDisplay }),
       });
-      if (res.ok) feedback.success("Configurações salvas");
-      else feedback.error("Falha ao salvar configurações");
+      if (res.ok) {
+        feedback.success("Configurações salvas");
+        router.refresh();
+      } else feedback.error("Falha ao salvar configurações");
     } finally {
       setSaving(false);
     }
@@ -156,21 +161,31 @@ export default function ConfiguracoesPage() {
           accept="image/*"
           showUploadList={false}
           beforeUpload={async (file) => {
-            const fd = new FormData();
-            fd.set("file", file as File);
-            fd.set("empresa", "1");
-            const res = await fetch("/api/upload", { method: "POST", body: fd });
-            const data = await res.json();
-            if (res.ok) {
-              set("logoUrl", data.url);
-              feedback.success("Logo enviado — clique em Salvar para confirmar");
-            } else {
-              feedback.error(data.error || "Falha no upload");
+            setUploadingLogo(true);
+            try {
+              const fd = new FormData();
+              fd.set("file", file as File);
+              fd.set("empresa", "1");
+              const res = await fetch("/api/upload", { method: "POST", body: fd });
+              const data = await res.json().catch(() => ({}));
+              if (res.ok) {
+                setCfg((current) => (current ? { ...current, logoUrl: data.url } : current));
+                feedback.success("Logo salva e aplicada no sistema");
+                router.refresh();
+              } else {
+                feedback.error(data.error || "Falha no upload da logo");
+              }
+            } catch {
+              feedback.error("Não foi possível enviar a logo. Tente novamente.");
+            } finally {
+              setUploadingLogo(false);
             }
             return false;
           }}
         >
-          <Button icon={<UploadOutlined />}>Enviar logo</Button>
+          <Button icon={<UploadOutlined />} loading={uploadingLogo}>
+            {cfg.logoUrl ? "Trocar logo" : "Enviar logo"}
+          </Button>
         </Upload>
         {cfg.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -180,6 +195,9 @@ export default function ConfiguracoesPage() {
             style={{ height: 56, marginTop: 12, objectFit: "contain", display: "block" }}
           />
         ) : null}
+        <Text type="secondary" style={{ display: "block", marginTop: 8, fontSize: 12 }}>
+          Esta logo é salva no envio e usada no sistema, nos orçamentos e nos documentos.
+        </Text>
       </Field>
       <Text type="secondary" style={{ fontSize: 12 }}>
         Digite o CNPJ completo para buscar razão social, CNAE e endereço na Brasil API.

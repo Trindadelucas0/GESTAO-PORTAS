@@ -7,7 +7,7 @@ layout, espaçamento e grid vêm do próprio antd (`Layout`, `Row/Col`, `Space`,
 
 O produto usa **Gestão Portas** e o ícone GP de `web/src/app/icon.png` no login e nas superfícies externas.
 
-A empresa cliente usa o nome e a logo de **Configurações → Empresa** depois do login. A logo padrão deste ambiente é a LH Portas Automáticas, em `web/public/logo.png`.
+A empresa cliente usa exclusivamente o nome e a logo de **Configurações → Empresa** depois do login. Não existe logo de empresa fixa no código; sem imagem configurada, a interface mostra as iniciais do nome cadastrado.
 
 `src/components/Brand.tsx` mantém componentes separados para produto e empresa. Nas telas autenticadas, duas aplicações decorativas da empresa ficam nos cantos inferiores, sem interação, responsivas e ocultas na impressão. Links e PDFs usam a marca da empresa como principal e a assinatura pequena “Gerado por Gestão Portas”.
 

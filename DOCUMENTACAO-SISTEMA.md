@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.6.1 — Identidade do produto e da empresa |
-| Última atualização | 24/11/2026 — Gestão Portas foi separado da marca configurável da empresa cliente |
+| Versão do sistema | 1.6.2 — Identidade do produto e da empresa |
+| Última atualização | 24/11/2026 — A logo da empresa passou a ter uma única fonte nas configurações |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.6.2 | 24/11/2026 | A logo enviada em Configurações → Empresa é salva imediatamente e aplicada em todas as superfícies; foi removido o fallback fixo da LH. |
 | 1.6.1 | 24/11/2026 | Login e áreas externas mantêm Gestão Portas; a área autenticada usa a empresa configurada; links e PDFs identificam discretamente o produto. |
 | 1.6.0 | 24/11/2026 | Metas de vendas ganhou dashboard com indicadores, gráficos de situação e comparação, evolução acumulada, ritmo necessário e projeção final. |
 | 1.5.1 | 24/11/2026 | Aplicada a identidade visual da LH Portas Automáticas no login, navegação e cantos inferiores das telas autenticadas. |
@@ -77,11 +78,11 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 ### Identidade visual
 
 1. A tela de login e os metadados externos apresentam o produto **Gestão Portas**.
-2. Depois do login, nome e logo vêm de **Configurações → Empresa**; neste ambiente, a empresa é a **LH Portas Automáticas**.
+2. Depois do login, nome e logo vêm exclusivamente de **Configurações → Empresa**.
 3. As telas autenticadas aplicam a marca da empresa no menu e nos dois cantos inferiores da área de conteúdo.
 4. As marcas inferiores não recebem cliques, reduzem de tamanho no celular e não aparecem na impressão.
 5. O link público e o PDF mantêm a logo da empresa emissora e exibem **Gerado por Gestão Portas** discretamente no rodapé.
-6. Sem logo configurada, a área autenticada usa a logo padrão da LH deste ambiente; um orçamento público sem logo mostra as iniciais da empresa, nunca a marca de outro cliente.
+6. Sem logo configurada ou quando a imagem não carrega, todas as superfícies mostram as iniciais do nome cadastrado, nunca uma logo fixa de outra empresa.
 
 ### Exclusão de proposta
 
@@ -137,7 +138,7 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 
 ## 8. Como usar o sistema (guia do dia a dia)
 
-Ao abrir o endereço do sistema, confirme a marca **Gestão Portas** acima do formulário de login. Depois de entrar, o menu e os cantos inferiores passam a mostrar a empresa definida em **Configurações → Empresa**. Nos orçamentos enviados, a empresa continua em destaque e **Gerado por Gestão Portas** aparece apenas como assinatura discreta.
+Ao abrir o endereço do sistema, confirme a marca **Gestão Portas** acima do formulário de login. Depois de entrar, acesse **Configurações gerais → Empresa → Logo da empresa** e use **Enviar logo** ou **Trocar logo**. O envio salva a imagem imediatamente e atualiza o menu, os cantos inferiores, a ficha, o orçamento público e os documentos. Nos orçamentos enviados, a empresa continua em destaque e **Gerado por Gestão Portas** aparece apenas como assinatura discreta. Uma logo própria da proposta continua tendo prioridade somente naquele documento.
 
 Para apagar uma proposta sem movimentação financeira: entre em **Propostas**, localize o registro, clique em **Excluir** e confirme. Se ela já tiver sido aprovada, a OF, a venda e o título ainda sem baixa também desaparecem das respectivas telas.
 

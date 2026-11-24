@@ -92,7 +92,7 @@ O orçamento da Denara continua em `Proposta.dados`, `calcSnapshot` e `valorFina
 - Salvar, desconto e textos **não** alteram `valorFinal`. Aprovação com ordem de produção segue na Apuração e em Gestão.
 - Situações do documento: `rascunho` / `pronta` → `enviado` → `aprovada` | `recusada` | `expirada`. Aprovada, recusada e expirada não editam; dá para reabrir como enviada ou duplicar.
 - Prévia: `POST /api/propostas/documento/previa` (marca “PRÉVIA”). PDF oficial: `GET /api/propostas/[id]/pdf`.
-- Logo da proposta (PNG/JPG) em `logoDocumentoUrl`; se vazio, usa o logo da oficina.
+- Logo da proposta (PNG/JPG) em `logoDocumentoUrl`; se vazio, usa a logo cadastrada em **Configurações → Empresa**.
 - O link público e todas as páginas do PDF exibem “Gerado por Gestão Portas” discretamente no rodapé.
 - Duplicar copia orçamento, apuração e documento como novo rascunho.
 

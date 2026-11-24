@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  DEFAULT_COMPANY_LOGO_SRC,
   DEFAULT_COMPANY_NAME,
   PRODUCT_LOGO_SRC,
   PRODUCT_NAME,
@@ -15,6 +14,30 @@ export const LOGO_SRC = PRODUCT_LOGO_SRC;
 
 type LogoStatus = "unknown" | "ok" | "missing";
 const logoStatus = new Map<string, LogoStatus>();
+
+export type CompanyIdentity = {
+  name: string;
+  logoUrl: string | null;
+};
+
+const CompanyIdentityContext = createContext<CompanyIdentity>({
+  name: DEFAULT_COMPANY_NAME,
+  logoUrl: null,
+});
+
+export function CompanyIdentityProvider({
+  children,
+  value,
+}: {
+  children: React.ReactNode;
+  value: CompanyIdentity;
+}) {
+  return <CompanyIdentityContext.Provider value={value}>{children}</CompanyIdentityContext.Provider>;
+}
+
+export function useCompanyIdentity() {
+  return useContext(CompanyIdentityContext);
+}
 
 function iniciais(nome: string) {
   return nome
@@ -126,7 +149,7 @@ export function ProductMark({
 
 export function CompanyMark({
   name = DEFAULT_COMPANY_NAME,
-  logoUrl = DEFAULT_COMPANY_LOGO_SRC,
+  logoUrl = null,
   size = 32,
   decorative = false,
   className,
@@ -187,7 +210,7 @@ export function ProductBrand(props: Omit<React.ComponentProps<typeof BrandLabel>
 
 export function CompanyBrand({
   name = DEFAULT_COMPANY_NAME,
-  logoUrl = DEFAULT_COMPANY_LOGO_SRC,
+  logoUrl = null,
   ...props
 }: Omit<React.ComponentProps<typeof BrandLabel>, "name" | "mark"> & {
   name?: string;

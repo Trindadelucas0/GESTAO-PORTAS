@@ -6,8 +6,7 @@ import { Alert, Button, Card, Checkbox, Col, Flex, Row, Space, Spin, Typography 
 import { PrinterOutlined, ShareAltOutlined, WhatsAppOutlined } from "@ant-design/icons";
 import { WizardShell, WizardActions } from "@/components/propostas/WizardShell";
 import { FormCard, PageSplit, StatusPill } from "@/components/ModuleFrame";
-import { CompanyMark } from "@/components/Brand";
-import { DEFAULT_COMPANY_LOGO_SRC, DEFAULT_COMPANY_NAME } from "@/lib/branding";
+import { CompanyMark, useCompanyIdentity } from "@/components/Brand";
 import { money } from "@/lib/utils";
 
 const { Text, Title } = Typography;
@@ -15,6 +14,7 @@ const { Text, Title } = Typography;
 export default function FichaPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const company = useCompanyIdentity();
   const [p, setP] = useState<{
     numero: number;
     clienteNome: string;
@@ -28,25 +28,10 @@ export default function FichaPage() {
   const [msg, setMsg] = useState("");
   const [shareUrl, setShareUrl] = useState("");
   const [sharing, setSharing] = useState(false);
-  const [company, setCompany] = useState({
-    name: DEFAULT_COMPANY_NAME,
-    logoUrl: DEFAULT_COMPANY_LOGO_SRC,
-  });
-
   useEffect(() => {
-    void Promise.all([
-      fetch(`/api/propostas/${id}`).then((r) => r.json()),
-      fetch("/api/ajustes").then((r) => (r.ok ? r.json() : null)),
-    ])
-      .then(([proposta, config]) => {
-        setP(proposta);
-        if (config) {
-          setCompany({
-            name: String(config.nome || DEFAULT_COMPANY_NAME),
-            logoUrl: String(config.logoUrl || DEFAULT_COMPANY_LOGO_SRC),
-          });
-        }
-      })
+    void fetch(`/api/propostas/${id}`)
+      .then((r) => r.json())
+      .then(setP)
       .catch(() => {});
   }, [id]);
 

@@ -4,7 +4,7 @@ import { AuthConfigError, clearSessionCookie, readSession } from "@/lib/auth";
 import { abasEfetivas, rotaPermitida } from "@/lib/abas";
 import { prisma } from "@/models/db/prisma";
 import { AppShell } from "@/components/AppShell";
-import { DEFAULT_COMPANY_LOGO_SRC, DEFAULT_COMPANY_NAME } from "@/lib/branding";
+import { DEFAULT_COMPANY_NAME } from "@/lib/branding";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   let session;
@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       userName={user.name}
       abas={abas}
       companyName={company?.nome?.trim() || DEFAULT_COMPANY_NAME}
-      companyLogoUrl={company?.logoUrl?.trim() || DEFAULT_COMPANY_LOGO_SRC}
+      companyLogoUrl={company?.logoUrl?.trim() || null}
     >
       {bloqueado ? (
         <div>
