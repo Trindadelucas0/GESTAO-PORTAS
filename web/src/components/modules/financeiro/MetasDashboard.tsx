@@ -77,8 +77,8 @@ function MetaMobileCard({
         <MetaStatusTag status={meta.status} />
       </Flex>
       <Row gutter={[12, 8]} style={{ marginTop: 14 }}>
-        <Col span={12}><Statistic title="Meta" value={money(meta.valorMeta)} valueStyle={{ fontSize: 16 }} /></Col>
-        <Col span={12}><Statistic title="Realizado" value={money(meta.realizado)} valueStyle={{ fontSize: 16 }} /></Col>
+        <Col span={12}><Statistic title="Meta" value={money(meta.valorMeta)} styles={{ content: { fontSize: 16 } }} /></Col>
+        <Col span={12}><Statistic title="Realizado" value={money(meta.realizado)} styles={{ content: { fontSize: 16 } }} /></Col>
       </Row>
       <Progress
         percent={Math.min(100, Math.round(meta.progressoPct))}
@@ -332,7 +332,7 @@ export function MetasDashboard() {
                 <Progress
                   percent={Math.min(100, Math.round(selected.progressoPct))}
                   strokeColor="var(--brand-red)"
-                  trailColor="var(--border)"
+                  railColor="var(--border)"
                   format={() => `${selected.progressoPct.toFixed(0)}%`}
                   style={{ marginTop: 20 }}
                 />
