@@ -2,59 +2,83 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  DEFAULT_COMPANY_LOGO_SRC,
+  DEFAULT_COMPANY_NAME,
+  PRODUCT_LOGO_SRC,
+  PRODUCT_NAME,
+} from "@/lib/branding";
 
-export const APP_NAME = "LH Portas Automáticas";
-export const LOGO_SRC = "/logo.png";
-const LOGO_ASPECT_RATIO = 1.15;
+/** Compatibilidade com pontos antigos: a aplicação é o produto Gestão Portas. */
+export const APP_NAME = PRODUCT_NAME;
+export const LOGO_SRC = PRODUCT_LOGO_SRC;
 
-/** Cache em módulo: evita piscar o monograma a cada navegação. */
-let logoStatus: "unknown" | "ok" | "missing" = "unknown";
+type LogoStatus = "unknown" | "ok" | "missing";
+const logoStatus = new Map<string, LogoStatus>();
 
-/**
- * Logo da marca. Usa /logo.png quando o arquivo existe em public/
- * e mostra um monograma enquanto a imagem não estiver lá.
- * A imagem só entra no DOM depois de carregar, para não piscar o ícone
- * de imagem quebrada.
- */
-export function BrandMark({
-  size = 32,
-  decorative = false,
+function iniciais(nome: string) {
+  return nome
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((parte) => parte[0] ?? "")
+    .join("")
+    .toUpperCase() || "GP";
+}
+
+function Mark({
+  name,
+  src,
+  size,
+  wide,
+  decorative,
   className,
 }: {
-  size?: number;
+  name: string;
+  src?: string | null;
+  size: number;
+  wide?: boolean;
   decorative?: boolean;
   className?: string;
 }) {
-  const [status, setStatus] = useState(logoStatus);
-  const width = Math.round(size * LOGO_ASPECT_RATIO);
+  const source = src?.trim() || "";
+  const [status, setStatus] = useState<LogoStatus>(() => (source ? logoStatus.get(source) || "unknown" : "missing"));
+  const width = Math.round(size * (wide ? 1.6 : 1));
 
   useEffect(() => {
-    if (logoStatus !== "unknown") {
-      setStatus(logoStatus);
+    if (!source) {
+      setStatus("missing");
       return;
     }
+    const cached = logoStatus.get(source);
+    if (cached && cached !== "unknown") {
+      setStatus(cached);
+      return;
+    }
+    setStatus("unknown");
     const img = new window.Image();
     img.onload = () => {
-      logoStatus = "ok";
+      logoStatus.set(source, "ok");
       setStatus("ok");
     };
     img.onerror = () => {
-      logoStatus = "missing";
+      logoStatus.set(source, "missing");
       setStatus("missing");
     };
-    img.src = LOGO_SRC;
-  }, []);
+    img.src = source;
+  }, [source]);
 
   if (status !== "ok") {
     return (
       <span
         aria-hidden={decorative || undefined}
+        aria-label={decorative ? undefined : name}
         className={className}
         style={{
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
-          width: size,
+          width,
           height: size,
           borderRadius: 6,
           background: "linear-gradient(135deg, var(--brand-red) 0%, var(--brand-graphite) 100%)",
@@ -65,7 +89,7 @@ export function BrandMark({
           flexShrink: 0,
         }}
       >
-        GP
+        {iniciais(name)}
       </span>
     );
   }
@@ -73,14 +97,14 @@ export function BrandMark({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={LOGO_SRC}
-      alt={decorative ? "" : APP_NAME}
+      src={source}
+      alt={decorative ? "" : name}
       aria-hidden={decorative || undefined}
       className={className}
       width={width}
       height={size}
       onError={() => {
-        logoStatus = "missing";
+        logoStatus.set(source, "missing");
         setStatus("missing");
       }}
       style={{ width, height: size, objectFit: "contain", flexShrink: 0 }}
@@ -88,12 +112,44 @@ export function BrandMark({
   );
 }
 
-export function Brand({
+export function ProductMark({
+  size = 32,
+  decorative = false,
+  className,
+}: {
+  size?: number;
+  decorative?: boolean;
+  className?: string;
+}) {
+  return <Mark name={PRODUCT_NAME} src={PRODUCT_LOGO_SRC} size={size} decorative={decorative} className={className} />;
+}
+
+export function CompanyMark({
+  name = DEFAULT_COMPANY_NAME,
+  logoUrl = DEFAULT_COMPANY_LOGO_SRC,
+  size = 32,
+  decorative = false,
+  className,
+}: {
+  name?: string;
+  logoUrl?: string | null;
+  size?: number;
+  decorative?: boolean;
+  className?: string;
+}) {
+  return <Mark name={name} src={logoUrl} size={size} wide decorative={decorative} className={className} />;
+}
+
+function BrandLabel({
+  name,
+  mark,
   size = 32,
   href = "/dashboard",
   color,
   showName = true,
 }: {
+  name: string;
+  mark: React.ReactNode;
   size?: number;
   href?: string | null;
   color?: string;
@@ -101,12 +157,12 @@ export function Brand({
 }) {
   const content = (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-      <BrandMark size={size} />
+      {mark}
       {showName ? (
         <span
           style={{
             fontFamily: 'var(--font-barlow-condensed), "Barlow Condensed", sans-serif',
-            fontSize: Math.max(14, size * 0.48),
+            fontSize: Math.max(14, size * 0.52),
             fontWeight: 700,
             letterSpacing: "-0.01em",
             whiteSpace: "nowrap",
@@ -115,7 +171,7 @@ export function Brand({
             color,
           }}
         >
-          {APP_NAME}
+          {name}
         </span>
       ) : null}
     </span>
@@ -123,3 +179,24 @@ export function Brand({
 
   return href ? <Link href={href}>{content}</Link> : content;
 }
+
+export function ProductBrand(props: Omit<React.ComponentProps<typeof BrandLabel>, "name" | "mark">) {
+  const size = props.size ?? 32;
+  return <BrandLabel {...props} name={PRODUCT_NAME} mark={<ProductMark size={size} />} />;
+}
+
+export function CompanyBrand({
+  name = DEFAULT_COMPANY_NAME,
+  logoUrl = DEFAULT_COMPANY_LOGO_SRC,
+  ...props
+}: Omit<React.ComponentProps<typeof BrandLabel>, "name" | "mark"> & {
+  name?: string;
+  logoUrl?: string | null;
+}) {
+  const size = props.size ?? 32;
+  return <BrandLabel {...props} name={name} mark={<CompanyMark name={name} logoUrl={logoUrl} size={size} />} />;
+}
+
+/** Aliases externos continuam apontando para o produto, nunca para uma empresa cliente. */
+export const BrandMark = ProductMark;
+export const Brand = ProductBrand;

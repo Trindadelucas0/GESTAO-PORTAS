@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Card, Flex, Form, Input, Typography } from "antd";
 import { LockOutlined, UserOutlined } from "@ant-design/icons";
-import { BrandMark, APP_NAME } from "@/components/Brand";
+import { ProductMark } from "@/components/Brand";
+import { PRODUCT_NAME } from "@/lib/branding";
 
 const { Title, Text } = Typography;
 
@@ -56,7 +57,7 @@ export default function EntrarPage() {
     >
       <div className="page-enter" style={{ width: "100%", maxWidth: 420 }}>
         <Flex vertical align="center" gap={12} style={{ marginBottom: 28 }}>
-          <BrandMark size={150} />
+          <ProductMark size={112} />
           <Title
             level={1}
             style={{
@@ -67,10 +68,10 @@ export default function EntrarPage() {
               textAlign: "center",
             }}
           >
-            {APP_NAME}
+            {PRODUCT_NAME}
           </Title>
           <Text type="secondary" style={{ textAlign: "center" }}>
-            Comercial, produção e financeiro de portas automáticas
+            Gestão comercial, produção e financeiro para empresas de portas
           </Text>
         </Flex>
 

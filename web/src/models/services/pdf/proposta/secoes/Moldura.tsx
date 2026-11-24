@@ -3,6 +3,7 @@ import { numeroProposta, telefone } from "@/models/services/documento/formato";
 import { FONTES, NEUTROS, type CoresTema, type Metricas } from "../tema";
 import { TEXTOS } from "../textos";
 import type { DadosPdfProposta } from "../tipos";
+import { PRODUCT_ATTRIBUTION } from "@/lib/branding";
 
 export function CabecalhoContinuacao({
   dados,
@@ -71,6 +72,15 @@ export function Rodape({ dados, cores, m }: { dados: DadosPdfProposta; cores: Co
         <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: cores.principal, marginRight: 4 }} />
         <Text style={{ fontSize: TAMANHOS.minimo, color: NEUTROS.textoFraco }}>{contato}</Text>
       </View>
+      <Text
+        style={{
+          fontSize: Math.max(5, TAMANHOS.minimo - 0.8),
+          color: NEUTROS.textoFraco,
+          marginHorizontal: 8,
+        }}
+      >
+        {PRODUCT_ATTRIBUTION}
+      </Text>
       <Text
         style={{ fontSize: TAMANHOS.minimo, color: NEUTROS.textoFraco }}
         render={({ pageNumber, totalPages }) => TEXTOS.pagina(pageNumber, totalPages)}

@@ -6,7 +6,8 @@ import { Alert, Button, Card, Checkbox, Col, Flex, Row, Space, Spin, Typography 
 import { PrinterOutlined, ShareAltOutlined, WhatsAppOutlined } from "@ant-design/icons";
 import { WizardShell, WizardActions } from "@/components/propostas/WizardShell";
 import { FormCard, PageSplit, StatusPill } from "@/components/ModuleFrame";
-import { BrandMark, APP_NAME } from "@/components/Brand";
+import { CompanyMark } from "@/components/Brand";
+import { DEFAULT_COMPANY_LOGO_SRC, DEFAULT_COMPANY_NAME } from "@/lib/branding";
 import { money } from "@/lib/utils";
 
 const { Text, Title } = Typography;
@@ -27,11 +28,25 @@ export default function FichaPage() {
   const [msg, setMsg] = useState("");
   const [shareUrl, setShareUrl] = useState("");
   const [sharing, setSharing] = useState(false);
+  const [company, setCompany] = useState({
+    name: DEFAULT_COMPANY_NAME,
+    logoUrl: DEFAULT_COMPANY_LOGO_SRC,
+  });
 
   useEffect(() => {
-    fetch(`/api/propostas/${id}`)
-      .then((r) => r.json())
-      .then(setP)
+    void Promise.all([
+      fetch(`/api/propostas/${id}`).then((r) => r.json()),
+      fetch("/api/ajustes").then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([proposta, config]) => {
+        setP(proposta);
+        if (config) {
+          setCompany({
+            name: String(config.nome || DEFAULT_COMPANY_NAME),
+            logoUrl: String(config.logoUrl || DEFAULT_COMPANY_LOGO_SRC),
+          });
+        }
+      })
       .catch(() => {});
   }, [id]);
 
@@ -79,7 +94,7 @@ export default function FichaPage() {
     if (!p) return;
     const url = shareUrl || (await gerarLink(false));
     const text = encodeURIComponent(
-      `${APP_NAME} — Proposta #${p.numero}\nCliente: ${p.clienteNome}\nValor: ${money(p.valorFinal)}${
+      `${company.name} — Proposta #${p.numero}\nCliente: ${p.clienteNome}\nValor: ${money(p.valorFinal)}${
         url ? `\n\nAbrir orçamento:\n${url}` : ""
       }`
     );
@@ -139,10 +154,10 @@ export default function FichaPage() {
               style={{ borderBottom: "1px solid var(--border)", paddingBottom: 16 }}
             >
               <Flex align="center" gap={12}>
-                <BrandMark size={48} />
+                <CompanyMark name={company.name} logoUrl={company.logoUrl} size={48} />
                 <div>
                   <Title level={4} style={{ margin: 0 }}>
-                    {APP_NAME}
+                    {company.name}
                   </Title>
                   <Text type="secondary">Proposta #{p.numero}</Text>
                 </div>

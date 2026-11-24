@@ -1,7 +1,7 @@
 {
   "name": "systemorc",
-  "version": "1.6.0",
-  "description": "Sistema de gestão da LH Portas Automáticas",
+  "version": "1.6.1",
+  "description": "Gestão Portas — sistema de gestão para empresas de portas",
   "main": "index.js",
   "scripts": {
     "scrape": "node scripts/scrape-denara.mjs",

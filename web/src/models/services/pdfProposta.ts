@@ -8,6 +8,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { readFile } from "fs/promises";
 import path from "path";
+import { PRODUCT_ATTRIBUTION } from "@/lib/branding";
 
 export type PropostaPdfInput = {
   numero: number;
@@ -278,7 +279,7 @@ function desenharProposta(
   doc.setFontSize(u(7));
   doc.setTextColor(120);
   doc.text(
-    `Documento gerado pelo Gestão Portas — ${input.empresa.nome || "Oficina"} · ${emissao}`,
+    `${PRODUCT_ATTRIBUTION} — ${input.empresa.nome || "Oficina"} · ${emissao}`,
     margin,
     footerY,
   );

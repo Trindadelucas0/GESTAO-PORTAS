@@ -5,10 +5,11 @@ layout, espaçamento e grid vêm do próprio antd (`Layout`, `Row/Col`, `Space`,
 
 ## Marca
 
-Logo oficial da LH Portas Automáticas (engrenagens vermelha e grafite), com fundo transparente, em `web/public/logo.png`.
-`src/components/Brand.tsx` centraliza o nome e a proporção da marca; se o arquivo não carregar, exibe o monograma de contingência "GP".
+O produto usa **Gestão Portas** e o ícone GP de `web/src/app/icon.png` no login e nas superfícies externas.
 
-No login, a marca aparece em destaque acima do formulário. Nas telas autenticadas, duas aplicações decorativas ficam fixas nos cantos inferiores da área de conteúdo, sem interação, responsivas e ocultas na impressão.
+A empresa cliente usa o nome e a logo de **Configurações → Empresa** depois do login. A logo padrão deste ambiente é a LH Portas Automáticas, em `web/public/logo.png`.
+
+`src/components/Brand.tsx` mantém componentes separados para produto e empresa. Nas telas autenticadas, duas aplicações decorativas da empresa ficam nos cantos inferiores, sem interação, responsivas e ocultas na impressão. Links e PDFs usam a marca da empresa como principal e a assinatura pequena “Gerado por Gestão Portas”.
 
 ## Tokens
 

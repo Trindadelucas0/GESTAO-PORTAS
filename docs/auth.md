@@ -1,7 +1,7 @@
 ﻿# Auth
 
 ## Descrição
-Login da LH Portas Automáticas e sessão JWT/cookie da oficina.
+Login do produto Gestão Portas e sessão JWT/cookie da empresa.
 
 ## Objetivo de negócio
 Garantir acesso autenticado ao ERP.
@@ -17,7 +17,7 @@ Todos (vendedor, gestor, admin).
 5. Logout limpa sessão
 
 ## Telas
-- Login (marca LH Portas Automáticas em destaque e card central)
+- Login (marca Gestão Portas em destaque e card central)
 
 ## Componentes
 Card, Input, Label, Button, Sonner

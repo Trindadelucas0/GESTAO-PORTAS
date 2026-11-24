@@ -14,7 +14,8 @@ import {
   Spin,
   Typography,
 } from "antd";
-import { BrandMark } from "@/components/Brand";
+import { CompanyMark } from "@/components/Brand";
+import { PRODUCT_ATTRIBUTION } from "@/lib/branding";
 import { SimpleList } from "@/components/ui/SimpleList";
 import type { PublicOrcamentoPayload } from "@/models/services/publicOrcamento";
 
@@ -94,7 +95,7 @@ export default function PublicOrcamentoPage() {
 
   if (loading) {
     return (
-      <Flex align="center" justify="center" style={{ minHeight: "100vh" }}>
+      <Flex align="center" justify="center" style={{ minHeight: "100dvh" }}>
         <Spin tip="Carregando orçamento…" size="large">
           <div style={{ padding: 24 }} />
         </Spin>
@@ -104,7 +105,7 @@ export default function PublicOrcamentoPage() {
 
   if (error || !data) {
     return (
-      <Flex align="center" justify="center" style={{ minHeight: "100vh", padding: 16 }}>
+      <Flex align="center" justify="center" style={{ minHeight: "100dvh", padding: 16 }}>
         <Result status="warning" title="Orçamento indisponível" subTitle={error || "Link inválido."} />
       </Flex>
     );
@@ -134,7 +135,7 @@ export default function PublicOrcamentoPage() {
   ];
 
   return (
-    <main style={{ minHeight: "100vh", padding: "32px 16px" }}>
+    <main style={{ minHeight: "100dvh", padding: "32px 16px 20px" }}>
       <div style={{ maxWidth: 560, margin: "0 auto" }}>
         <Flex align="center" gap={12} style={{ marginBottom: 20 }}>
           {data.empresa.logoUrl ? (
@@ -145,7 +146,7 @@ export default function PublicOrcamentoPage() {
               style={{ height: 48, maxWidth: 180, objectFit: "contain" }}
             />
           ) : (
-            <BrandMark size={48} />
+            <CompanyMark name={data.empresa.nome} logoUrl={null} size={48} />
           )}
           <div style={{ minWidth: 0 }}>
             <Title level={4} style={{ margin: 0 }}>
@@ -240,6 +241,11 @@ export default function PublicOrcamentoPage() {
           />
         )}
         {msg && !canApprove ? <Alert type="info" message={msg} style={{ marginTop: 8 }} showIcon /> : null}
+        <footer style={{ paddingTop: 24, textAlign: "center" }}>
+          <Text type="secondary" style={{ fontSize: 10, letterSpacing: "0.02em" }}>
+            {PRODUCT_ATTRIBUTION}
+          </Text>
+        </footer>
       </div>
     </main>
   );

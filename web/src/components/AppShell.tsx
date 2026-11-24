@@ -18,7 +18,7 @@ import {
 import { LogoutOutlined, MenuOutlined, UserOutlined } from "@ant-design/icons";
 import { NAV_GROUPS, activeNavKey, navLabel } from "@/lib/nav";
 import { rotaPermitida } from "@/lib/abas";
-import { Brand, BrandMark, APP_NAME } from "@/components/Brand";
+import { CompanyBrand, CompanyMark } from "@/components/Brand";
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
@@ -49,11 +49,15 @@ export function AppShell({
   children,
   userName,
   abas = null,
+  companyName,
+  companyLogoUrl,
 }: {
   children: React.ReactNode;
   userName: string;
   /** `null` libera todas as abas. */
   abas?: string[] | null;
+  companyName: string;
+  companyLogoUrl: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -97,7 +101,13 @@ export function AppShell({
         flexShrink: 0,
       }}
     >
-      <Brand size={32} showName={!dark || !collapsed} color={dark ? "#fff" : undefined} />
+      <CompanyBrand
+        name={companyName}
+        logoUrl={companyLogoUrl}
+        size={32}
+        showName={!dark || !collapsed}
+        color={dark ? "#fff" : undefined}
+      />
     </div>
   );
 
@@ -137,7 +147,7 @@ export function AppShell({
             borderBottom: "1px solid rgba(255,255,255,0.1)",
           }}
         >
-          <Brand size={32} color="#fff" />
+          <CompanyBrand name={companyName} logoUrl={companyLogoUrl} size={32} color="#fff" />
         </div>
         <div style={{ paddingTop: 8 }}>{menu}</div>
       </Drawer>
@@ -173,11 +183,11 @@ export function AppShell({
           <div style={{ flex: 1, minWidth: 0 }}>
             <span className="shell-desktop-only">
               <Text strong style={{ fontSize: 15 }}>
-                {currentLabel || APP_NAME}
+                {currentLabel || companyName}
               </Text>
             </span>
             <span className="shell-mobile-only">
-              <Brand size={28} />
+              <CompanyBrand name={companyName} logoUrl={companyLogoUrl} size={28} />
             </span>
           </div>
 
@@ -211,10 +221,10 @@ export function AppShell({
         </Content>
 
         <div className="shell-corner-brand shell-corner-brand--left no-print" aria-hidden="true">
-          <BrandMark size={72} decorative />
+          <CompanyMark name={companyName} logoUrl={companyLogoUrl} size={72} decorative />
         </div>
         <div className="shell-corner-brand shell-corner-brand--right no-print" aria-hidden="true">
-          <BrandMark size={72} decorative />
+          <CompanyMark name={companyName} logoUrl={companyLogoUrl} size={72} decorative />
         </div>
       </Layout>
     </Layout>

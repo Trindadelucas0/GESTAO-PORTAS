@@ -1,9 +1,9 @@
-# LH Portas Automáticas — Documentação do Sistema
+# Gestão Portas — Documentação do Sistema
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.6.0 — Dashboard de Metas |
-| Última atualização | 24/11/2026 — Metas de vendas recebeu visão geral, análise por período, ritmo e projeção |
+| Versão do sistema | 1.6.1 — Identidade do produto e da empresa |
+| Última atualização | 24/11/2026 — Gestão Portas foi separado da marca configurável da empresa cliente |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.6.1 | 24/11/2026 | Login e áreas externas mantêm Gestão Portas; a área autenticada usa a empresa configurada; links e PDFs identificam discretamente o produto. |
 | 1.6.0 | 24/11/2026 | Metas de vendas ganhou dashboard com indicadores, gráficos de situação e comparação, evolução acumulada, ritmo necessário e projeção final. |
 | 1.5.1 | 24/11/2026 | Aplicada a identidade visual da LH Portas Automáticas no login, navegação e cantos inferiores das telas autenticadas. |
 | 1.5.0 | 24/11/2026 | Relatórios recebeu DRE gerencial por regime de caixa, classificação do plano de contas, alertas de pendência e Excel com DRE e movimentos. |
@@ -75,10 +76,12 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 
 ### Identidade visual
 
-1. A tela de login apresenta a logo e o nome **LH Portas Automáticas** acima do formulário de acesso.
-2. As telas autenticadas mantêm a marca no menu e apresentam duas aplicações decorativas, fixas e discretas, nos cantos inferiores da área de conteúdo.
-3. As marcas inferiores não recebem cliques, reduzem de tamanho no celular e não aparecem na impressão.
-4. O espaço inferior do conteúdo impede que as marcas cubram botões, tabelas ou informações da página.
+1. A tela de login e os metadados externos apresentam o produto **Gestão Portas**.
+2. Depois do login, nome e logo vêm de **Configurações → Empresa**; neste ambiente, a empresa é a **LH Portas Automáticas**.
+3. As telas autenticadas aplicam a marca da empresa no menu e nos dois cantos inferiores da área de conteúdo.
+4. As marcas inferiores não recebem cliques, reduzem de tamanho no celular e não aparecem na impressão.
+5. O link público e o PDF mantêm a logo da empresa emissora e exibem **Gerado por Gestão Portas** discretamente no rodapé.
+6. Sem logo configurada, a área autenticada usa a logo padrão da LH deste ambiente; um orçamento público sem logo mostra as iniciais da empresa, nunca a marca de outro cliente.
 
 ### Exclusão de proposta
 
@@ -134,7 +137,7 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 
 ## 8. Como usar o sistema (guia do dia a dia)
 
-Ao abrir o endereço do sistema, confirme a marca **LH Portas Automáticas** acima do formulário de login. Depois de entrar, a mesma identidade aparece no menu e, de forma discreta, nos dois cantos inferiores das telas. Essas marcas são apenas visuais e não exigem nenhuma ação do usuário.
+Ao abrir o endereço do sistema, confirme a marca **Gestão Portas** acima do formulário de login. Depois de entrar, o menu e os cantos inferiores passam a mostrar a empresa definida em **Configurações → Empresa**. Nos orçamentos enviados, a empresa continua em destaque e **Gerado por Gestão Portas** aparece apenas como assinatura discreta.
 
 Para apagar uma proposta sem movimentação financeira: entre em **Propostas**, localize o registro, clique em **Excluir** e confirme. Se ela já tiver sido aprovada, a OF, a venda e o título ainda sem baixa também desaparecem das respectivas telas.
 
@@ -156,9 +159,10 @@ Ao lançar uma conta a pagar ou receber, abra **Plano de contas** e leia a expli
 
 ## 9. Checklist de validação
 
-- Login exibe a logo e o nome LH Portas Automáticas sem distorção em desktop e celular.
-- Telas autenticadas exibem as duas marcas inferiores sem bloquear conteúdo ou ações.
+- Login exibe a logo e o nome Gestão Portas sem distorção em desktop e celular.
+- Telas autenticadas exibem nome, logo e duas marcas inferiores da empresa configurada sem bloquear conteúdo ou ações.
 - As marcas inferiores acompanham o menu expandido/recolhido, respeitam a área segura do celular e ficam ocultas na impressão.
+- Link público e todas as páginas do PDF mostram “Gerado por Gestão Portas” em tamanho discreto, mantendo a marca da empresa como principal.
 - Metas classifica corretamente períodos futuros, ativos, atingidos e encerrados sem atingir.
 - Vendas do último dia entram no realizado; metas sobrepostas calculam seus resultados de forma independente.
 - Pizza, barras e evolução apresentam estado vazio, carregamento e leitura adaptada ao celular.

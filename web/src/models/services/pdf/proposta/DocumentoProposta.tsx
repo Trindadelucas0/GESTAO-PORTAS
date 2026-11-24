@@ -11,6 +11,7 @@ import { Condicoes } from "./secoes/Condicoes";
 import { CabecalhoContinuacao, MarcaPrevia, Rodape } from "./secoes/Moldura";
 import { QuadroTotais } from "./secoes/QuadroTotais";
 import { TabelaItens } from "./secoes/TabelaItens";
+import { PRODUCT_NAME } from "@/lib/branding";
 
 Font.registerHyphenationCallback((palavra) => [palavra]);
 
@@ -21,7 +22,7 @@ export function DocumentoProposta({ dados, escala = 1 }: { dados: DadosPdfPropos
   const titulo = `${TEXTOS.rotuloDocumento} ${dados.numero ? numeroProposta(dados.numero) : ""} - ${dados.cliente.nome}`;
 
   return (
-    <Document title={titulo} author={dados.empresa.nome} subject={dados.titulo} creator={dados.empresa.nome} language="pt-BR">
+    <Document title={titulo} author={dados.empresa.nome} subject={dados.titulo} creator={PRODUCT_NAME} language="pt-BR">
       <Page
         size="A4"
         style={{
