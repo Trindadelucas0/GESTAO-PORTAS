@@ -48,7 +48,7 @@ export default function EntrarPage() {
       align="center"
       justify="center"
       style={{
-        minHeight: "100vh",
+        minHeight: "100dvh",
         padding: "48px 16px",
         background:
           "radial-gradient(ellipse 80% 60% at 15% 0%, rgba(198,40,40,0.12), transparent 55%), radial-gradient(ellipse 70% 50% at 100% 90%, rgba(38,38,38,0.12), transparent 50%), var(--page-bg)",
@@ -56,19 +56,22 @@ export default function EntrarPage() {
     >
       <div className="page-enter" style={{ width: "100%", maxWidth: 420 }}>
         <Flex vertical align="center" gap={12} style={{ marginBottom: 28 }}>
-          <BrandMark size={84} />
+          <BrandMark size={150} />
           <Title
             level={1}
             style={{
               margin: 0,
               fontFamily: 'var(--font-barlow-condensed), "Barlow Condensed", sans-serif',
-              fontSize: 44,
+              fontSize: "clamp(32px, 10vw, 44px)",
               letterSpacing: "-0.02em",
+              textAlign: "center",
             }}
           >
             {APP_NAME}
           </Title>
-          <Text type="secondary">Comercial, produção e financeiro de portas automáticas</Text>
+          <Text type="secondary" style={{ textAlign: "center" }}>
+            Comercial, produção e financeiro de portas automáticas
+          </Text>
         </Flex>
 
         <Card title="Entrar">

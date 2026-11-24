@@ -1,7 +1,7 @@
 {
   "name": "systemorc",
-  "version": "1.5.0",
-  "description": "Sistema escolar de orçamentos — regras Denara, visual próprio",
+  "version": "1.6.0",
+  "description": "Sistema de gestão da LH Portas Automáticas",
   "main": "index.js",
   "scripts": {
     "scrape": "node scripts/scrape-denara.mjs",

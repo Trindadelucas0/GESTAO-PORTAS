@@ -18,8 +18,8 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: "Gestão Portas",
-  description: "Gestão Portas — comercial, produção e financeiro de portas automáticas",
+  title: "LH Portas Automáticas",
+  description: "LH Portas Automáticas — comercial, produção e financeiro de portas automáticas",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

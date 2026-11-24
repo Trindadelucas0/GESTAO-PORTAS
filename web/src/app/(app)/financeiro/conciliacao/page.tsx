@@ -1,7 +1,5 @@
-"use client";
-
-import { FinanceiroExtras } from "@/components/modules/financeiro/FinanceiroExtras";
+import { ConciliacaoClient } from "@/components/modules/financeiro/ConciliacaoClient";
 
 export default function ConciliacaoPage() {
-  return <FinanceiroExtras defaultTab="conciliacao" />;
+  return <ConciliacaoClient />;
 }

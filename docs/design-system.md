@@ -5,8 +5,10 @@ layout, espaçamento e grid vêm do próprio antd (`Layout`, `Row/Col`, `Space`,
 
 ## Marca
 
-Logo LH Portas Automáticas (engrenagem vermelha + grafite), em `web/public/logo.png`.
-Enquanto o arquivo não existe, `src/components/Brand.tsx` desenha um monograma "GP".
+Logo oficial da LH Portas Automáticas (engrenagens vermelha e grafite), com fundo transparente, em `web/public/logo.png`.
+`src/components/Brand.tsx` centraliza o nome e a proporção da marca; se o arquivo não carregar, exibe o monograma de contingência "GP".
+
+No login, a marca aparece em destaque acima do formulário. Nas telas autenticadas, duas aplicações decorativas ficam fixas nos cantos inferiores da área de conteúdo, sem interação, responsivas e ocultas na impressão.
 
 ## Tokens
 

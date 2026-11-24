@@ -1,7 +1,7 @@
 ﻿# Financeiro
 
 ## Descrição
-Núcleo de contas a receber/pagar, contas de caixa, fluxo de caixa, relatórios mensais e lançamento rápido.
+Núcleo de contas a receber/pagar, contas de caixa, fluxo de caixa, relatórios mensais, metas de vendas e lançamento rápido.
 
 ## Objetivo
 Caixa do dia, obrigações, saldos por conta e planejamento por período.
@@ -15,7 +15,8 @@ Financeiro, gestor.
 - `/financeiro/contas` — contas caixa/banco/cartão + plano de contas explicado e editável
 - `/financeiro/fluxo` — período adaptável (dia/semana/mês), realizado, projeção e evolução do saldo
 - `/financeiro/relatorios` — DRE mensal por valores realizados, corte acumulado separado, gráficos e conferência dos movimentos
-- `/financeiro/conciliacao` · `/financeiro/metas` — extras existentes
+- `/financeiro/conciliacao` — lançamento e vínculo manual de movimentos bancários
+- `/financeiro/metas` — dashboard de metas de vendas com situação, planejado × realizado, ritmo, projeção e evolução acumulada
 - Dashboard — saldo atual, a pagar hoje, a receber hoje, botões **+ Entrada** / **+ Saída**
 
 ## Modelos
@@ -50,6 +51,9 @@ Financeiro, gestor.
 - Transferência entre contas próprias não impacta resultado e não pode ser usada como receita ou despesa comum.
 - A seleção de plano de contas é validada no servidor conforme entrada ou saída.
 - Títulos e nomes extensos aparecem resumidos em uma linha nas listagens; o conteúdo completo fica disponível ao passar o mouse, sem aumentar a altura da linha.
+- Metas de vendas consideram o último dia completo do intervalo e são classificadas como agendadas, em andamento, atingidas ou encerradas sem atingir.
+- O realizado vem das vendas registradas no período. Metas sobrepostas continuam independentes e podem considerar a mesma venda.
+- Ritmo necessário = valor restante ÷ dias restantes; a projeção final usa a média diária já realizada.
 - Excluir uma proposta aprovada remove o título gerado por ela somente quando ainda não existe baixa nem valor recebido. Com movimento financeiro, é obrigatório estornar a baixa antes.
 - Migração histórica: cada movimento bancário fica pendente em Conciliação. Movimentos liquidados também geram título pago e baixa na data original; transferências entre contas próprias ficam somente no extrato.
 - Classificações provisórias usam a categoria **A revisar** até existir comprovante para a reclassificação.
@@ -75,3 +79,5 @@ Dinheiro, Pix, Cartão, Boleto (`FORMAS_PAGAMENTO` em `lib/financeiro.ts`)
 15. DRE apresenta grupos, subtotais e resultado líquido por valores realizados
 16. Conta sem grupo sinaliza relatório incompleto; Fora da DRE não altera o resultado
 17. Excel da DRE contém estrutura resumida e movimentos para conferência
+18. Metas mostra indicadores, pizza por situação, barras de planejado × realizado e evolução da meta escolhida
+19. Dashboard de Metas mantém criação/exclusão, estados de erro/vazio e leitura em cartões no celular

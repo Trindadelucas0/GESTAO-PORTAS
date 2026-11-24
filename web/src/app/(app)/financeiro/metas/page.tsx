@@ -1,7 +1,5 @@
-"use client";
-
-import { FinanceiroExtras } from "@/components/modules/financeiro/FinanceiroExtras";
+import { MetasDashboard } from "@/components/modules/financeiro/MetasDashboard";
 
 export default function MetasPage() {
-  return <FinanceiroExtras defaultTab="metas" />;
+  return <MetasDashboard />;
 }

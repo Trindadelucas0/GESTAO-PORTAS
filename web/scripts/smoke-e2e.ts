@@ -105,11 +105,10 @@ async function main() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "folha", competencia: "2026-07", tipo: "Mensal" }),
   });
-  await req("/api/financeiro/extras", {
+  await req("/api/financeiro/metas", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      action: "meta",
       titulo: "Meta smoke",
       periodo: "Jul",
       valorMeta: 10000,

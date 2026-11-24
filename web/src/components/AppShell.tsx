@@ -18,7 +18,7 @@ import {
 import { LogoutOutlined, MenuOutlined, UserOutlined } from "@ant-design/icons";
 import { NAV_GROUPS, activeNavKey, navLabel } from "@/lib/nav";
 import { rotaPermitida } from "@/lib/abas";
-import { Brand, APP_NAME } from "@/components/Brand";
+import { Brand, BrandMark, APP_NAME } from "@/components/Brand";
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
@@ -102,7 +102,7 @@ export function AppShell({
   );
 
   return (
-    <Layout style={{ minHeight: "100vh" }} hasSider>
+    <Layout style={{ minHeight: "100dvh" }} hasSider>
       <Sider
         className="shell-sider"
         width={SIDER_WIDTH}
@@ -209,6 +209,13 @@ export function AppShell({
         <Content className="shell-content">
           <div style={{ maxWidth: 1400, margin: "0 auto", width: "100%" }}>{children}</div>
         </Content>
+
+        <div className="shell-corner-brand shell-corner-brand--left no-print" aria-hidden="true">
+          <BrandMark size={72} decorative />
+        </div>
+        <div className="shell-corner-brand shell-corner-brand--right no-print" aria-hidden="true">
+          <BrandMark size={72} decorative />
+        </div>
       </Layout>
     </Layout>
   );

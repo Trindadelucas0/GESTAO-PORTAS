@@ -1,9 +1,9 @@
-# Gestão Portas — Documentação do Sistema
+# LH Portas Automáticas — Documentação do Sistema
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.5.0 — DRE gerencial |
-| Última atualização | 24/11/2026 — Relatórios passou a apresentar DRE gerencial por valores realizados e exportação estruturada |
+| Versão do sistema | 1.6.0 — Dashboard de Metas |
+| Última atualização | 24/11/2026 — Metas de vendas recebeu visão geral, análise por período, ritmo e projeção |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,8 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.6.0 | 24/11/2026 | Metas de vendas ganhou dashboard com indicadores, gráficos de situação e comparação, evolução acumulada, ritmo necessário e projeção final. |
+| 1.5.1 | 24/11/2026 | Aplicada a identidade visual da LH Portas Automáticas no login, navegação e cantos inferiores das telas autenticadas. |
 | 1.5.0 | 24/11/2026 | Relatórios recebeu DRE gerencial por regime de caixa, classificação do plano de contas, alertas de pendência e Excel com DRE e movimentos. |
 | 1.4.1 | 24/11/2026 | A pagar e A receber passaram a limitar títulos e nomes longos a uma linha, com consulta do texto completo por tooltip e largura correta da tabela. |
 | 1.4.0 | 24/11/2026 | Relatórios, Fluxo, A pagar e A receber receberam leitura em formato de dashboard; mês e corte foram separados; o plano de contas passou a ter explicações, filtros e 45 contas iniciais. |
@@ -47,6 +49,7 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 
 | Tela/fluxo | Rota | Código principal |
 |------------|------|------------------|
+| Login e identidade visual | `/entrar` e telas autenticadas | `web/src/app/entrar/page.tsx`, `web/src/components/Brand.tsx`, `web/src/components/AppShell.tsx` |
 | Lista e exclusão de propostas | `/propostas` | `web/src/app/(app)/propostas/page.tsx` |
 | Exclusão transacional | servidor | `web/src/models/services/excluirPropostaCompleta.ts` |
 | Produção | `/producao` | `web/src/app/(app)/producao/page.tsx` |
@@ -56,10 +59,26 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 | Fluxo de caixa por data | `/financeiro/fluxo` | `web/src/app/(app)/financeiro/fluxo/page.tsx` |
 | DRE e relatórios financeiros | `/financeiro/relatorios` | `web/src/app/(app)/financeiro/relatorios/page.tsx`, `web/src/lib/dre.ts` |
 | Classificação do plano de contas | `/financeiro/contas` | `web/src/components/modules/financeiro/ContasClient.tsx` |
+| Dashboard de metas de vendas | `/financeiro/metas` | `web/src/components/modules/financeiro/MetasDashboard.tsx`, `web/src/models/services/metasDashboard.ts` |
 | Dashboard | `/dashboard` | `web/src/models/services/dashboardMetrics.ts` |
 | Importação histórica | comando administrativo | `web/scripts/importar-migracao.ts` |
 
 ## 6. Telas e fluxos
+
+### Dashboard de metas de vendas
+
+1. **Financeiro → Metas** apresenta os totais planejado e realizado, quantidade de metas e quantas foram atingidas.
+2. **Situação das metas** separa metas agendadas, em andamento, atingidas e encerradas sem atingir; **Meta × realizado** compara os valores de todos os períodos.
+3. Em **Meta em análise**, o usuário escolhe uma meta e acompanha percentual, valor restante, dias restantes, ritmo diário necessário e projeção final.
+4. **Evolução acumulada** compara as vendas registradas com o ritmo esperado. Períodos curtos usam pontos diários, períodos médios pontos semanais e períodos longos pontos mensais.
+5. No celular, os gráficos ocupam uma coluna e a tabela vira uma lista de cartões com as informações e ações prioritárias.
+
+### Identidade visual
+
+1. A tela de login apresenta a logo e o nome **LH Portas Automáticas** acima do formulário de acesso.
+2. As telas autenticadas mantêm a marca no menu e apresentam duas aplicações decorativas, fixas e discretas, nos cantos inferiores da área de conteúdo.
+3. As marcas inferiores não recebem cliques, reduzem de tamanho no celular e não aparecem na impressão.
+4. O espaço inferior do conteúdo impede que as marcas cubram botões, tabelas ou informações da página.
 
 ### Exclusão de proposta
 
@@ -108,8 +127,14 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 - O plano de contas possui nome, movimento permitido, explicação **Quando usar** e **Grupo na DRE**. Contas personalizadas podem ser criadas, editadas ou inativadas.
 - **Transferência entre contas próprias** aceita entrada e saída, mas não representa receita ou despesa e não entra no resultado financeiro.
 - Lançamentos a receber só aceitam contas de entrada; lançamentos a pagar só aceitam contas de saída. A validação ocorre no servidor.
+- A meta considera vendas cuja data de criação esteja entre o início e o fim informados, incluindo o último dia completo.
+- Uma meta é **Agendada** antes do início, **Em andamento** durante o período, **Atingida** ao alcançar 100% e **Encerrada sem atingir** quando termina abaixo de 100%.
+- Metas com períodos sobrepostos permanecem independentes; a mesma venda participa de cada meta cujo período contenha sua data.
+- O ritmo necessário divide o valor restante pelos dias restantes. A projeção usa a média diária realizada no período e não é apresentada antes do início.
 
 ## 8. Como usar o sistema (guia do dia a dia)
+
+Ao abrir o endereço do sistema, confirme a marca **LH Portas Automáticas** acima do formulário de login. Depois de entrar, a mesma identidade aparece no menu e, de forma discreta, nos dois cantos inferiores das telas. Essas marcas são apenas visuais e não exigem nenhuma ação do usuário.
 
 Para apagar uma proposta sem movimentação financeira: entre em **Propostas**, localize o registro, clique em **Excluir** e confirme. Se ela já tiver sido aprovada, a OF, a venda e o título ainda sem baixa também desaparecem das respectivas telas.
 
@@ -121,6 +146,8 @@ Para consultar o caixa, entre em **Financeiro → Fluxo de caixa**, escolha **Di
 
 Em **Financeiro → Relatórios**, escolha o **Mês analisado** para montar a DRE por valores recebidos e pagos. Leia os subtotais até **Lucro ou prejuízo líquido do exercício**; **Acumulado até** permanece como visão separada do saldo financeiro histórico. Use os gráficos e a conferência abaixo da DRE para revisar cada valor.
 
+Em **Financeiro → Metas**, clique em **Nova meta**, informe título, valor e intervalo. Use os gráficos superiores para comparar os períodos e escolha uma opção em **Meta em análise** para conferir ritmo, projeção e evolução. A exclusão remove somente o planejamento; as vendas permanecem intactas.
+
 Se aparecer **DRE incompleta**, clique em **Classificar plano de contas**, edite as contas indicadas e escolha seu **Grupo na DRE**. Se a movimentação não representar receita ou despesa, escolha **Fora da DRE**. O resultado deixa de mostrar o alerta quando todos os movimentos do mês estão classificados.
 
 Para baixar o relatório, clique em **Exportar DRE**. O arquivo contém a aba **DRE**, com grupos e subtotais, e a aba **Movimentos**, com os lançamentos que permitem conferir os valores.
@@ -129,6 +156,12 @@ Ao lançar uma conta a pagar ou receber, abra **Plano de contas** e leia a expli
 
 ## 9. Checklist de validação
 
+- Login exibe a logo e o nome LH Portas Automáticas sem distorção em desktop e celular.
+- Telas autenticadas exibem as duas marcas inferiores sem bloquear conteúdo ou ações.
+- As marcas inferiores acompanham o menu expandido/recolhido, respeitam a área segura do celular e ficam ocultas na impressão.
+- Metas classifica corretamente períodos futuros, ativos, atingidos e encerrados sem atingir.
+- Vendas do último dia entram no realizado; metas sobrepostas calculam seus resultados de forma independente.
+- Pizza, barras e evolução apresentam estado vazio, carregamento e leitura adaptada ao celular.
 - Excluir proposta rascunho remove somente a proposta.
 - Excluir proposta aprovada sem baixa remove proposta, OF, venda e título.
 - O registro deixa de aparecer em Produção, Expedição, Vendas, Financeiro e Dashboard.

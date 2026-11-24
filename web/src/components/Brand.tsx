@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-export const APP_NAME = "Gestão Portas";
+export const APP_NAME = "LH Portas Automáticas";
 export const LOGO_SRC = "/logo.png";
+const LOGO_ASPECT_RATIO = 1.15;
 
 /** Cache em módulo: evita piscar o monograma a cada navegação. */
 let logoStatus: "unknown" | "ok" | "missing" = "unknown";
@@ -15,8 +16,17 @@ let logoStatus: "unknown" | "ok" | "missing" = "unknown";
  * A imagem só entra no DOM depois de carregar, para não piscar o ícone
  * de imagem quebrada.
  */
-export function BrandMark({ size = 32 }: { size?: number }) {
+export function BrandMark({
+  size = 32,
+  decorative = false,
+  className,
+}: {
+  size?: number;
+  decorative?: boolean;
+  className?: string;
+}) {
   const [status, setStatus] = useState(logoStatus);
+  const width = Math.round(size * LOGO_ASPECT_RATIO);
 
   useEffect(() => {
     if (logoStatus !== "unknown") {
@@ -38,7 +48,8 @@ export function BrandMark({ size = 32 }: { size?: number }) {
   if (status !== "ok") {
     return (
       <span
-        aria-hidden
+        aria-hidden={decorative || undefined}
+        className={className}
         style={{
           display: "inline-flex",
           alignItems: "center",
@@ -63,14 +74,16 @@ export function BrandMark({ size = 32 }: { size?: number }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={LOGO_SRC}
-      alt={APP_NAME}
-      width={size}
+      alt={decorative ? "" : APP_NAME}
+      aria-hidden={decorative || undefined}
+      className={className}
+      width={width}
       height={size}
       onError={() => {
         logoStatus = "missing";
         setStatus("missing");
       }}
-      style={{ width: size, height: size, objectFit: "contain", flexShrink: 0 }}
+      style={{ width, height: size, objectFit: "contain", flexShrink: 0 }}
     />
   );
 }
@@ -93,7 +106,7 @@ export function Brand({
         <span
           style={{
             fontFamily: 'var(--font-barlow-condensed), "Barlow Condensed", sans-serif',
-            fontSize: size * 0.62,
+            fontSize: Math.max(14, size * 0.48),
             fontWeight: 700,
             letterSpacing: "-0.01em",
             whiteSpace: "nowrap",
