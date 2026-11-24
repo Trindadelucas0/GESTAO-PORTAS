@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { Button, Flex, Input, Space, SearchOutlined, DownloadOutlined } from "@/components/ui/antd";
-import { ModuleFrame, KpiStrip, QuickLinks } from "@/components/ModuleFrame";
+import { Button, DownloadOutlined } from "@/components/ui/antd";
+import { ModuleFrame, KpiStrip } from "@/components/ModuleFrame";
 import { TitulosTable, type TituloRow } from "@/components/modules/financeiro/TitulosTable";
 import { prisma } from "@/models/db/prisma";
 import {
@@ -19,6 +18,8 @@ import {
 import { money } from "@/lib/utils";
 import { LancarRapidoButtons } from "@/components/modules/financeiro/LancarRapido";
 import { NovoTituloButton } from "@/components/modules/financeiro/NovoTituloButton";
+import { FilterForm } from "@/components/patterns/FilterForm";
+import { FinanceHero, FinanceiroNav, PlanoContasChart } from "@/components/modules/financeiro/FinanceiroDashboard";
 
 function toneStatus(st: string) {
   if (st === "atrasado" || st === "vencido") return "danger" as const;
@@ -26,18 +27,10 @@ function toneStatus(st: string) {
   return "warn" as const;
 }
 
-const FILTROS = [
-  { href: "/financeiro/receber", label: "Todos", key: "" },
-  { href: "/financeiro/receber?status=pendente", label: "Pendentes", key: "pendente" },
-  { href: "/financeiro/receber?status=vencido", label: "Atrasados", key: "vencido" },
-  { href: "/financeiro/receber?status=pago", label: "Recebidos", key: "pago" },
-  { href: "/financeiro/receber?hoje=1", label: "Hoje", key: "hoje" },
-];
-
 export default async function ReceberPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ status?: string; q?: string; hoje?: string; novo?: string }>;
+  searchParams?: Promise<{ status?: string; categoria?: string; q?: string; hoje?: string; novo?: string }>;
 }) {
   const sp = (await searchParams) || {};
   const [list, clientes, categorias, contasCaixa] = await Promise.all([
@@ -48,7 +41,7 @@ export default async function ReceberPage({
     }),
     prisma.cliente.findMany({ orderBy: { nome: "asc" } }),
     prisma.categoriaFinanceira.findMany({
-      where: { ativo: true, OR: [{ tipo: "entrada" }, { tipo: "ambos" }] },
+      where: { ativo: true, impactaResultado: true, OR: [{ tipo: "entrada" }, { tipo: "ambos" }] },
       orderBy: { nome: "asc" },
     }),
     prisma.contaCaixa.findMany({ where: { ativo: true }, orderBy: { nome: "asc" } }),
@@ -61,6 +54,7 @@ export default async function ReceberPage({
     filtered = list.filter((c) => c.status === "pendente" && !isTituloVencido(c));
   if (sp.status === "pago") filtered = list.filter((c) => c.status === "pago");
   if (sp.status === "vencido") filtered = list.filter(isTituloVencido);
+  if (sp.status === "hoje") filtered = list.filter((c) => c.status !== "pago" && c.vencimento?.toISOString().slice(0, 10) === hoje);
   if (sp.hoje === "1") {
     filtered = list.filter((c) => {
       if (c.status === "pago" || !c.vencimento) return false;
@@ -75,6 +69,7 @@ export default async function ReceberPage({
         (c.cliente?.nome || "").toLowerCase().includes(q)
     );
   }
+  if (sp.categoria) filtered = filtered.filter((c) => c.categoriaId === sp.categoria);
 
   const aberto = list.filter((c) => c.status !== "pago");
   const totalAberto = aberto.reduce((s, c) => s + saldoAberto(c), 0);
@@ -86,6 +81,12 @@ export default async function ReceberPage({
   em30.setDate(em30.getDate() + 30);
   const proximos = aberto.filter((c) => c.vencimento && c.vencimento <= em30 && !isTituloVencido(c));
   const totalProximos = proximos.reduce((s, c) => s + saldoAberto(c), 0);
+  const planoMap = new Map<string, number>();
+  for (const conta of aberto) {
+    const nome = conta.categoria?.nome || "Sem plano de contas";
+    planoMap.set(nome, (planoMap.get(nome) || 0) + saldoAberto(conta));
+  }
+  const porPlano = [...planoMap.entries()].map(([nome, valor]) => ({ nome, valor }));
 
   const rows: TituloRow[] = filtered.map((c) => {
     const st = labelStatusTitulo("receber", c);
@@ -106,8 +107,6 @@ export default async function ReceberPage({
     };
   });
 
-  const filtroAtivo = sp.hoje === "1" ? "hoje" : sp.status || "";
-
   return (
     <ModuleFrame
       title="Contas a receber"
@@ -117,12 +116,12 @@ export default async function ReceberPage({
           <NovoTituloButton
             tipo="receber"
             clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))}
-            categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))}
+            categorias={categorias.map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, descricaoUso: c.descricaoUso }))}
             action={actionLancarReceber}
             initialOpen={sp.novo === "1"}
           />
           <LancarRapidoButtons
-            categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))}
+            categorias={categorias.map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, descricaoUso: c.descricaoUso }))}
             contasCaixa={contasCaixa.map((c) => ({ id: c.id, nome: c.nome }))}
             clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))}
             defaultTipo="receber"
@@ -134,14 +133,13 @@ export default async function ReceberPage({
         </>
       }
     >
-      <QuickLinks
-        links={[
-          { href: "/gestao", label: "Aprovar propostas" },
-          { href: "/vendas", label: "Vendas" },
-          { href: "/financeiro/pagar", label: "Contas a pagar" },
-          { href: "/financeiro/fluxo", label: "Fluxo de caixa" },
-          { href: "/financeiro/contas", label: "Contas / categorias" },
-        ]}
+      <FinanceiroNav active="receber" />
+
+      <FinanceHero
+        eyebrow="Valores que os clientes ainda devem"
+        value={money(totalAberto)}
+        description={`${aberto.length} título(s) em aberto. Recebimentos parciais já foram descontados.`}
+        tags={vencidos.length ? [{ label: `${vencidos.length} vencido(s) · ${money(totalVencido)}`, tone: "danger" }] : [{ label: "Nenhum recebimento vencido", tone: "ok" }]}
       />
 
       <KpiStrip
@@ -170,26 +168,24 @@ export default async function ReceberPage({
         ]}
       />
 
-      <Flex wrap align="center" gap={12} style={{ marginBottom: 16 }}>
-        <form method="get" style={{ display: "flex", gap: 8, flex: 1, minWidth: 240, maxWidth: 420 }}>
-          <Input
-            name="q"
-            defaultValue={sp.q || ""}
-            placeholder="Buscar cliente, descrição ou forma…"
-            prefix={<SearchOutlined />}
-          />
-          <Button htmlType="submit">Buscar</Button>
-        </form>
-        <Space wrap size={4}>
-          {FILTROS.map((f) => (
-            <Link key={f.href} href={f.href}>
-              <Button size="small" type={filtroAtivo === f.key ? "primary" : "default"}>
-                {f.label}
-              </Button>
-            </Link>
-          ))}
-        </Space>
-      </Flex>
+      <PlanoContasChart title="Em aberto por plano de contas" data={porPlano} tone="entrada" emptyText="Nenhum valor a receber em aberto." />
+
+      <div style={{ marginTop: 20 }}>
+        <FilterForm
+          basePath="/financeiro/receber"
+          searchValue={sp.q || ""}
+          searchPlaceholder="Buscar cliente, descrição ou forma…"
+          selects={[
+            { name: "status", value: sp.status || (sp.hoje === "1" ? "hoje" : ""), options: [
+              { value: "", label: "Todos os status" }, { value: "pendente", label: "Pendentes" },
+              { value: "vencido", label: "Atrasados" }, { value: "pago", label: "Recebidos" }, { value: "hoje", label: "Vencem hoje" },
+            ] },
+            { name: "categoria", value: sp.categoria || "", width: 230, options: [
+              { value: "", label: "Todo o plano de contas" }, ...categorias.map((c) => ({ value: c.id, label: c.nome })),
+            ] },
+          ]}
+        />
+      </div>
 
       <TitulosTable
         tipo="receber"

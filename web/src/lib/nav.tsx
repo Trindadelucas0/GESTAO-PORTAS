@@ -67,7 +67,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/financeiro/pagar", label: "A pagar", icon: <BankOutlined /> },
       { href: "/financeiro/fluxo", label: "Fluxo de caixa", icon: <LineChartOutlined /> },
       { href: "/financeiro/relatorios", label: "Relatórios", icon: <PieChartOutlined /> },
-      { href: "/financeiro/contas", label: "Contas / categorias", icon: <AppstoreOutlined /> },
+      { href: "/financeiro/contas", label: "Contas e plano de contas", icon: <AppstoreOutlined /> },
       { href: "/financeiro/conciliacao", label: "Conciliação", icon: <SwapOutlined /> },
       { href: "/financeiro/metas", label: "Metas", icon: <SlidersOutlined /> },
     ],

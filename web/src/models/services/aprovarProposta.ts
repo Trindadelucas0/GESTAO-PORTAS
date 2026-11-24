@@ -11,7 +11,7 @@ export async function aprovarProposta(opts: { propostaId: string; gerarOf?: bool
 
   const vencimento = new Date(); vencimento.setDate(vencimento.getDate() + 30);
   const plano = opts.plano?.length ? opts.plano : planoPadrao("Pix", vencimento.toISOString().slice(0, 10));
-  const categoria = await prisma.categoriaFinanceira.findFirst({ where: { nome: "Vendas", ativo: true } });
+  const categoria = await prisma.categoriaFinanceira.findFirst({ where: { nome: "Recebimento de clientes", ativo: true } });
 
   const resultado = await prisma.$transaction(async (tx) => {
     await tx.proposta.update({ where: { id: p.id }, data: { status: "aprovada" } });

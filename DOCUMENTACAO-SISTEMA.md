@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.3.0 — Pagamentos e recebimentos mistos |
-| Última atualização | 23/11/2026 — planos com entrada, várias formas, parcelas, baixas combinadas e estorno auditável |
+| Versão do sistema | 1.4.0 — Relatórios financeiros didáticos |
+| Última atualização | 24/11/2026 — período adaptável, realizado × previsto e plano de contas explicado |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.4.0 | 24/11/2026 | Relatórios, Fluxo, A pagar e A receber receberam leitura em formato de dashboard; mês e corte foram separados; o plano de contas passou a ter explicações, filtros e 45 contas iniciais. |
 | 1.3.0 | 23/11/2026 | Pagar e receber passaram a aceitar várias condições (percentual ou valor), formas e parcelas; baixas podem combinar meios e ser estornadas sem apagar o histórico. |
 | 1.2.0 | 23/11/2026 | Adicionada data de referência no Fluxo de Caixa e totais realizados acumulados até a data-limite nos Relatórios. |
 | 1.1.0 | 23/11/2026 | Adicionado importador transacional e idempotente para migrar extratos, títulos, baixas, clientes e propostas comerciais a partir de manifesto privado validado. |
@@ -76,11 +77,11 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 
 ### Consulta financeira por data
 
-1. No Fluxo de Caixa, escolher a **Data de referência** e alternar entre **Dia**, **Semana** e **Mês**; a data permanece selecionada e define o período consultado.
-2. O botão **Hoje** retorna a consulta à data atual.
-3. Em Relatórios, escolher a **Data-limite**. O resumo mensal considera o mês completo dessa data.
-4. O bloco acumulado soma entradas e saídas realizadas desde o início dos registros até o fim da data-limite.
-5. **Mês anterior** e **Próximo mês** preservam o dia quando ele existe; caso contrário, usam o último dia válido do mês.
+1. No Fluxo de Caixa, escolher **Dia**, **Semana** ou **Mês**. O campo ao lado muda para **Dia escolhido**, **Semana que contém** ou **Mês analisado** e sempre mostra o intervalo resultante.
+2. **Anterior**, **Hoje** e **Próximo** avançam conforme o período selecionado. Semanas continuam de segunda a domingo.
+3. O painel principal explica o saldo previsto como saldo realizado + valores a receber − valores a pagar.
+4. Em Relatórios, **Mês analisado** controla o resultado do mês completo; **Acumulado até** controla separadamente o encerramento do histórico acumulado.
+5. Os gráficos e tabelas mostram o plano de contas dos movimentos. Valores realizados e títulos ainda pendentes permanecem em blocos separados.
 
 ## 7. Regras de negócio
 
@@ -96,6 +97,9 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 - O Fluxo de Caixa usa a data de referência para calcular o dia, a semana de segunda a domingo ou o mês completo.
 - Os indicadores acumulados consideram somente baixas realizadas até a data-limite. Títulos pendentes permanecem exclusivos da projeção do Fluxo.
 - O saldo acumulado dos Relatórios é entradas realizadas menos saídas realizadas; não inclui o saldo inicial das contas.
+- O plano de contas possui nome, movimento permitido e uma explicação **Quando usar**. Contas personalizadas podem ser criadas, editadas ou inativadas.
+- **Transferência entre contas próprias** aceita entrada e saída, mas não representa receita ou despesa e não entra no resultado financeiro.
+- Lançamentos a receber só aceitam contas de entrada; lançamentos a pagar só aceitam contas de saída. A validação ocorre no servidor.
 
 ## 8. Como usar o sistema (guia do dia a dia)
 
@@ -105,7 +109,11 @@ Se aparecer o aviso de recebimento registrado, entre em **Financeiro → Contas 
 
 Para revisar a carga histórica, use **Propostas** para os contratos, **Produção** para a OF, **Financeiro → A receber** para parcelas e **Financeiro → Conciliação** para os movimentos bancários. Itens classificados como **A revisar** exigem confirmação documental antes de mudar de categoria.
 
-Para consultar outra data, entre em **Financeiro → Fluxo de caixa**, escolha a **Data de referência** e depois selecione **Dia**, **Semana** ou **Mês**. Em **Financeiro → Relatórios**, escolha a **Data-limite** para comparar o resumo do mês com as entradas, saídas e saldo acumulados até aquele dia. Use **Hoje** para voltar à data atual.
+Para consultar o caixa, entre em **Financeiro → Fluxo de caixa**, escolha **Dia**, **Semana** ou **Mês** e depois informe a data correspondente. A tela mostra primeiro o saldo previsto, depois o que já aconteceu e, separadamente, o que ainda vai vencer.
+
+Em **Financeiro → Relatórios**, escolha o **Mês analisado** para o resultado mensal e **Acumulado até** para definir a data final do acumulado. Use os gráficos para identificar quais contas mais contribuíram para entradas e saídas.
+
+Ao lançar uma conta a pagar ou receber, abra **Plano de contas** e leia a explicação abaixo da opção selecionada. Para manter o catálogo, entre em **Financeiro → Contas e plano de contas**. A inativação impede novos usos sem apagar o histórico; renomear altera o rótulo também nos relatórios antigos.
 
 ## 9. Checklist de validação
 
@@ -121,6 +129,11 @@ Para consultar outra data, entre em **Financeiro → Fluxo de caixa**, escolha a
 - Semanas começam na segunda-feira e terminam no domingo; fevereiro e fins de mês usam datas válidas.
 - Relatórios preservam os totais do mês completo e encerram o acumulado no fim da data-limite.
 - Títulos pendentes não entram nos indicadores acumulados realizados.
+- Dia, Semana e Mês exibem o intervalo correto e os botões Anterior/Próximo respeitam a opção selecionada.
+- Relatórios permite escolher o mês completo e a data de corte acumulada em campos separados.
+- O catálogo contém 45 contas iniciais com explicação de uso; contas personalizadas continuam permitidas.
+- Transferências entre contas próprias não alteram entradas, saídas ou saldo de resultado.
+- Pagar e Receber filtram por plano de contas e não aceitam uma conta de movimento incompatível.
 
 ## 10. Segurança
 
@@ -169,3 +182,11 @@ Atualize versão, data, histórico, mapa, regra afetada, guia e checklist na mes
 - Registrar uma baixa em duas formas e confirmar as duas linhas no histórico e o saldo correto do título.
 - Estornar a operação e confirmar que o título volta a ficar pendente, sem apagar o histórico.
 - Verificar que o valor estornado deixou de aparecer no Fluxo de Caixa, Relatórios e exportação mensal.
+
+## 14. Relatórios financeiros e plano de contas (versão 1.4.0)
+
+- **Relatórios** usa um mês completo para o resultado e uma data independente para o acumulado.
+- **Fluxo de caixa** apresenta saldo inicial, realizado, pendências e saldo previsto, com gráfico de evolução.
+- **A pagar** e **A receber** exibem total em aberto, vencidos, gráfico, filtro e coluna de plano de contas.
+- O plano inicial veio da aba `Plano de Contas` do extrato da LH Portas e pode ser complementado com contas personalizadas.
+- A migração preserva vínculos existentes e padroniza Vendas, Marketing e Aluguel nos nomes canônicos sem apagar títulos ou baixas.

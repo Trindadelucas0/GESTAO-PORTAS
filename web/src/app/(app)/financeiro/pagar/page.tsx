@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { Button, Flex, Input, Space, DownloadOutlined, SearchOutlined } from "@/components/ui/antd";
-import { ModuleFrame, KpiStrip, QuickLinks } from "@/components/ModuleFrame";
+import { Button, DownloadOutlined } from "@/components/ui/antd";
+import { ModuleFrame, KpiStrip } from "@/components/ModuleFrame";
 import { TitulosTable, type TituloRow } from "@/components/modules/financeiro/TitulosTable";
 import { prisma } from "@/models/db/prisma";
 import { saldoGrupo } from "@/models/services/criarContasPagar";
@@ -20,6 +19,8 @@ import {
 import { money } from "@/lib/utils";
 import { LancarRapidoButtons } from "@/components/modules/financeiro/LancarRapido";
 import { NovoTituloButton } from "@/components/modules/financeiro/NovoTituloButton";
+import { FilterForm } from "@/components/patterns/FilterForm";
+import { FinanceHero, FinanceiroNav, PlanoContasChart } from "@/components/modules/financeiro/FinanceiroDashboard";
 
 function toneStatus(st: string) {
   if (st === "atrasado" || st === "vencido") return "danger" as const;
@@ -27,18 +28,10 @@ function toneStatus(st: string) {
   return "warn" as const;
 }
 
-const FILTROS = [
-  { href: "/financeiro/pagar", label: "Todos", key: "" },
-  { href: "/financeiro/pagar?status=pendente", label: "Pendentes", key: "pendente" },
-  { href: "/financeiro/pagar?status=vencido", label: "Atrasados", key: "vencido" },
-  { href: "/financeiro/pagar?status=pago", label: "Pagos", key: "pago" },
-  { href: "/financeiro/pagar?hoje=1", label: "Hoje", key: "hoje" },
-];
-
 export default async function PagarPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ status?: string; grupo?: string; q?: string; hoje?: string; novo?: string }>;
+  searchParams?: Promise<{ status?: string; categoria?: string; grupo?: string; q?: string; hoje?: string; novo?: string }>;
 }) {
   const sp = (await searchParams) || {};
   const [list, fornecedores, categorias, contasCaixa] = await Promise.all([
@@ -49,7 +42,7 @@ export default async function PagarPage({
     }),
     prisma.cadastroPessoa.findMany({ where: { tipo: "fornecedor" }, orderBy: { nome: "asc" } }),
     prisma.categoriaFinanceira.findMany({
-      where: { ativo: true, OR: [{ tipo: "saida" }, { tipo: "ambos" }] },
+      where: { ativo: true, impactaResultado: true, OR: [{ tipo: "saida" }, { tipo: "ambos" }] },
       orderBy: { nome: "asc" },
     }),
     prisma.contaCaixa.findMany({ where: { ativo: true }, orderBy: { nome: "asc" } }),
@@ -64,6 +57,7 @@ export default async function PagarPage({
     filtered = list.filter((c) => c.status === "pendente" && !isTituloVencido(c));
   if (sp.status === "pago") filtered = list.filter((c) => c.status === "pago");
   if (sp.status === "vencido") filtered = list.filter(isTituloVencido);
+  if (sp.status === "hoje") filtered = list.filter((c) => c.status !== "pago" && c.vencimento?.toISOString().slice(0, 10) === hoje);
   if (sp.grupo) filtered = list.filter((c) => c.grupoId === sp.grupo);
   if (sp.hoje === "1") {
     filtered = list.filter((c) => {
@@ -81,6 +75,7 @@ export default async function PagarPage({
       );
     });
   }
+  if (sp.categoria) filtered = filtered.filter((c) => c.categoriaId === sp.categoria);
 
   const aberto = list.filter((c) => c.status !== "pago");
   const totalAberto = aberto.reduce((s, c) => s + saldoAberto(c), 0);
@@ -92,6 +87,12 @@ export default async function PagarPage({
   em30.setDate(em30.getDate() + 30);
   const proximos = aberto.filter((c) => c.vencimento && c.vencimento <= em30 && !isTituloVencido(c));
   const totalProximos = proximos.reduce((s, c) => s + saldoAberto(c), 0);
+  const planoMap = new Map<string, number>();
+  for (const conta of aberto) {
+    const nome = conta.categoria?.nome || "Sem plano de contas";
+    planoMap.set(nome, (planoMap.get(nome) || 0) + saldoAberto(conta));
+  }
+  const porPlano = [...planoMap.entries()].map(([nome, valor]) => ({ nome, valor }));
 
   const grupos = new Map<string, typeof list>();
   for (const c of list) {
@@ -127,8 +128,6 @@ export default async function PagarPage({
     };
   });
 
-  const filtroAtivo = sp.hoje === "1" ? "hoje" : sp.status || "";
-
   return (
     <ModuleFrame
       title="Contas a pagar"
@@ -138,12 +137,12 @@ export default async function PagarPage({
           <NovoTituloButton
             tipo="pagar"
             fornecedores={fornecedores.map((f) => ({ id: f.id, nome: f.nome }))}
-            categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))}
+            categorias={categorias.map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, descricaoUso: c.descricaoUso }))}
             action={actionLancarPagar}
             initialOpen={sp.novo === "1"}
           />
           <LancarRapidoButtons
-            categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))}
+            categorias={categorias.map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, descricaoUso: c.descricaoUso }))}
             contasCaixa={contasCaixa.map((c) => ({ id: c.id, nome: c.nome }))}
             fornecedores={fornecedores.map((f) => ({ id: f.id, nome: f.nome }))}
             defaultTipo="pagar"
@@ -155,14 +154,13 @@ export default async function PagarPage({
         </>
       }
     >
-      <QuickLinks
-        links={[
-          { href: "/compras", label: "Nova compra" },
-          { href: "/cadastros/fornecedores", label: "Fornecedores" },
-          { href: "/financeiro/receber", label: "Contas a receber" },
-          { href: "/financeiro/fluxo", label: "Fluxo de caixa" },
-          { href: "/financeiro/contas", label: "Contas / categorias" },
-        ]}
+      <FinanceiroNav active="pagar" />
+
+      <FinanceHero
+        eyebrow="Obrigações ainda não pagas"
+        value={money(totalAberto)}
+        description={`${aberto.length} título(s) em aberto. Os valores pagos parcialmente já foram descontados.`}
+        tags={vencidos.length ? [{ label: `${vencidos.length} vencido(s) · ${money(totalVencido)}`, tone: "danger" }] : [{ label: "Nenhum título vencido", tone: "ok" }]}
       />
 
       <KpiStrip
@@ -191,26 +189,24 @@ export default async function PagarPage({
         ]}
       />
 
-      <Flex wrap align="center" gap={12} style={{ marginBottom: 16 }}>
-        <form method="get" style={{ display: "flex", gap: 8, flex: 1, minWidth: 240, maxWidth: 420 }}>
-          <Input
-            name="q"
-            defaultValue={sp.q || ""}
-            placeholder="Buscar fornecedor, descrição ou forma…"
-            prefix={<SearchOutlined />}
-          />
-          <Button htmlType="submit">Buscar</Button>
-        </form>
-        <Space wrap size={4}>
-          {FILTROS.map((f) => (
-            <Link key={f.href} href={f.href}>
-              <Button size="small" type={filtroAtivo === f.key ? "primary" : "default"}>
-                {f.label}
-              </Button>
-            </Link>
-          ))}
-        </Space>
-      </Flex>
+      <PlanoContasChart title="Em aberto por plano de contas" data={porPlano} tone="saida" emptyText="Nenhum valor a pagar em aberto." />
+
+      <div style={{ marginTop: 20 }}>
+        <FilterForm
+          basePath="/financeiro/pagar"
+          searchValue={sp.q || ""}
+          searchPlaceholder="Buscar fornecedor, descrição ou forma…"
+          selects={[
+            { name: "status", value: sp.status || (sp.hoje === "1" ? "hoje" : ""), options: [
+              { value: "", label: "Todos os status" }, { value: "pendente", label: "Pendentes" },
+              { value: "vencido", label: "Atrasados" }, { value: "pago", label: "Pagos" }, { value: "hoje", label: "Vencem hoje" },
+            ] },
+            { name: "categoria", value: sp.categoria || "", width: 230, options: [
+              { value: "", label: "Todo o plano de contas" }, ...categorias.map((c) => ({ value: c.id, label: c.nome })),
+            ] },
+          ]}
+        />
+      </div>
 
       <TitulosTable
         tipo="pagar"

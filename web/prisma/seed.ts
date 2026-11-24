@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { PLANO_CONTAS_PADRAO } from "../src/lib/planoContas";
 import bcrypt from "bcryptjs";
 import catalogo from "../src/data/seeds/catalogo-dump.json";
 import configGerais from "../src/data/seeds/config-gerais-seed.json";
@@ -110,18 +111,13 @@ async function main() {
     });
   }
 
-  const categorias = [
-    { nome: "Aluguel", tipo: "saida" },
-    { nome: "Marketing", tipo: "saida" },
-    { nome: "Vendas", tipo: "entrada" },
-    { nome: "Fornecedores", tipo: "saida" },
-  ];
+  const categorias = PLANO_CONTAS_PADRAO;
   for (const cat of categorias) {
     const existing = await prisma.categoriaFinanceira.findFirst({ where: { nome: cat.nome } });
     if (existing) {
       await prisma.categoriaFinanceira.update({
         where: { id: existing.id },
-        data: { tipo: cat.tipo, ativo: true },
+        data: { tipo: cat.tipo, descricaoUso: cat.descricaoUso, impactaResultado: cat.impactaResultado, ativo: true },
       });
     } else {
       await prisma.categoriaFinanceira.create({ data: { ...cat, ativo: true } });

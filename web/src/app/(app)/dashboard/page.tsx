@@ -28,7 +28,9 @@ export default async function DashboardPage() {
         actions={
           <>
             <LancarRapidoButtons
-              categorias={m.categorias.map((c) => ({ id: c.id, nome: c.nome }))}
+              categorias={m.categorias
+                .filter((c) => c.impactaResultado)
+                .map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, descricaoUso: c.descricaoUso }))}
               contasCaixa={m.contasCaixa.map((c) => ({ id: c.id, nome: c.nome }))}
               clientes={m.clientes.map((c) => ({ id: c.id, nome: c.nome }))}
               fornecedores={m.fornecedores.map((f) => ({ id: f.id, nome: f.nome }))}

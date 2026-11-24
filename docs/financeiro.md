@@ -12,16 +12,16 @@ Financeiro, gestor.
 ## Telas
 - `/financeiro/receber` — títulos a receber (cliente, categoria, baixa parcial)
 - `/financeiro/pagar` — títulos a pagar (fornecedor, parcelas, categoria, baixa parcial)
-- `/financeiro/contas` — contas caixa/banco/cartão + categorias
-- `/financeiro/fluxo` — fluxo de caixa por data de referência (dia/semana/mês) + projeção
-- `/financeiro/relatorios` — resumo mensal por categoria + realizado acumulado até a data-limite
+- `/financeiro/contas` — contas caixa/banco/cartão + plano de contas explicado e editável
+- `/financeiro/fluxo` — período adaptável (dia/semana/mês), realizado, projeção e evolução do saldo
+- `/financeiro/relatorios` — mês completo, corte acumulado separado, gráficos e movimentos por plano de contas
 - `/financeiro/conciliacao` · `/financeiro/metas` — extras existentes
 - Dashboard — saldo atual, a pagar hoje, a receber hoje, botões **+ Entrada** / **+ Saída**
 
 ## Modelos
 - `ContaFinanceira` — título (`receber`|`pagar`), valor, valorPago, vencimento, pagoEm, categoria, cliente, fornecedor, parcelas
 - `BaixaFinanceira` — parte de uma baixa parcial/total; agrupa operação mista e registra autor e estorno
-- `CategoriaFinanceira` — catálogo (entrada/saída/ambos)
+- `CategoriaFinanceira` — plano de contas (entrada/saída/ambos), explicação de uso, situação e impacto no resultado
 - `ContaCaixa` — caixa | banco | cartão + saldoInicial
 
 ## Status de título
@@ -41,6 +41,10 @@ Financeiro, gestor.
 - A data de referência do Fluxo define o dia, a semana de segunda a domingo ou o mês completo exibido.
 - O acumulado dos Relatórios soma somente baixas realizadas desde o início dos registros até o fim da data-limite; não inclui títulos pendentes nem saldo inicial das contas.
 - Os KPIs mensais dos Relatórios continuam representando o mês completo que contém a data-limite.
+- O mês do relatório e a data final do acumulado são controles separados; links antigos com `data` continuam aceitos.
+- O plano inicial possui 45 contas e pode receber contas personalizadas. Contas inativas permanecem no histórico e deixam de aparecer em novos lançamentos.
+- Transferência entre contas próprias não impacta resultado e não pode ser usada como receita ou despesa comum.
+- A seleção de plano de contas é validada no servidor conforme entrada ou saída.
 - Excluir uma proposta aprovada remove o título gerado por ela somente quando ainda não existe baixa nem valor recebido. Com movimento financeiro, é obrigatório estornar a baixa antes.
 - Migração histórica: cada movimento bancário fica pendente em Conciliação. Movimentos liquidados também geram título pago e baixa na data original; transferências entre contas próprias ficam somente no extrato.
 - Classificações provisórias usam a categoria **A revisar** até existir comprovante para a reclassificação.
@@ -60,3 +64,6 @@ Dinheiro, Pix, Cartão, Boleto (`FORMAS_PAGAMENTO` em `lib/financeiro.ts`)
 9. AP e AR aceitam entrada + saldo, várias formas e parcelamento independente por condição
 10. Aprovação, compra e venda vinculam títulos ao registro de origem em transação única
 11. Histórico mostra baixas ativas e estornadas; estorno recalcula caixa, título, fluxo e relatório
+12. Relatórios separa mês analisado de acumulado até e não mistura realizado com pendente
+13. A pagar e A receber filtram e resumem os valores por plano de contas
+14. Toda conta padrão explica quando usar; transferência interna não altera o resultado

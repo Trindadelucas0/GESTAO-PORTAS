@@ -1,5 +1,5 @@
 import { prisma } from "@/models/db/prisma";
-import { actionCriarCategoria, actionCriarContaCaixa } from "@/models/services/financeiroActions";
+import { actionCriarCategoria, actionCriarContaCaixa, actionEditarCategoria } from "@/models/services/financeiroActions";
 import { saldosTodasContasCaixa } from "@/models/services/baixarTitulo";
 import { ContasClient } from "@/components/modules/financeiro/ContasClient";
 
@@ -18,6 +18,7 @@ export default async function ContasFinanceirasPage() {
       total={total}
       criarConta={actionCriarContaCaixa}
       criarCategoria={actionCriarCategoria}
+      editarCategoria={actionEditarCategoria}
     />
   );
 }

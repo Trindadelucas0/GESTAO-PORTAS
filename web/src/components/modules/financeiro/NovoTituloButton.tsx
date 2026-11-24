@@ -9,6 +9,7 @@ import { CrudDialog } from "@/components/patterns/CrudDialog";
 import { useFeedback } from "@/lib/feedback";
 import { PlanoPagamentoEditor } from "@/components/modules/financeiro/PlanoPagamentoEditor";
 import type { PlanoPagamentoParte } from "@/lib/planoPagamento";
+import { PlanoContaSelect, type PlanoContaOption } from "@/components/modules/financeiro/FinanceiroDashboard";
 
 const { Text } = Typography;
 
@@ -36,7 +37,7 @@ export function NovoTituloButton({
   tipo: "pagar" | "receber";
   fornecedores?: Opt[];
   clientes?: Opt[];
-  categorias: Opt[];
+  categorias: PlanoContaOption[];
   action: (formData: FormData) => Promise<void | { ok?: boolean; error?: string }>;
   initialOpen?: boolean;
 }) {
@@ -168,12 +169,8 @@ export function NovoTituloButton({
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
-                <Form.Item name="categoriaId" label="Categoria">
-                  <Select
-                    allowClear
-                    placeholder="Sem categoria"
-                    options={categorias.map((c) => ({ value: c.id, label: c.nome }))}
-                  />
+                <Form.Item name="categoriaId" label="Plano de contas">
+                  <PlanoContaSelect contas={categorias} placeholder="Escolha pela finalidade" />
                 </Form.Item>
               </Col>
               <Col xs={12} md={6}>

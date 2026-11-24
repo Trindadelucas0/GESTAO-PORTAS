@@ -17,7 +17,7 @@ export type ValueColumn = {
   width?: number;
 };
 
-export type ValueRow = Record<string, string | number> & { key: string };
+export type ValueRow = Record<string, string | number | null> & { key: string };
 
 /**
  * Tabela declarativa para páginas server: colunas e linhas são dados puros,
@@ -39,8 +39,8 @@ export function ValueTable({
     dataIndex: c.key,
     align: c.align,
     width: c.width,
-    render: (value: string | number) => {
-      const content = c.format === "money" ? money(Number(value) || 0) : String(value ?? "—");
+    render: (value: string | number | null) => {
+      const content = value == null ? "—" : c.format === "money" ? money(Number(value) || 0) : String(value);
       return (
         <Text
           strong={c.strong}

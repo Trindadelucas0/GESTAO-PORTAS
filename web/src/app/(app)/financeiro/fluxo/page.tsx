@@ -1,8 +1,7 @@
-import Link from "next/link";
-import { Button, Col, Row } from "@/components/ui/antd";
-import { ModuleFrame, FormCard, KpiStrip, QuickLinks } from "@/components/ModuleFrame";
+import { ModuleFrame, FormCard, KpiStrip } from "@/components/ModuleFrame";
 import { ValueTable } from "@/components/ui/ValueTable";
-import { FinanceiroDateControl } from "@/components/modules/financeiro/FinanceiroDateControl";
+import { FluxoPeriodControl } from "@/components/modules/financeiro/FinanceiroPeriodControls";
+import { FinanceHero, FinanceiroNav, FluxoEvolutionChart } from "@/components/modules/financeiro/FinanceiroDashboard";
 import { prisma } from "@/models/db/prisma";
 import { dateKey, formatDateBr, parseDateKey, periodRange, saldoAberto } from "@/lib/financeiro";
 import { money } from "@/lib/utils";
@@ -13,165 +12,150 @@ export default async function FluxoCaixaPage({
   searchParams?: Promise<{ periodo?: string; data?: string }>;
 }) {
   const sp = (await searchParams) || {};
-  const periodo = (sp.periodo === "dia" || sp.periodo === "semana" ? sp.periodo : "mes") as
-    | "dia"
-    | "semana"
-    | "mes";
+  const periodo = (sp.periodo === "dia" || sp.periodo === "semana" ? sp.periodo : "mes") as "dia" | "semana" | "mes";
   const dataReferencia = parseDateKey(sp.data);
   const data = dateKey(dataReferencia);
   const { start, end } = periodRange(periodo, dataReferencia);
 
-  const [baixas, titulosPendentes, contasCaixa] = await Promise.all([
+  const [baixasRaw, titulosRaw, contasCaixa, baixasAnterioresRaw] = await Promise.all([
     prisma.baixaFinanceira.findMany({
       where: { pagoEm: { gte: start, lte: end }, estornadoEm: null },
-      include: { conta: { select: { tipo: true, descricao: true, categoriaId: true } } },
+      include: { conta: { select: { tipo: true, descricao: true, categoria: { select: { nome: true, impactaResultado: true } } } } },
       orderBy: { pagoEm: "asc" },
     }),
     prisma.contaFinanceira.findMany({
       where: { status: "pendente", vencimento: { gte: start, lte: end } },
+      include: { categoria: { select: { nome: true, impactaResultado: true } } },
       orderBy: { vencimento: "asc" },
     }),
     prisma.contaCaixa.findMany({ where: { ativo: true } }),
+    prisma.baixaFinanceira.findMany({
+      where: { pagoEm: { lt: start }, estornadoEm: null },
+      include: { conta: { select: { tipo: true, categoria: { select: { impactaResultado: true } } } } },
+    }),
   ]);
 
-  // Saldo inicial aproximado: soma saldoInicial das contas + baixas anteriores ao período
-  const baixasAnteriores = await prisma.baixaFinanceira.findMany({
-    where: { pagoEm: { lt: start }, estornadoEm: null },
-    include: { conta: { select: { tipo: true } } },
-  });
-  let saldoInicial = contasCaixa.reduce((s, c) => s + c.saldoInicial, 0);
-  for (const b of baixasAnteriores) {
-    if (b.conta.tipo === "receber") saldoInicial += b.valor;
-    else saldoInicial -= b.valor;
-  }
+  const baixas = baixasRaw.filter((baixa) => baixa.conta.categoria?.impactaResultado !== false);
+  const titulosPendentes = titulosRaw.filter((titulo) => titulo.categoria?.impactaResultado !== false);
+  const baixasAnteriores = baixasAnterioresRaw.filter((baixa) => baixa.conta.categoria?.impactaResultado !== false);
+
+  let saldoInicial = contasCaixa.reduce((soma, conta) => soma + conta.saldoInicial, 0);
+  for (const baixa of baixasAnteriores) saldoInicial += baixa.conta.tipo === "receber" ? baixa.valor : -baixa.valor;
   saldoInicial = Math.round(saldoInicial * 100) / 100;
 
-  const entradas = baixas.filter((b) => b.conta.tipo === "receber").reduce((s, b) => s + b.valor, 0);
-  const saidas = baixas.filter((b) => b.conta.tipo === "pagar").reduce((s, b) => s + b.valor, 0);
+  const entradas = baixas.filter((baixa) => baixa.conta.tipo === "receber").reduce((soma, baixa) => soma + baixa.valor, 0);
+  const saidas = baixas.filter((baixa) => baixa.conta.tipo === "pagar").reduce((soma, baixa) => soma + baixa.valor, 0);
   const saldoRealizado = Math.round((saldoInicial + entradas - saidas) * 100) / 100;
-
-  const projEntradas = titulosPendentes
-    .filter((t) => t.tipo === "receber")
-    .reduce((s, t) => s + saldoAberto(t), 0);
-  const projSaidas = titulosPendentes
-    .filter((t) => t.tipo === "pagar")
-    .reduce((s, t) => s + saldoAberto(t), 0);
+  const projEntradas = titulosPendentes.filter((titulo) => titulo.tipo === "receber").reduce((soma, titulo) => soma + saldoAberto(titulo), 0);
+  const projSaidas = titulosPendentes.filter((titulo) => titulo.tipo === "pagar").reduce((soma, titulo) => soma + saldoAberto(titulo), 0);
   const saldoProjetado = Math.round((saldoRealizado + projEntradas - projSaidas) * 100) / 100;
 
-  // Agrupar realizado por dia
-  const porDia = new Map<string, { entradas: number; saidas: number }>();
-  for (const b of baixas) {
-    const key = b.pagoEm.toISOString().slice(0, 10);
-    const row = porDia.get(key) || { entradas: 0, saidas: 0 };
-    if (b.conta.tipo === "receber") row.entradas += b.valor;
-    else row.saidas += b.valor;
-    porDia.set(key, row);
-  }
-
-  const projPorDia = new Map<string, { receber: number; pagar: number }>();
-  for (const t of titulosPendentes) {
-    if (!t.vencimento) continue;
-    const key = t.vencimento.toISOString().slice(0, 10);
-    const row = projPorDia.get(key) || { receber: 0, pagar: 0 };
-    if (t.tipo === "receber") row.receber += saldoAberto(t);
-    else row.pagar += saldoAberto(t);
-    projPorDia.set(key, row);
-  }
-
-  const realizadoRows = [...porDia.entries()].map(([dia, v]) => ({
-    key: dia,
-    data: formatDateBr(new Date(dia + "T12:00:00")),
-    entradas: v.entradas,
-    saidas: v.saidas,
-    liquido: Math.round((v.entradas - v.saidas) * 100) / 100,
+  const realizadoRows = baixas.map((baixa) => ({
+    key: baixa.id,
+    data: formatDateBr(baixa.pagoEm),
+    descricao: baixa.conta.descricao,
+    plano: baixa.conta.categoria?.nome || "Não classificado",
+    entradas: baixa.conta.tipo === "receber" ? baixa.valor : null,
+    saidas: baixa.conta.tipo === "pagar" ? baixa.valor : null,
   }));
 
-  const projecaoRows = [...projPorDia.entries()].map(([dia, v]) => ({
-    key: dia,
-    vencimento: formatDateBr(new Date(dia + "T12:00:00")),
-    receber: v.receber,
-    pagar: v.pagar,
+  const projecaoRows = titulosPendentes.map((titulo) => ({
+    key: titulo.id,
+    vencimento: formatDateBr(titulo.vencimento),
+    descricao: titulo.descricao,
+    plano: titulo.categoria?.nome || "Não classificado",
+    receber: titulo.tipo === "receber" ? saldoAberto(titulo) : null,
+    pagar: titulo.tipo === "pagar" ? saldoAberto(titulo) : null,
   }));
 
-  const periodoLinks = [
-    { href: `/financeiro/fluxo?periodo=dia&data=${data}`, label: "Dia", key: "dia" },
-    { href: `/financeiro/fluxo?periodo=semana&data=${data}`, label: "Semana", key: "semana" },
-    { href: `/financeiro/fluxo?periodo=mes&data=${data}`, label: "Mês", key: "mes" },
-  ];
+  const realizadoDia = new Map<string, number>();
+  const previstoDia = new Map<string, number>();
+  for (const baixa of baixas) {
+    const key = dateKey(baixa.pagoEm);
+    realizadoDia.set(key, (realizadoDia.get(key) || 0) + (baixa.conta.tipo === "receber" ? baixa.valor : -baixa.valor));
+  }
+  for (const titulo of titulosPendentes) {
+    if (!titulo.vencimento) continue;
+    const key = dateKey(titulo.vencimento);
+    previstoDia.set(key, (previstoDia.get(key) || 0) + (titulo.tipo === "receber" ? saldoAberto(titulo) : -saldoAberto(titulo)));
+  }
+
+  let realizadoAcumulado = saldoInicial;
+  let previstoAcumulado = saldoInicial;
+  const chartData: { data: string; realizado: number; previsto: number }[] = [];
+  for (let cursor = new Date(start); cursor <= end; cursor.setDate(cursor.getDate() + 1)) {
+    const key = dateKey(cursor);
+    const movimentoRealizado = realizadoDia.get(key) || 0;
+    realizadoAcumulado += movimentoRealizado;
+    previstoAcumulado += movimentoRealizado + (previstoDia.get(key) || 0);
+    chartData.push({ data: formatDateBr(cursor), realizado: Math.round(realizadoAcumulado * 100) / 100, previsto: Math.round(previstoAcumulado * 100) / 100 });
+  }
+
+  const intervalo = periodo === "dia"
+    ? `Dia ${formatDateBr(start)}`
+    : periodo === "semana"
+      ? `Semana de ${formatDateBr(start)} a ${formatDateBr(end)}`
+      : `Mês completo: ${formatDateBr(start)} a ${formatDateBr(end)}`;
 
   return (
-    <ModuleFrame
-      title="Fluxo de caixa"
-      subtitle={`${formatDateBr(start)} — ${formatDateBr(end)}`}
-      actions={
-        <>
-          <FinanceiroDateControl
-            label="Data de referência"
-            pathname="/financeiro/fluxo"
-            value={data}
-            params={{ periodo }}
-          />
-          {periodoLinks.map((p) => (
-            <Link key={p.key} href={p.href}>
-              <Button type={periodo === p.key ? "primary" : "default"}>{p.label}</Button>
-            </Link>
-          ))}
-        </>
-      }
-    >
-      <QuickLinks
-        links={[
-          { href: `/financeiro/relatorios?data=${data}`, label: "Relatórios" },
-          { href: "/financeiro/contas", label: "Contas" },
-          { href: "/financeiro/receber", label: "A receber" },
-          { href: "/financeiro/pagar", label: "A pagar" },
+    <ModuleFrame title="Fluxo de caixa" subtitle="Veja separadamente o que já aconteceu e o que ainda está previsto.">
+      <FinanceiroNav active="fluxo" />
+      <FluxoPeriodControl periodo={periodo} data={data} intervalo={intervalo} />
+
+      <FinanceHero
+        eyebrow={`Saldo previsto no fim do período · ${intervalo}`}
+        value={money(saldoProjetado)}
+        description={`Saldo realizado ${money(saldoRealizado)} + a receber ${money(projEntradas)} − a pagar ${money(projSaidas)}.`}
+        tags={[
+          { label: `Saldo no início: ${money(saldoInicial)}` },
+          {
+            label: titulosPendentes.length ? `${titulosPendentes.length} título(s) previsto(s)` : "Sem títulos pendentes",
+            tone: titulosPendentes.length ? "warn" : "ok",
+          },
         ]}
       />
 
       <KpiStrip
         items={[
-          { label: "Saldo inicial", value: money(saldoInicial) },
-          { label: "Entradas", value: money(entradas), tone: "ok" },
-          { label: "Saídas", value: money(saidas), tone: "danger" },
-          { label: "Saldo realizado", value: money(saldoRealizado) },
-          {
-            label: "Projeção (pendentes)",
-            value: money(saldoProjetado),
-            hint: `+${money(projEntradas)} / −${money(projSaidas)}`,
-          },
+          { label: "Saldo no início", value: money(saldoInicial), hint: `antes de ${formatDateBr(start)}` },
+          { label: "Entradas recebidas", value: money(entradas), hint: "já realizadas", tone: "ok" },
+          { label: "Saídas pagas", value: money(saidas), hint: "já realizadas", tone: "danger" },
+          { label: "Ainda a receber", value: money(projEntradas), hint: "títulos pendentes" },
+          { label: "Ainda a pagar", value: money(projSaidas), hint: "títulos pendentes", tone: projSaidas > 0 ? "danger" : undefined },
         ]}
       />
 
-      <Row gutter={[16, 16]} align="top">
-        <Col xs={24} lg={12}>
-          <FormCard title="Realizado no período">
-            <ValueTable
-              rows={realizadoRows}
-              empty="Nenhuma baixa neste período."
-              columns={[
-                { title: "Data", key: "data" },
-                { title: "Entradas", key: "entradas", align: "right", format: "money", tone: "ok" },
-                { title: "Saídas", key: "saidas", align: "right", format: "money", tone: "danger" },
-                { title: "Líquido", key: "liquido", align: "right", format: "money", strong: true },
-              ]}
-            />
-          </FormCard>
-        </Col>
+      <FluxoEvolutionChart data={chartData} />
 
-        <Col xs={24} lg={12}>
-          <FormCard title="Projeção (títulos a vencer)">
-            <ValueTable
-              rows={projecaoRows}
-              empty="Nenhum título pendente com vencimento no período."
-              columns={[
-                { title: "Vencimento", key: "vencimento" },
-                { title: "A receber", key: "receber", align: "right", format: "money" },
-                { title: "A pagar", key: "pagar", align: "right", format: "money" },
-              ]}
-            />
-          </FormCard>
-        </Col>
-      </Row>
+      <FormCard title="O que já aconteceu" extra={`${realizadoRows.length} movimento(s)`}>
+        <ValueTable
+          rows={realizadoRows}
+          empty="Nenhuma entrada ou saída foi realizada neste período."
+          scrollX={820}
+          columns={[
+            { title: "Data", key: "data" },
+            { title: "Descrição", key: "descricao" },
+            { title: "Plano de contas", key: "plano" },
+            { title: "Entradas", key: "entradas", align: "right", format: "money", tone: "ok" },
+            { title: "Saídas", key: "saidas", align: "right", format: "money", tone: "danger" },
+          ]}
+        />
+      </FormCard>
+
+      <FormCard title="O que ainda vai vencer" extra={`${projecaoRows.length} título(s)`}>
+        <ValueTable
+          rows={projecaoRows}
+          empty="Nenhum título pendente vence neste período."
+          scrollX={820}
+          columns={[
+            { title: "Vencimento", key: "vencimento" },
+            { title: "Descrição", key: "descricao" },
+            { title: "Plano de contas", key: "plano" },
+            { title: "A receber", key: "receber", align: "right", format: "money", tone: "ok" },
+            { title: "A pagar", key: "pagar", align: "right", format: "money", tone: "danger" },
+          ]}
+        />
+      </FormCard>
     </ModuleFrame>
   );
 }

@@ -20,11 +20,12 @@ import { MinusOutlined, PlusOutlined } from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
 import { FORMAS_PAGAMENTO } from "@/lib/financeiro";
 import { actionLancarRapido } from "@/models/services/financeiroActions";
+import { PlanoContaSelect, type PlanoContaOption } from "@/components/modules/financeiro/FinanceiroDashboard";
 
 type Opt = { id: string; nome: string };
 
 type Props = {
-  categorias: Opt[];
+  categorias: PlanoContaOption[];
   contasCaixa: Opt[];
   clientes?: Opt[];
   fornecedores?: Opt[];
@@ -87,6 +88,8 @@ export function LancarRapidoButtons({
   }
 
   const moreHref = tipo === "receber" ? "/financeiro/receber?novo=1" : "/financeiro/pagar?novo=1";
+  const direcao = tipo === "receber" ? "entrada" : "saida";
+  const contasDoTipo = categorias.filter((conta) => conta.tipo === direcao || conta.tipo === "ambos");
 
   return (
     <>
@@ -164,12 +167,8 @@ export function LancarRapidoButtons({
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="categoriaId" label="Categoria">
-            <Select
-              allowClear
-              placeholder="Sem categoria"
-              options={categorias.map((c) => ({ value: c.id, label: c.nome }))}
-            />
+          <Form.Item name="categoriaId" label="Plano de contas">
+            <PlanoContaSelect contas={contasDoTipo} placeholder="Escolha pela finalidade" />
           </Form.Item>
           <Form.Item name="contaCaixaId" label="Conta (caixa/banco)">
             <Select

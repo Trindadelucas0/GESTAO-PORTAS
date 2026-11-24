@@ -166,12 +166,14 @@ model Venda {
 }
 
 model CategoriaFinanceira {
-  id        String            @id @default(cuid())
-  nome      String
-  tipo      String            @default("ambos") // entrada | saida | ambos
-  ativo     Boolean           @default(true)
-  createdAt DateTime          @default(now())
-  contas    ContaFinanceira[]
+  id               String            @id @default(cuid())
+  nome             String
+  tipo             String            @default("ambos") // entrada | saida | ambos
+  descricaoUso     String            @default("")
+  impactaResultado Boolean           @default(true)
+  ativo            Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  contas           ContaFinanceira[]
 }
 
 model ContaCaixa {

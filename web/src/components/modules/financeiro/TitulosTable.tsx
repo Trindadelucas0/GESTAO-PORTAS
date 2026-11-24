@@ -165,7 +165,6 @@ export function TitulosTable({
           </Text>
           <Text type="secondary" style={{ fontSize: 12 }}>
             {c.pessoaNome}
-            {c.categoriaNome ? ` · ${c.categoriaNome}` : ""}
             {c.grupoInfo ? ` · ${c.grupoInfo}` : ""}
           </Text>
           {c.grupoId ? (
@@ -175,6 +174,12 @@ export function TitulosTable({
           ) : null}
         </div>
       ),
+    },
+    {
+      title: "Plano de contas",
+      dataIndex: "categoriaNome",
+      width: 190,
+      render: (v: string | null) => <Text type={v ? undefined : "secondary"}>{v || "Não classificado"}</Text>,
     },
     {
       title: "Vencimento",

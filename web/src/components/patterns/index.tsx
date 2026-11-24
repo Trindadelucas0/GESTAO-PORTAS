@@ -224,8 +224,10 @@ export function KpiStrip({
               value={k.value}
               styles={{
                 content: {
-                  fontSize: 22,
+                  fontSize: "clamp(18px, 2vw, 22px)",
                   fontWeight: 700,
+                  lineHeight: 1.2,
+                  overflowWrap: "anywhere",
                   color:
                     k.tone === "danger" ? "var(--danger)" : k.tone === "ok" ? "var(--ok)" : undefined,
                 },
@@ -239,7 +241,7 @@ export function KpiStrip({
           </Card>
         );
         return (
-          <Col key={k.label} xs={12} sm={12} lg={8} xl={4}>
+          <Col key={k.label} flex="1 1 190px" style={{ minWidth: 0 }}>
             {k.href ? <Link href={k.href}>{card}</Link> : card}
           </Col>
         );
