@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { exigirAcessoApi } from "@/lib/permissao";
 import { prisma } from "@/models/db/prisma";
-import { buildExcelBuffer } from "@/models/services/exportExcel";
+import { buildDreExcelBuffer, buildExcelBuffer } from "@/models/services/exportExcel";
 import { withApi } from "@/lib/apiError";
+import { dreGrupoLabel, linhasExportacaoDre, montarDre } from "@/lib/dre";
 
 export const GET = withApi(async (req: Request) => {
   const { searchParams } = new URL(req.url);
@@ -44,21 +45,26 @@ export const GET = withApi(async (req: Request) => {
         },
         orderBy: { pagoEm: "asc" },
       });
-      const buf = buildExcelBuffer(
-        baixas.map((b) => ({
+      const dre = montarDre(baixas.map((b) => ({
+        valor: b.valor,
+        tipo: b.conta.tipo as "receber" | "pagar",
+        categoriaNome: b.conta.categoria?.nome || null,
+        grupoDre: b.conta.categoria?.grupoDre || null,
+      })));
+      const movimentos = baixas.map((b) => ({
           Data: b.pagoEm.toISOString().slice(0, 10),
           Tipo: b.conta.tipo,
           Descricao: b.conta.descricao,
-          Categoria: b.conta.categoria?.nome || "Sem categoria",
+          "Plano de contas": b.conta.categoria?.nome || "Sem categoria",
+          "Grupo DRE": dreGrupoLabel(b.conta.categoria?.grupoDre),
           Valor: b.valor,
           Forma: b.formaPagamento,
-        })),
-        "ResumoMensal"
-      );
+        }));
+      const buf = buildDreExcelBuffer(linhasExportacaoDre(dre), movimentos, mes);
       return new NextResponse(new Uint8Array(buf), {
         headers: {
           "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          "Content-Disposition": `attachment; filename="financeiro-${mes}.xlsx"`,
+          "Content-Disposition": `attachment; filename="dre-${mes}.xlsx"`,
         },
       });
     }

@@ -16,15 +16,16 @@ import { useFeedback } from "@/lib/feedback";
 import { TIPOS_CONTA_CAIXA } from "@/lib/financeiro";
 import { money } from "@/lib/utils";
 import { tipoPlanoContaLabel } from "@/lib/planoContas";
+import { DRE_GRUPOS, dreGrupoLabel } from "@/lib/dre";
 import { FinanceiroNav } from "@/components/modules/financeiro/FinanceiroDashboard";
 
 const { Text } = Typography;
 
 type Saldo = { id: string; nome: string; tipo: string; saldoInicial: number; saldo: number };
-type Cat = { id: string; nome: string; tipo: string; descricaoUso: string; impactaResultado: boolean; ativo: boolean };
+type Cat = { id: string; nome: string; tipo: string; descricaoUso: string; impactaResultado: boolean; grupoDre: string | null; ativo: boolean };
 
 type ContaForm = { nome: string; tipo: string; saldoInicial: number };
-type CategoriaForm = { nome: string; tipo: string; descricaoUso: string; impactaResultado: boolean; ativo: boolean };
+type CategoriaForm = { nome: string; tipo: string; descricaoUso: string; impactaResultado: boolean; grupoDre?: string; ativo: boolean };
 
 export function ContasClient({
   saldos,
@@ -45,6 +46,7 @@ export function ContasClient({
   const feedback = useFeedback();
   const [formConta] = Form.useForm<ContaForm>();
   const [formCat] = Form.useForm<CategoriaForm>();
+  const tipoCategoria = Form.useWatch("tipo", formCat);
   const [openConta, setOpenConta] = useState(false);
   const [openCat, setOpenCat] = useState(false);
   const [categoriaEditando, setCategoriaEditando] = useState<Cat | null>(null);
@@ -102,6 +104,16 @@ export function ContasClient({
       render: (tipo: string) => <Text>{tipoPlanoContaLabel(tipo)}</Text>,
     },
     {
+      title: "Grupo na DRE",
+      dataIndex: "grupoDre",
+      width: 210,
+      render: (grupoDre: string | null) => (
+        <Tag color={grupoDre ? (grupoDre === "fora_dre" ? "blue" : "default") : "orange"}>
+          {dreGrupoLabel(grupoDre)}
+        </Tag>
+      ),
+    },
+    {
       title: "Quando usar",
       dataIndex: "descricaoUso",
       render: (descricao: string) => <Text type="secondary">{descricao || "Explicação não informada."}</Text>,
@@ -123,7 +135,7 @@ export function ContasClient({
           icon={<EditOutlined />}
           onClick={() => {
             setCategoriaEditando(row);
-            formCat.setFieldsValue(row);
+            formCat.setFieldsValue({ ...row, grupoDre: row.grupoDre || undefined });
             setOpenCat(true);
           }}
         >
@@ -174,7 +186,7 @@ export function ContasClient({
         <DataTable<Cat>
           rows={categorias}
           columns={categoriaColumns}
-          scrollX={900}
+          scrollX={1100}
           empty="Nenhuma conta no plano. Clique em Nova conta do plano."
         />
       </FormCard>
@@ -229,6 +241,7 @@ export function ContasClient({
             fd.set("nome", values.nome);
             fd.set("tipo", values.tipo);
             fd.set("descricaoUso", values.descricaoUso || "");
+            fd.set("grupoDre", values.grupoDre || "");
             fd.set("impactaResultado", String(values.impactaResultado !== false));
             fd.set("ativo", String(values.ativo !== false));
             start(async () => {
@@ -255,6 +268,17 @@ export function ContasClient({
                 { value: "saida", label: "Saída (despesa)" },
                 { value: "ambos", label: "Ambos" },
               ]}
+            />
+          </Form.Item>
+          <Form.Item
+            name="grupoDre"
+            label="Grupo na DRE"
+            rules={[{ required: true, message: "Escolha onde esta conta aparece na DRE" }]}
+            extra="Use Fora da DRE para transferências, aportes, empréstimos e outras movimentações que não representam receita ou despesa."
+          >
+            <Select
+              placeholder="Selecione o grupo"
+              options={DRE_GRUPOS.filter((grupo) => grupo.tipo === "ambos" || grupo.tipo === tipoCategoria).map((grupo) => ({ value: grupo.value, label: grupo.label }))}
             />
           </Form.Item>
           <Form.Item name="descricaoUso" label="Quando usar" rules={[{ max: 300 }]}>

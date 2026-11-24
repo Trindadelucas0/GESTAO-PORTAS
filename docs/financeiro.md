@@ -14,14 +14,14 @@ Financeiro, gestor.
 - `/financeiro/pagar` — títulos a pagar (fornecedor, parcelas, categoria, baixa parcial)
 - `/financeiro/contas` — contas caixa/banco/cartão + plano de contas explicado e editável
 - `/financeiro/fluxo` — período adaptável (dia/semana/mês), realizado, projeção e evolução do saldo
-- `/financeiro/relatorios` — mês completo, corte acumulado separado, gráficos e movimentos por plano de contas
+- `/financeiro/relatorios` — DRE mensal por valores realizados, corte acumulado separado, gráficos e conferência dos movimentos
 - `/financeiro/conciliacao` · `/financeiro/metas` — extras existentes
 - Dashboard — saldo atual, a pagar hoje, a receber hoje, botões **+ Entrada** / **+ Saída**
 
 ## Modelos
 - `ContaFinanceira` — título (`receber`|`pagar`), valor, valorPago, vencimento, pagoEm, categoria, cliente, fornecedor, parcelas
 - `BaixaFinanceira` — parte de uma baixa parcial/total; agrupa operação mista e registra autor e estorno
-- `CategoriaFinanceira` — plano de contas (entrada/saída/ambos), explicação de uso, situação e impacto no resultado
+- `CategoriaFinanceira` — plano de contas (entrada/saída/ambos), explicação de uso, grupo na DRE, situação e impacto no resultado
 - `ContaCaixa` — caixa | banco | cartão + saldoInicial
 
 ## Status de título
@@ -42,6 +42,10 @@ Financeiro, gestor.
 - O acumulado dos Relatórios soma somente baixas realizadas desde o início dos registros até o fim da data-limite; não inclui títulos pendentes nem saldo inicial das contas.
 - Os KPIs mensais dos Relatórios continuam representando o mês completo que contém a data-limite.
 - O mês do relatório e a data final do acumulado são controles separados; links antigos com `data` continuam aceitos.
+- A DRE usa as baixas realizadas e não estornadas do mês: Receita Bruta − Deduções − CMV − Despesas Operacionais + Outras Receitas Operacionais − IR/CSLL.
+- Movimentações marcadas como Fora da DRE permanecem no fluxo financeiro sem alterar lucro ou prejuízo.
+- Movimento sem grupo aparece como A classificar, gera aviso de DRE incompleta e não entra no resultado até revisão.
+- A exportação mensal gera as abas DRE e Movimentos.
 - O plano inicial possui 45 contas e pode receber contas personalizadas. Contas inativas permanecem no histórico e deixam de aparecer em novos lançamentos.
 - Transferência entre contas próprias não impacta resultado e não pode ser usada como receita ou despesa comum.
 - A seleção de plano de contas é validada no servidor conforme entrada ou saída.
@@ -68,3 +72,6 @@ Dinheiro, Pix, Cartão, Boleto (`FORMAS_PAGAMENTO` em `lib/financeiro.ts`)
 12. Relatórios separa mês analisado de acumulado até e não mistura realizado com pendente
 13. A pagar e A receber filtram e resumem os valores por plano de contas
 14. Toda conta padrão explica quando usar; transferência interna não altera o resultado
+15. DRE apresenta grupos, subtotais e resultado líquido por valores realizados
+16. Conta sem grupo sinaliza relatório incompleto; Fora da DRE não altera o resultado
+17. Excel da DRE contém estrutura resumida e movimentos para conferência

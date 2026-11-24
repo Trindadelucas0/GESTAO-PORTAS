@@ -171,6 +171,7 @@ model CategoriaFinanceira {
   tipo             String            @default("ambos") // entrada | saida | ambos
   descricaoUso     String            @default("")
   impactaResultado Boolean           @default(true)
+  grupoDre         String?
   ativo            Boolean           @default(true)
   createdAt        DateTime          @default(now())
   contas           ContaFinanceira[]

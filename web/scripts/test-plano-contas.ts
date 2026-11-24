@@ -12,5 +12,10 @@ assert.ok(PLANO_CONTAS_PADRAO.every((conta) => conta.descricaoUso.trim().length 
 const transferencia = PLANO_CONTAS_PADRAO.find((conta) => conta.nome === "Transferência entre contas próprias");
 assert.equal(transferencia?.tipo, "ambos");
 assert.equal(transferencia?.impactaResultado, false, "Transferências internas não podem alterar o resultado");
+assert.equal(transferencia?.grupoDre, "fora_dre", "Transferências internas devem ficar fora da DRE");
+assert.equal(PLANO_CONTAS_PADRAO.find((conta) => conta.nome === "Recebimento de clientes")?.grupoDre, "receita_bruta");
+assert.equal(PLANO_CONTAS_PADRAO.find((conta) => conta.nome === "Fornecedores")?.grupoDre, "cmv");
+assert.equal(PLANO_CONTAS_PADRAO.find((conta) => conta.nome === "Impostos e tributos")?.grupoDre, "deducoes_receita");
+assert.equal(PLANO_CONTAS_PADRAO.find((conta) => conta.nome === "Outras saídas")?.grupoDre, null, "Contas ambíguas devem exigir revisão");
 
 console.log("Plano de contas validado com sucesso.");

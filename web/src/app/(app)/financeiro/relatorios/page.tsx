@@ -2,6 +2,7 @@ import { Button, DownloadOutlined } from "@/components/ui/antd";
 import { ModuleFrame, FormCard, KpiStrip } from "@/components/ModuleFrame";
 import { ValueTable } from "@/components/ui/ValueTable";
 import { RelatorioPeriodControl } from "@/components/modules/financeiro/FinanceiroPeriodControls";
+import { DreStatement } from "@/components/modules/financeiro/DreStatement";
 import {
   FinanceChartCol,
   FinanceChartsRow,
@@ -12,6 +13,7 @@ import {
 import { prisma } from "@/models/db/prisma";
 import { dateKey, endOfDay, formatDateBr, monthKey, parseDateKey, parseMonthKey } from "@/lib/financeiro";
 import { money } from "@/lib/utils";
+import { dreGrupoLabel, montarDre } from "@/lib/dre";
 
 export default async function RelatoriosPage({
   searchParams,
@@ -34,7 +36,7 @@ export default async function RelatoriosPage({
           select: {
             tipo: true,
             descricao: true,
-            categoria: { select: { nome: true, impactaResultado: true } },
+            categoria: { select: { nome: true, impactaResultado: true, grupoDre: true } },
           },
         },
       },
@@ -50,17 +52,20 @@ export default async function RelatoriosPage({
     }),
   ]);
 
-  const baixasResultado = baixas.filter((baixa) => baixa.conta.categoria?.impactaResultado !== false);
-  const entradas = baixasResultado.filter((baixa) => baixa.conta.tipo === "receber");
-  const saidas = baixasResultado.filter((baixa) => baixa.conta.tipo === "pagar");
-  const totalEntradas = entradas.reduce((soma, baixa) => soma + baixa.valor, 0);
-  const totalSaidas = saidas.reduce((soma, baixa) => soma + baixa.valor, 0);
-  const saldo = Math.round((totalEntradas - totalSaidas) * 100) / 100;
+  const dre = montarDre(baixas.map((baixa) => ({
+    valor: baixa.valor,
+    tipo: baixa.conta.tipo as "receber" | "pagar",
+    categoriaNome: baixa.conta.categoria?.nome || null,
+    grupoDre: baixa.conta.categoria?.grupoDre || null,
+  })));
+  const baixasDre = baixas.filter((baixa) => baixa.conta.categoria?.grupoDre && baixa.conta.categoria.grupoDre !== "fora_dre");
+  const entradas = baixasDre.filter((baixa) => baixa.conta.tipo === "receber");
+  const saidas = baixasDre.filter((baixa) => baixa.conta.tipo === "pagar");
   const totalEntradasAcumuladas = entradasAcumuladas.filter((baixa) => baixa.conta.categoria?.impactaResultado !== false).reduce((soma, baixa) => soma + baixa.valor, 0);
   const totalSaidasAcumuladas = saidasAcumuladas.filter((baixa) => baixa.conta.categoria?.impactaResultado !== false).reduce((soma, baixa) => soma + baixa.valor, 0);
   const saldoAcumulado = Math.round((totalEntradasAcumuladas - totalSaidasAcumuladas) * 100) / 100;
 
-  function groupByPlano(items: typeof baixasResultado) {
+  function groupByPlano(items: typeof baixas) {
     const map = new Map<string, number>();
     for (const baixa of items) {
       const nome = baixa.conta.categoria?.nome || "Sem plano de contas";
@@ -69,22 +74,23 @@ export default async function RelatoriosPage({
     return [...map.entries()].map(([nome, valor]) => ({ nome, valor }));
   }
 
-  const detalhamento = baixasResultado.map((baixa) => ({
+  const detalhamento = baixas.map((baixa) => ({
     key: baixa.id,
     data: formatDateBr(baixa.pagoEm),
     descricao: baixa.conta.descricao,
     plano: baixa.conta.categoria?.nome || "Não classificado",
+    grupoDre: dreGrupoLabel(baixa.conta.categoria?.grupoDre),
     entrada: baixa.conta.tipo === "receber" ? baixa.valor : null,
     saida: baixa.conta.tipo === "pagar" ? baixa.valor : null,
   }));
 
   return (
     <ModuleFrame
-      title="Relatórios financeiros"
-      subtitle="Entenda o resultado do mês e o acumulado até a data escolhida."
+      title="DRE e relatórios financeiros"
+      subtitle="Acompanhe receita, custos, despesas e lucro pelos valores efetivamente recebidos e pagos."
       actions={
         <Button icon={<DownloadOutlined />} href={`/api/export?kind=financeiro&mes=${mes}`}>
-          Exportar Excel
+          Exportar DRE
         </Button>
       }
     >
@@ -92,39 +98,45 @@ export default async function RelatoriosPage({
       <RelatorioPeriodControl mes={mes} ate={ate} />
 
       <FinanceHero
-        eyebrow={`Resultado de ${label} · mês completo`}
-        value={money(saldo)}
-        description={`De ${formatDateBr(start)} a ${formatDateBr(end)} entraram ${money(totalEntradas)} e saíram ${money(totalSaidas)}.`}
-        tags={[{ label: `Acumulado até ${formatDateBr(dataCorte)}: ${money(saldoAcumulado)}`, tone: saldoAcumulado < 0 ? "danger" : "ok" }]}
+        eyebrow={`Lucro ou prejuízo de ${label} · valores realizados`}
+        value={money(dre.resultadoLiquido)}
+        description={`De ${formatDateBr(start)} a ${formatDateBr(end)}, a receita líquida foi ${money(dre.receitaLiquida)} e o lucro bruto foi ${money(dre.lucroBruto)}.`}
+        tags={[
+          { label: `Saldo financeiro acumulado até ${formatDateBr(dataCorte)}: ${money(saldoAcumulado)}`, tone: saldoAcumulado < 0 ? "danger" : "ok" },
+          ...(dre.totalNaoClassificado > 0 ? [{ label: `${money(dre.totalNaoClassificado)} a classificar`, tone: "warn" as const }] : []),
+        ]}
       />
 
       <KpiStrip
         items={[
-          { label: "Entradas recebidas no mês", value: money(totalEntradas), hint: `${entradas.length} baixa(s)`, tone: "ok" },
-          { label: "Saídas pagas no mês", value: money(totalSaidas), hint: `${saidas.length} baixa(s)`, tone: "danger" },
-          { label: "Saldo do mês", value: money(saldo), hint: "entradas menos saídas" },
-          { label: `Saldo acumulado até ${formatDateBr(dataCorte)}`, value: money(saldoAcumulado), hint: `${money(totalEntradasAcumuladas)} − ${money(totalSaidasAcumuladas)}` },
+          { label: "Receita bruta", value: money(dre.receitaBruta), hint: "recebimentos classificados", tone: "ok" },
+          { label: "Receita líquida", value: money(dre.receitaLiquida), hint: "receita menos deduções" },
+          { label: "Lucro bruto", value: money(dre.lucroBruto), hint: "receita líquida menos CMV", tone: dre.lucroBruto < 0 ? "danger" : "ok" },
+          { label: "Resultado líquido", value: money(dre.resultadoLiquido), hint: dre.totalNaoClassificado > 0 ? "incompleto: há valores a classificar" : "DRE classificada", tone: dre.resultadoLiquido < 0 ? "danger" : "ok" },
         ]}
       />
 
+      <DreStatement dre={dre} periodo={label} />
+
       <FinanceChartsRow>
         <FinanceChartCol>
-          <PlanoContasChart title="Entradas por plano de contas" data={groupByPlano(entradas)} tone="entrada" emptyText="Sem entradas recebidas neste mês." />
+          <PlanoContasChart title="Receitas por plano de contas na DRE" data={groupByPlano(entradas)} tone="entrada" emptyText="Sem receitas classificadas na DRE neste mês." />
         </FinanceChartCol>
         <FinanceChartCol>
-          <PlanoContasChart title="Saídas por plano de contas" data={groupByPlano(saidas)} tone="saida" emptyText="Sem saídas pagas neste mês." />
+          <PlanoContasChart title="Custos e despesas por plano de contas" data={groupByPlano(saidas)} tone="saida" emptyText="Sem custos ou despesas classificados na DRE neste mês." />
         </FinanceChartCol>
       </FinanceChartsRow>
 
-      <FormCard title="Movimentos realizados no mês">
+      <FormCard title="Conferência dos movimentos realizados no mês">
         <ValueTable
           rows={detalhamento}
           empty="Nenhuma entrada ou saída foi baixada neste mês."
-          scrollX={760}
+          scrollX={920}
           columns={[
             { title: "Data", key: "data" },
             { title: "Descrição", key: "descricao" },
             { title: "Plano de contas", key: "plano" },
+            { title: "Grupo DRE", key: "grupoDre", width: 190 },
             { title: "Entrada", key: "entrada", align: "right", format: "money", tone: "ok" },
             { title: "Saída", key: "saida", align: "right", format: "money", tone: "danger" },
           ]}

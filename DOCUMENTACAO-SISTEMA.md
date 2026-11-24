@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.4.1 — Relatórios financeiros didáticos |
-| Última atualização | 24/11/2026 — títulos financeiros longos passaram a ser exibidos de forma compacta e legível |
+| Versão do sistema | 1.5.0 — DRE gerencial |
+| Última atualização | 24/11/2026 — Relatórios passou a apresentar DRE gerencial por valores realizados e exportação estruturada |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.5.0 | 24/11/2026 | Relatórios recebeu DRE gerencial por regime de caixa, classificação do plano de contas, alertas de pendência e Excel com DRE e movimentos. |
 | 1.4.1 | 24/11/2026 | A pagar e A receber passaram a limitar títulos e nomes longos a uma linha, com consulta do texto completo por tooltip e largura correta da tabela. |
 | 1.4.0 | 24/11/2026 | Relatórios, Fluxo, A pagar e A receber receberam leitura em formato de dashboard; mês e corte foram separados; o plano de contas passou a ter explicações, filtros e 45 contas iniciais. |
 | 1.3.0 | 23/11/2026 | Pagar e receber passaram a aceitar várias condições (percentual ou valor), formas e parcelas; baixas podem combinar meios e ser estornadas sem apagar o histórico. |
@@ -53,7 +54,8 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 | Vendas | `/vendas` | `web/src/app/(app)/vendas/page.tsx` |
 | Contas a receber | `/financeiro/receber` | `web/src/app/(app)/financeiro/receber/page.tsx` |
 | Fluxo de caixa por data | `/financeiro/fluxo` | `web/src/app/(app)/financeiro/fluxo/page.tsx` |
-| Relatórios mensais e acumulados | `/financeiro/relatorios` | `web/src/app/(app)/financeiro/relatorios/page.tsx` |
+| DRE e relatórios financeiros | `/financeiro/relatorios` | `web/src/app/(app)/financeiro/relatorios/page.tsx`, `web/src/lib/dre.ts` |
+| Classificação do plano de contas | `/financeiro/contas` | `web/src/components/modules/financeiro/ContasClient.tsx` |
 | Dashboard | `/dashboard` | `web/src/models/services/dashboardMetrics.ts` |
 | Importação histórica | comando administrativo | `web/scripts/importar-migracao.ts` |
 
@@ -81,8 +83,9 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 1. No Fluxo de Caixa, escolher **Dia**, **Semana** ou **Mês**. O campo ao lado muda para **Dia escolhido**, **Semana que contém** ou **Mês analisado** e sempre mostra o intervalo resultante.
 2. **Anterior**, **Hoje** e **Próximo** avançam conforme o período selecionado. Semanas continuam de segunda a domingo.
 3. O painel principal explica o saldo previsto como saldo realizado + valores a receber − valores a pagar.
-4. Em Relatórios, **Mês analisado** controla o resultado do mês completo; **Acumulado até** controla separadamente o encerramento do histórico acumulado.
-5. Os gráficos e tabelas mostram o plano de contas dos movimentos. Valores realizados e títulos ainda pendentes permanecem em blocos separados.
+4. Em Relatórios, **Mês analisado** controla a DRE do mês completo; **Acumulado até** controla separadamente o saldo financeiro histórico.
+5. A DRE mostra Receita Bruta, Deduções, Receita Líquida, CMV, Lucro Bruto, Despesas Operacionais, Resultado Operacional, IR/CSLL e Resultado Líquido.
+6. Os gráficos e a conferência dos movimentos permanecem abaixo da DRE. Valores realizados e títulos ainda pendentes continuam separados.
 
 ## 7. Regras de negócio
 
@@ -97,8 +100,12 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 - Toda entidade migrada recebe uma chave estável. Reexecutar a mesma carga não cria duplicidades.
 - O Fluxo de Caixa usa a data de referência para calcular o dia, a semana de segunda a domingo ou o mês completo.
 - Os indicadores acumulados consideram somente baixas realizadas até a data-limite. Títulos pendentes permanecem exclusivos da projeção do Fluxo.
-- O saldo acumulado dos Relatórios é entradas realizadas menos saídas realizadas; não inclui o saldo inicial das contas.
-- O plano de contas possui nome, movimento permitido e uma explicação **Quando usar**. Contas personalizadas podem ser criadas, editadas ou inativadas.
+- O saldo acumulado dos Relatórios é entradas realizadas menos saídas realizadas; não inclui o saldo inicial das contas e permanece separado da DRE mensal.
+- A DRE é gerencial por regime de caixa: considera somente baixas realizadas, não estornadas, no mês analisado.
+- O resultado líquido segue: Receita Bruta − Deduções − CMV − Despesas Operacionais + Outras Receitas Operacionais − IR/CSLL.
+- Empréstimos, aportes, distribuição de lucros, parcelas de empréstimos, faturas de cartão, aplicações e transferências próprias ficam **Fora da DRE** sem deixar de aparecer no fluxo financeiro.
+- Contas sem grupo não alteram o lucro ou prejuízo até revisão; a tela avisa que a DRE está incompleta e informa o valor pendente.
+- O plano de contas possui nome, movimento permitido, explicação **Quando usar** e **Grupo na DRE**. Contas personalizadas podem ser criadas, editadas ou inativadas.
 - **Transferência entre contas próprias** aceita entrada e saída, mas não representa receita ou despesa e não entra no resultado financeiro.
 - Lançamentos a receber só aceitam contas de entrada; lançamentos a pagar só aceitam contas de saída. A validação ocorre no servidor.
 
@@ -112,7 +119,11 @@ Para revisar a carga histórica, use **Propostas** para os contratos, **Produç�
 
 Para consultar o caixa, entre em **Financeiro → Fluxo de caixa**, escolha **Dia**, **Semana** ou **Mês** e depois informe a data correspondente. A tela mostra primeiro o saldo previsto, depois o que já aconteceu e, separadamente, o que ainda vai vencer.
 
-Em **Financeiro → Relatórios**, escolha o **Mês analisado** para o resultado mensal e **Acumulado até** para definir a data final do acumulado. Use os gráficos para identificar quais contas mais contribuíram para entradas e saídas.
+Em **Financeiro → Relatórios**, escolha o **Mês analisado** para montar a DRE por valores recebidos e pagos. Leia os subtotais até **Lucro ou prejuízo líquido do exercício**; **Acumulado até** permanece como visão separada do saldo financeiro histórico. Use os gráficos e a conferência abaixo da DRE para revisar cada valor.
+
+Se aparecer **DRE incompleta**, clique em **Classificar plano de contas**, edite as contas indicadas e escolha seu **Grupo na DRE**. Se a movimentação não representar receita ou despesa, escolha **Fora da DRE**. O resultado deixa de mostrar o alerta quando todos os movimentos do mês estão classificados.
+
+Para baixar o relatório, clique em **Exportar DRE**. O arquivo contém a aba **DRE**, com grupos e subtotais, e a aba **Movimentos**, com os lançamentos que permitem conferir os valores.
 
 Ao lançar uma conta a pagar ou receber, abra **Plano de contas** e leia a explicação abaixo da opção selecionada. Para manter o catálogo, entre em **Financeiro → Contas e plano de contas**. A inativação impede novos usos sem apagar o histórico; renomear altera o rótulo também nos relatórios antigos.
 
@@ -128,13 +139,16 @@ Ao lançar uma conta a pagar ou receber, abra **Plano de contas** e leia a expli
 - Transferências internas aparecem somente no extrato; propostas sem assinatura não geram venda, OF ou conta a receber.
 - A data escolhida permanece ao alternar Dia/Semana/Mês no Fluxo de Caixa.
 - Semanas começam na segunda-feira e terminam no domingo; fevereiro e fins de mês usam datas válidas.
-- Relatórios preservam os totais do mês completo e encerram o acumulado no fim da data-limite.
+- A DRE preserva o mês completo e o saldo financeiro acumulado encerra no fim da data-limite.
 - Títulos pendentes não entram nos indicadores acumulados realizados.
 - Dia, Semana e Mês exibem o intervalo correto e os botões Anterior/Próximo respeitam a opção selecionada.
 - Relatórios permite escolher o mês completo e a data de corte acumulada em campos separados.
 - O catálogo contém 45 contas iniciais com explicação de uso; contas personalizadas continuam permitidas.
 - Transferências entre contas próprias não alteram entradas, saídas ou saldo de resultado.
 - Pagar e Receber filtram por plano de contas e não aceitam uma conta de movimento incompatível.
+- Receita Líquida, Lucro Bruto, Resultado Operacional e Resultado Líquido seguem as fórmulas documentadas.
+- Valores Fora da DRE não alteram o resultado; valores sem grupo geram alerta de relatório incompleto.
+- A exportação mensal contém abas DRE e Movimentos com totais coerentes com a tela.
 
 ## 10. Segurança
 
@@ -191,3 +205,10 @@ Atualize versão, data, histórico, mapa, regra afetada, guia e checklist na mes
 - **A pagar** e **A receber** exibem total em aberto, vencidos, gráfico, filtro e coluna de plano de contas.
 - O plano inicial veio da aba `Plano de Contas` do extrato da LH Portas e pode ser complementado com contas personalizadas.
 - A migração preserva vínculos existentes e padroniza Vendas, Marketing e Aluguel nos nomes canônicos sem apagar títulos ou baixas.
+
+## 15. DRE gerencial (versão 1.5.0)
+
+- A DRE mensal usa somente valores efetivamente recebidos e pagos, com baixas estornadas excluídas.
+- O plano de contas define onde cada movimento aparece na DRE; o servidor valida a compatibilidade entre entrada/saída e o grupo escolhido.
+- Contas padrão seguras foram classificadas automaticamente. Contas ambíguas e personalizadas permanecem **A classificar** para evitar um resultado artificial.
+- O Excel replica a estrutura da tela e mantém os movimentos em uma aba separada para conferência.

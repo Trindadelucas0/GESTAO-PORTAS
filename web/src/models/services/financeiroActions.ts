@@ -9,6 +9,7 @@ import { negarSemModulo } from "@/lib/permissao";
 import { readSession } from "@/lib/auth";
 import { parsePlanoPagamento, planoPadrao } from "@/lib/planoPagamento";
 import type { FormaPagamento } from "@/lib/financeiro";
+import { dreGrupoAceitaTipo, isDreGrupo } from "@/lib/dre";
 
 function revalidateFinanceiro() {
   for (const path of ["/financeiro/pagar", "/financeiro/receber", "/financeiro/relatorios", "/financeiro/fluxo", "/financeiro/contas", "/dashboard"]) revalidatePath(path);
@@ -140,13 +141,17 @@ export async function actionCriarCategoria(formData: FormData) {
   const nome = String(formData.get("nome") || "").trim();
   const descricaoUso = String(formData.get("descricaoUso") || "").trim();
   const tipo = String(formData.get("tipo") || "ambos");
-  if (nome.length < 2 || nome.length > 80 || descricaoUso.length > 300 || !["entrada", "saida", "ambos"].includes(tipo)) {
-    return { ok: false as const, error: "Revise nome, tipo e explicação de uso" };
+  const grupoDre = String(formData.get("grupoDre") || "");
+  if (nome.length < 2 || nome.length > 80 || descricaoUso.length > 300 || !["entrada", "saida", "ambos"].includes(tipo) || !isDreGrupo(grupoDre)) {
+    return { ok: false as const, error: "Revise nome, tipo, grupo da DRE e explicação de uso" };
+  }
+  if (!dreGrupoAceitaTipo(grupoDre, tipo)) {
+    return { ok: false as const, error: "O grupo da DRE não aceita este tipo de movimento" };
   }
   const duplicada = await prisma.categoriaFinanceira.findFirst({ where: { nome: { equals: nome, mode: "insensitive" } }, select: { id: true } });
   if (duplicada) return { ok: false as const, error: "Já existe uma conta com este nome" };
   await prisma.categoriaFinanceira.create({
-    data: { nome, tipo, descricaoUso, impactaResultado: formData.get("impactaResultado") !== "false", ativo: true },
+    data: { nome, tipo, descricaoUso, grupoDre, impactaResultado: formData.get("impactaResultado") !== "false", ativo: true },
   });
   revalidateFinanceiro();
   return { ok: true as const };
@@ -158,11 +163,13 @@ export async function actionEditarCategoria(formData: FormData) {
   const nome = String(formData.get("nome") || "").trim();
   const descricaoUso = String(formData.get("descricaoUso") || "").trim();
   const tipo = String(formData.get("tipo") || "ambos");
+  const grupoDre = String(formData.get("grupoDre") || "");
   const ativo = formData.get("ativo") !== "false";
   const impactaResultado = formData.get("impactaResultado") !== "false";
-  if (!id || nome.length < 2 || nome.length > 80 || descricaoUso.length > 300 || !["entrada", "saida", "ambos"].includes(tipo)) {
+  if (!id || nome.length < 2 || nome.length > 80 || descricaoUso.length > 300 || !["entrada", "saida", "ambos"].includes(tipo) || !isDreGrupo(grupoDre)) {
     return { ok: false as const, error: "Revise os dados do plano de contas" };
   }
+  if (!dreGrupoAceitaTipo(grupoDre, tipo)) return { ok: false as const, error: "O grupo da DRE não aceita este tipo de movimento" };
   const atual = await prisma.categoriaFinanceira.findUnique({ where: { id }, select: { id: true } });
   if (!atual) return { ok: false as const, error: "Conta não encontrada" };
   const duplicada = await prisma.categoriaFinanceira.findFirst({
@@ -170,7 +177,7 @@ export async function actionEditarCategoria(formData: FormData) {
     select: { id: true },
   });
   if (duplicada) return { ok: false as const, error: "Já existe uma conta com este nome" };
-  await prisma.categoriaFinanceira.update({ where: { id }, data: { nome, tipo, descricaoUso, impactaResultado, ativo } });
+  await prisma.categoriaFinanceira.update({ where: { id }, data: { nome, tipo, descricaoUso, grupoDre, impactaResultado, ativo } });
   revalidateFinanceiro();
   return { ok: true as const };
 }

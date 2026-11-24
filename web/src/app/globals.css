@@ -152,8 +152,101 @@ svg {
   padding: 24px 24px 48px;
 }
 
+.dre-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.dre-table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.dre-table th,
+.dre-table td {
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.dre-table th {
+  color: var(--text-muted);
+  background: #fafafa;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+
+.dre-table th:last-child,
+.dre-table .dre-value {
+  width: 210px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dre-row--conta:nth-child(even) {
+  background: #fafafa;
+}
+
+.dre-row--grupo td {
+  background: #f2f3f5;
+  font-weight: 700;
+}
+
+.dre-row--subtotal td {
+  border-top: 2px solid #c9cdd3;
+  background: #fff;
+  font-weight: 800;
+}
+
+.dre-row--resultado td {
+  border-top: 3px solid var(--brand-graphite);
+  background: var(--brand-red-soft);
+  color: var(--brand-red-dark);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.dre-footnote {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: #fafafa;
+}
+
 @media (max-width: 991px) {
   .shell-content {
     padding: 16px 12px 40px;
+  }
+}
+
+@media (max-width: 575px) {
+  .dre-card .ant-card-head {
+    align-items: flex-start;
+  }
+
+  .dre-card .ant-card-head-wrapper {
+    padding-block: 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .dre-table {
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .dre-table th,
+  .dre-table td {
+    padding-block: 8px;
+    padding-inline: 10px;
+  }
+
+  .dre-table th:last-child,
+  .dre-table .dre-value {
+    width: 126px;
   }
 }

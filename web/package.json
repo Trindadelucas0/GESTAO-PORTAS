@@ -1,6 +1,6 @@
 {
   "name": "systemorc-web",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -13,7 +13,7 @@
     "db:setup": "prisma db push && tsx prisma/seed.ts",
     "migrar:dados": "tsx scripts/importar-migracao.ts",
     "typecheck": "tsc --noEmit",
-    "test:financeiro": "tsx scripts/test-financeiro-periodos.ts && tsx scripts/test-plano-contas.ts",
+    "test:financeiro": "tsx scripts/test-financeiro-periodos.ts && tsx scripts/test-plano-contas.ts && tsx scripts/test-dre.ts",
     "test:plano-pagamento": "tsx scripts/test-plano-pagamento.ts",
     "test:calc": "tsx scripts/test-calc.ts",
     "test:documento": "tsx scripts/test-documento.ts",

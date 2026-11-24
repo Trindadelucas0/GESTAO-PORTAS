@@ -117,7 +117,7 @@ async function main() {
     if (existing) {
       await prisma.categoriaFinanceira.update({
         where: { id: existing.id },
-        data: { tipo: cat.tipo, descricaoUso: cat.descricaoUso, impactaResultado: cat.impactaResultado, ativo: true },
+        data: { tipo: cat.tipo, descricaoUso: cat.descricaoUso, impactaResultado: cat.impactaResultado, grupoDre: cat.grupoDre, ativo: true },
       });
     } else {
       await prisma.categoriaFinanceira.create({ data: { ...cat, ativo: true } });
