@@ -33,6 +33,15 @@ Transformar medidas/itens em valorFinal confiável, PDF para cliente e trilha at
 2. Se a proposta já foi enviada, confirme o recálculo. O valor do link compartilhado pode mudar. Revise a **Proposta comercial**, atualize os itens do documento já salvo quando necessário e reenvie a proposta.
 3. Se aparecer um aviso de custo pendente, clique em **Informar custos**, preencha o custo pela unidade exibida e use **Salvar custo e recalcular**. Essa ação requer acesso a **Configurações** e grava o custo no catálogo para os próximos orçamentos. Se você não tiver acesso, solicite o cadastro e depois clique em **Recalcular**.
 
+### Composição dos valores e retirada de extras
+
+- O card **Composição dos valores** mostra os custos e a cadeia até o valor final a partir do snapshot atual. A fórmula de fabricação é `(materiais + solda) ÷ (1 − margem) + frete`; a instalação é somada para chegar à venda, e comissão e imposto aparecem conforme os percentuais da apuração.
+- Linhas do BOM com custo zero recebem um aviso. Confira se o valor zero é esperado ou se falta informar o custo em **Configurações → Materiais e Valores**.
+- Para retirar um extra opcional, use **Retirar** na linha do BOM. O servidor grava a opção de Acabamento e o recálculo na mesma transação. Se o cálculo falhar ou houver custos pendentes, a seleção não é alterada.
+- Motor, lâmina, guias, eixo e tubo não podem ser retirados por essa ação. Para incluir novamente um extra, clique em **Editar extras**, mude a opção em **Acabamento** e clique em **Ver apuração**.
+- Em proposta enviada, confirme antes de retirar e recalcular, pois o link compartilhado pode mudar. Propostas aprovadas, recusadas ou expiradas não permitem a retirada.
+- Remover uma linha em **Proposta comercial → Itens e valores** altera apenas o PDF comercial. Não altera a composição, a apuração ou o valor usado para aprovação e produção.
+
 ### Materiais / Serviços
 1. Nova proposta tipo Materiais ou Serviços
 2. Selecionar cliente

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Alert, Button, Checkbox, Flex, InputNumber, Modal, Space, Spin, Typography } from "antd";
+import { DeleteOutlined } from "@ant-design/icons";
 import { WizardShell, WizardActions } from "@/components/propostas/WizardShell";
 import {
   DataTable,
@@ -17,21 +18,30 @@ import { VERSAO_APURACAO_PORTA, type CustoPendente } from "@/models/calc/calcEng
 const { Text, Title } = Typography;
 
 type BomItem = { desc: string; quantidade: number; unidade: string; custo: number; custoUnit?: number; cat?: string };
+type ExtraKey = "travaLaminas" | "soleira" | "fitaPvc" | "borrachaSoleira" | "central220v";
+type BomRow = BomItem & { key: number; extraKey?: ExtraKey };
 
 type Snap = {
   versaoApuracao?: number;
   valorFinal: number;
-  valorFabricacao: number;
-  valorVenda: number;
-  custoMateriais: number;
-  imposto: number;
-  comissao: number;
+  valorFabricacao?: number;
+  valorVenda?: number;
+  custoMateriais?: number;
+  custoSolda?: number;
+  custoFrete?: number;
+  custoInstalacao?: number;
+  custoTotal?: number;
+  margem?: number;
+  imposto?: number;
+  impostoPerc?: number;
+  comissao?: number;
+  comissaoPerc?: number;
   bom: BomItem[];
   motor?: { nome: string };
   eixo?: { nome: string };
 };
 
-const BOM_COLS: Column<BomItem & { key: number }>[] = [
+const BOM_COLS: Column<BomRow>[] = [
   { title: "Item", dataIndex: "desc" },
   {
     title: "Qtd",
@@ -57,6 +67,22 @@ const BOM_COLS: Column<BomItem & { key: number }>[] = [
   },
 ];
 
+const EXTRA_POR_CATEGORIA: Record<string, ExtraKey> = {
+  trava: "travaLaminas",
+  soleira: "soleira",
+  fita: "fitaPvc",
+  borracha: "borrachaSoleira",
+  eletrica: "central220v",
+};
+
+const NOME_EXTRA: Record<ExtraKey, string> = {
+  travaLaminas: "trava-lâminas",
+  soleira: "soleira",
+  fitaPvc: "fita PVC",
+  borrachaSoleira: "borracha de soleira",
+  central220v: "central 220V",
+};
+
 export default function ApuracaoPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -69,6 +95,7 @@ export default function ApuracaoPage() {
   const [erro, setErro] = useState("");
   const [enviada, setEnviada] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
+  const [extraPendente, setExtraPendente] = useState<ExtraKey | null>(null);
   const [editandoCustos, setEditandoCustos] = useState(false);
   const [pendentes, setPendentes] = useState<CustoPendente[]>([]);
   const [podeCadastrar, setPodeCadastrar] = useState(false);
@@ -103,7 +130,7 @@ export default function ApuracaoPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  async function calcular(confirmarEnviada: boolean, preencherCustos = false) {
+  async function calcular(confirmarEnviada: boolean, preencherCustos = false, extras?: Partial<Record<ExtraKey, boolean>>) {
     setLoading(true);
     setErro("");
     setMsg("");
@@ -113,6 +140,7 @@ export default function ApuracaoPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           confirmarEnviada,
+          extras,
           custos: preencherCustos ? pendentes.map((item) => ({
             tipo: item.tipo, id: item.id, valor: valores[custoKey(item)],
           })) : undefined,
@@ -123,7 +151,10 @@ export default function ApuracaoPage() {
         setPendentes(data.custosPendentes);
         setPodeCadastrar(data.podeCadastrarCustos === true);
         if (!preencherCustos) setValores({});
-        if (res.status === 422 && !preencherCustos) return;
+        if (res.status === 422 && !preencherCustos) {
+          if (extras) setMsg("O extra não foi retirado porque há custos pendentes. Resolva os custos e tente novamente.");
+          return;
+        }
         if (res.status !== 422) setEditandoCustos(false);
       }
       if (!res.ok) throw new Error(data.error || "Falha ao calcular.");
@@ -131,12 +162,29 @@ export default function ApuracaoPage() {
       setStatus(data.proposta.status);
       setPendentes([]);
       setEditandoCustos(false);
-      if (confirmarEnviada) setMsg("Apuração atualizada. Revise a proposta comercial e reenvie ao cliente.");
+      if (extras) {
+        const extra = Object.keys(extras)[0] as ExtraKey;
+        setMsg(confirmarEnviada
+          ? `Apuração atualizada. Revise a proposta comercial e reenvie ao cliente. ${NOME_EXTRA[extra]} removida da composição.`
+          : `${NOME_EXTRA[extra]} removida da composição. Os valores foram recalculados.`);
+      } else if (confirmarEnviada) {
+        setMsg("Apuração atualizada. Revise a proposta comercial e reenvie ao cliente.");
+      }
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Falha ao calcular.");
     } finally {
       setLoading(false);
     }
+  }
+
+  function removerExtra(extra: ExtraKey) {
+    if (finalizada || loading) return;
+    if (enviada) {
+      setExtraPendente(extra);
+      setConfirmar(true);
+      return;
+    }
+    void calcular(false, false, { [extra]: false });
   }
 
   async function salvar() {
@@ -208,8 +256,41 @@ export default function ApuracaoPage() {
     ["Custo materiais", snap.custoMateriais],
     ["Imposto", snap.imposto],
     ["Comissão", snap.comissao],
-  ] : [];
+  ].filter((item): item is [string, number] => typeof item[1] === "number") : [];
   const ocupado = loading || pendentes.length > 0 || !snap;
+  const fabricacao = snap?.valorFabricacao;
+  const temDetalheFabricacao = typeof fabricacao === "number";
+  const custoMateriais = snap?.custoMateriais;
+  const custoSolda = snap?.custoSolda;
+  const custoFrete = snap?.custoFrete;
+  const custoInstalacao = snap?.custoInstalacao;
+  const custoBase = typeof custoMateriais === "number" && typeof custoSolda === "number"
+    ? custoMateriais + custoSolda
+    : null;
+  const comMargem = typeof fabricacao === "number" && typeof custoFrete === "number"
+    ? fabricacao - custoFrete
+    : null;
+  const custosZero = (snap?.bom || []).filter((item) => item.custo === 0);
+  const colunasBom: Column<BomRow>[] = [
+    ...BOM_COLS,
+    ...(!finalizada ? [{
+      title: "",
+      key: "acoes",
+      width: 130,
+      render: (_: unknown, item: BomRow) => item.extraKey ? (
+        <Button
+          type="link"
+          danger
+          icon={<DeleteOutlined />}
+          disabled={loading || pendentes.length > 0}
+          aria-label={`Retirar ${item.desc} do orçamento`}
+          onClick={() => removerExtra(item.extraKey!)}
+        >
+          Retirar
+        </Button>
+      ) : null,
+    }] : []),
+  ];
 
   return (
     <WizardShell
@@ -291,15 +372,67 @@ export default function ApuracaoPage() {
           </FormCard>
         }
         main={
-          <FormCard title="Composição (BOM)">
-            <DataTable
-              rows={(snap.bom || []).map((b, i) => ({ ...b, key: i }))}
-              columns={BOM_COLS}
-              rowKey="key"
-              scrollX={480}
-              empty="Nenhum item no BOM."
-            />
-          </FormCard>
+          <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+            {temDetalheFabricacao ? (
+              <FormCard title="Composição dos valores">
+                <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                  {[
+                    ["Materiais da composição", custoMateriais],
+                    ["Solda", custoSolda],
+                    ["Materiais + solda", custoBase],
+                    [`Materiais + solda com margem${typeof snap.margem === "number" ? ` (${snap.margem}%)` : ""}`, comMargem],
+                    ["Frete", custoFrete],
+                    ["Fabricação", fabricacao],
+                    ["Instalação", custoInstalacao],
+                    ["Venda", snap.valorVenda],
+                    [`Comissão${typeof snap.comissaoPerc === "number" ? ` (${snap.comissaoPerc}%)` : ""}`, snap.comissao],
+                    [`Imposto${typeof snap.impostoPerc === "number" ? ` (${snap.impostoPerc}%)` : ""}`, snap.imposto],
+                    ["Valor final", snap.valorFinal],
+                  ].map(([label, value], index, rows) => (
+                    <Flex
+                      key={String(label)}
+                      justify="space-between"
+                      gap={12}
+                      style={{
+                        paddingTop: index === 2 || index === 5 || index === rows.length - 1 ? 8 : 0,
+                        borderTop: index === 2 || index === 5 || index === rows.length - 1 ? "1px solid var(--border)" : undefined,
+                      }}
+                    >
+                      <Text type={index === 5 || index === rows.length - 1 ? undefined : "secondary"} strong={index === 5 || index === rows.length - 1}>
+                        {String(label)}
+                      </Text>
+                      <Text strong className="tabular" style={{ textAlign: "right" }}>
+                        {typeof value === "number" ? money(value) : "—"}
+                      </Text>
+                    </Flex>
+                  ))}
+                </Space>
+                <Text type="secondary" style={{ display: "block", marginTop: 12 }}>
+                  Fabricação = (materiais + solda) ÷ (1 − margem) + frete. Instalação é somada depois, na venda.
+                </Text>
+                {custosZero.length ? (
+                  <Alert
+                    type="warning"
+                    showIcon
+                    style={{ marginTop: 12 }}
+                    message="Há item(ns) sem custo incluído na fabricação"
+                    description={`Estes itens aparecem com custo R$ 0,00 e não acrescentam valor à composição: ${custosZero.map((item) => item.desc).join(", ")}. Confira se o custo está correto em Configurações → Materiais e Valores.`}
+                  />
+                ) : null}
+              </FormCard>
+            ) : null}
+            <FormCard title="Composição (BOM)" extra={!finalizada ? (
+              <Button type="link" onClick={() => router.push(`/propostas/${id}/acabamento`)}>Editar extras</Button>
+            ) : null}>
+              <DataTable
+                rows={(snap.bom || []).map((b, i) => ({ ...b, key: i, extraKey: EXTRA_POR_CATEGORIA[b.cat || ""] }))}
+                columns={colunasBom}
+                rowKey="key"
+                scrollX={560}
+                empty="Nenhum item no BOM."
+              />
+            </FormCard>
+          </Space>
         }
       />}
 
@@ -337,13 +470,19 @@ export default function ApuracaoPage() {
       </WizardActions>
       <Modal
         open={confirmar}
-        title="Recalcular proposta enviada?"
-        okText="Confirmar recálculo"
+        title={extraPendente ? "Retirar item da proposta enviada?" : "Recalcular proposta enviada?"}
+        okText={extraPendente ? "Retirar e recalcular" : "Confirmar recálculo"}
         cancelText="Cancelar"
-        onCancel={() => setConfirmar(false)}
-        onOk={() => { setConfirmar(false); void calcular(true); }}
+        onCancel={() => { setConfirmar(false); setExtraPendente(null); }}
+        onOk={() => {
+          const extra = extraPendente;
+          setConfirmar(false);
+          setExtraPendente(null);
+          if (extra) void calcular(true, false, { [extra]: false });
+          else void calcular(true);
+        }}
       >
-        O valor pode mudar, inclusive no link compartilhado. Revise a proposta antes de reenviar ao cliente.
+        O valor pode mudar, inclusive no link compartilhado. Revise a proposta comercial antes de reenviar ao cliente.
       </Modal>
       <Modal
         open={editandoCustos}

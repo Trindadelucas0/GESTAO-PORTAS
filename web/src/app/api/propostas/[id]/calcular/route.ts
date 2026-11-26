@@ -27,6 +27,13 @@ function tuboIdFromLabel(label: string) {
 
 const entrada = z.object({
   confirmarEnviada: z.boolean().optional(),
+  extras: z.object({
+    travaLaminas: z.boolean().optional(),
+    soleira: z.boolean().optional(),
+    fitaPvc: z.boolean().optional(),
+    borrachaSoleira: z.boolean().optional(),
+    central220v: z.boolean().optional(),
+  }).strict().refine((extras) => Object.keys(extras).length > 0).optional(),
   custos: z.array(z.object({
     tipo: z.enum(["material", "motor"]),
     id: z.string().min(1).max(128),
@@ -77,6 +84,10 @@ export const POST = withApi(async (
       };
       const m = dados.medidas || {};
       const a = dados.acabamento || {};
+      const acabamento = { ...a, ...body.data.extras };
+      const dadosAtualizados = body.data.extras
+        ? { ...((p.dados || {}) as Record<string, unknown>), acabamento }
+        : undefined;
       const largura = valorOpcional(m.larguraVaoM ?? m.largura);
       const altura = valorOpcional(m.alturaVaoM ?? m.altura);
       if (!largura || !altura) {
@@ -92,11 +103,11 @@ export const POST = withApi(async (
           laminaId: laminaIdFromLabel(String(m.lamina || "Chapa 22")),
           tuboId: tuboIdFromLabel(String(m.tubo || "")),
           acabamento: String(a.acabamento || "galvanizada"),
-          usarTravaLaminas: a.travaLaminas !== false,
-          usarSoleira: a.soleira !== false,
-          usarFitaPVC: a.fitaPvc !== false,
-          usarBorracha: a.borrachaSoleira !== false,
-          usarCentral: a.central220v !== false,
+          usarTravaLaminas: acabamento.travaLaminas !== false,
+          usarSoleira: acabamento.soleira !== false,
+          usarFitaPVC: acabamento.fitaPvc !== false,
+          usarBorracha: acabamento.borrachaSoleira !== false,
+          usarCentral: acabamento.central220v !== false,
         },
         {
           instalacao: valorOpcional(m.instalacaoR ?? m.instalacao),
@@ -143,6 +154,7 @@ export const POST = withApi(async (
       const updated = await db.proposta.update({
         where: { id },
         data: {
+          ...(dadosAtualizados ? { dados: dadosAtualizados as Prisma.InputJsonValue } : {}),
           calcSnapshot: result,
           valorFinal: result.valorFinal,
           status: p.status === "rascunho" ? "pronta" : p.status,
