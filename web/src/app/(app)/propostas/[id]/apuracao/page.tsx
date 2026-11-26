@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Alert, Button, Checkbox, Flex, Space, Spin, Typography } from "antd";
+import { Alert, Button, Checkbox, Flex, InputNumber, Modal, Space, Spin, Typography } from "antd";
 import { WizardShell, WizardActions } from "@/components/propostas/WizardShell";
 import {
   DataTable,
@@ -12,12 +12,14 @@ import {
   type Column,
 } from "@/components/ModuleFrame";
 import { money } from "@/lib/utils";
+import { VERSAO_APURACAO_PORTA, type CustoPendente } from "@/models/calc/calcEngine";
 
 const { Text, Title } = Typography;
 
-type BomItem = { desc: string; quantidade: number; unidade: string; custo: number };
+type BomItem = { desc: string; quantidade: number; unidade: string; custo: number; custoUnit?: number; cat?: string };
 
 type Snap = {
+  versaoApuracao?: number;
   valorFinal: number;
   valorFabricacao: number;
   valorVenda: number;
@@ -34,10 +36,11 @@ const BOM_COLS: Column<BomItem & { key: number }>[] = [
   {
     title: "Qtd",
     key: "qtd",
-    width: 120,
+    width: 145,
     render: (_, b) => (
       <Text type="secondary" className="tabular">
         {b.quantidade} {b.unidade}
+        {b.cat === "eixo" && !!b.custoUnit && <><br />{money(b.custoUnit)}/m</>}
       </Text>
     ),
   },
@@ -63,23 +66,36 @@ export default function ApuracaoPage() {
   const [loading, setLoading] = useState(true);
   const [gerarOf, setGerarOf] = useState(true);
   const [msg, setMsg] = useState("");
+  const [erro, setErro] = useState("");
+  const [enviada, setEnviada] = useState(false);
+  const [confirmar, setConfirmar] = useState(false);
+  const [editandoCustos, setEditandoCustos] = useState(false);
+  const [pendentes, setPendentes] = useState<CustoPendente[]>([]);
+  const [podeCadastrar, setPodeCadastrar] = useState(false);
+  const [valores, setValores] = useState<Record<string, number | null>>({});
+  const finalizada = ["aprovada", "recusada", "expirada"].includes(status);
+  const custoKey = (item: CustoPendente) => `${item.tipo}:${item.id}`;
 
   async function load() {
     setLoading(true);
-    const res = await fetch(`/api/propostas/${id}`);
-    const p = await res.json();
-    setCliente(p.clienteNome || "");
-    setStatus(p.status || "");
-    if (!p.calcSnapshot) {
-      await fetch(`/api/propostas/${id}/calcular`, { method: "POST" });
-      const res2 = await fetch(`/api/propostas/${id}`);
-      const p2 = await res2.json();
-      setSnap(p2.calcSnapshot);
-      setStatus(p2.status || "");
-    } else {
+    setErro("");
+    try {
+      const res = await fetch(`/api/propostas/${id}`);
+      const p = await res.json();
+      if (!res.ok) throw new Error(p.error || "Falha ao abrir proposta.");
+      setCliente(p.clienteNome || "");
+      setStatus(p.status || "");
+      const jaEnviada = p.status === "enviado" || Boolean(p.enviadoEm);
+      setEnviada(jaEnviada);
       setSnap(p.calcSnapshot);
+      if (!p.calcSnapshot && !jaEnviada && ["rascunho", "pronta"].includes(p.status)) {
+        await calcular(false);
+      }
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Falha ao abrir proposta.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   useEffect(() => {
@@ -87,10 +103,40 @@ export default function ApuracaoPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  async function recalcular() {
+  async function calcular(confirmarEnviada: boolean, preencherCustos = false) {
     setLoading(true);
-    await fetch(`/api/propostas/${id}/calcular`, { method: "POST" });
-    await load();
+    setErro("");
+    setMsg("");
+    try {
+      const res = await fetch(`/api/propostas/${id}/calcular`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          confirmarEnviada,
+          custos: preencherCustos ? pendentes.map((item) => ({
+            tipo: item.tipo, id: item.id, valor: valores[custoKey(item)],
+          })) : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (Array.isArray(data.custosPendentes)) {
+        setPendentes(data.custosPendentes);
+        setPodeCadastrar(data.podeCadastrarCustos === true);
+        if (!preencherCustos) setValores({});
+        if (res.status === 422 && !preencherCustos) return;
+        if (res.status !== 422) setEditandoCustos(false);
+      }
+      if (!res.ok) throw new Error(data.error || "Falha ao calcular.");
+      setSnap(data.calc);
+      setStatus(data.proposta.status);
+      setPendentes([]);
+      setEditandoCustos(false);
+      if (confirmarEnviada) setMsg("Apuração atualizada. Revise a proposta comercial e reenvie ao cliente.");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Falha ao calcular.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function salvar() {
@@ -136,6 +182,7 @@ export default function ApuracaoPage() {
       return;
     }
     setStatus(data.status || "enviado");
+    setEnviada(true);
     try {
       await navigator.clipboard.writeText(data.url);
       setMsg("Link do cliente copiado.");
@@ -144,7 +191,7 @@ export default function ApuracaoPage() {
     }
   }
 
-  if (loading || !snap) {
+  if (loading && !snap && !pendentes.length) {
     return (
       <WizardShell propostaId={id} current="apuracao" title="Apuração" subtitle="Calculando…">
         <Flex vertical align="center" gap={12} style={{ padding: 48 }}>
@@ -155,13 +202,14 @@ export default function ApuracaoPage() {
     );
   }
 
-  const resumo: [string, number][] = [
+  const resumo: [string, number][] = snap ? [
     ["Fabricação", snap.valorFabricacao],
     ["Venda", snap.valorVenda],
     ["Custo materiais", snap.custoMateriais],
     ["Imposto", snap.imposto],
     ["Comissão", snap.comissao],
-  ];
+  ] : [];
+  const ocupado = loading || pendentes.length > 0 || !snap;
 
   return (
     <WizardShell
@@ -172,7 +220,20 @@ export default function ApuracaoPage() {
       wide
       actions={status ? <StatusPill>{status}</StatusPill> : null}
     >
-      <PageSplit
+      {erro && <Alert type="error" showIcon message={erro} />}
+      {pendentes.length > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          message={podeCadastrar ? "Deseja informar os custos agora?" : "Custos pendentes no catálogo"}
+          description={`${pendentes.map((item) => item.nome).join(", ")}. ${podeCadastrar ? "Os valores serão gravados no catálogo." : "Solicite o cadastro em Configurações → Materiais e Valores e recalcule."}`}
+          action={podeCadastrar && <Button disabled={loading} onClick={() => setEditandoCustos(true)}>Informar custos</Button>}
+        />
+      )}
+      {snap && snap.versaoApuracao !== VERSAO_APURACAO_PORTA && !finalizada && (
+        <Alert type="info" showIcon message="Apuração anterior. Clique em Recalcular para aplicar as regras atuais." />
+      )}
+      {snap && <PageSplit
         side={
           <FormCard>
             <Text type="secondary" style={{ fontSize: 12, textTransform: "uppercase" }}>
@@ -240,11 +301,12 @@ export default function ApuracaoPage() {
             />
           </FormCard>
         }
-      />
+      />}
 
       <WizardActions>
-        <Button onClick={() => void recalcular()}>Recalcular</Button>
+        {!finalizada && <Button loading={loading} onClick={() => enviada ? setConfirmar(true) : void calcular(false)}>Recalcular</Button>}
         <Button
+          disabled={ocupado || finalizada}
           onClick={async () => {
             await fetch(`/api/propostas/${id}`, {
               method: "PATCH",
@@ -252,17 +314,18 @@ export default function ApuracaoPage() {
               body: JSON.stringify({ status: "enviado" }),
             });
             setStatus("enviado");
+            setEnviada(true);
             setMsg("Marcada como enviada ao cliente.");
           }}
         >
           Marcar enviada
         </Button>
-        <Button onClick={() => void copiarLinkCliente()}>Copiar link</Button>
-        <Button onClick={() => void salvar()}>Salvar</Button>
-        <Button onClick={() => window.open(`/api/propostas/${id}/pdf`, "_blank")}>PDF</Button>
-        <Button onClick={() => router.push(`/propostas/${id}/documento`)}>Proposta comercial</Button>
-        {status !== "aprovada" ? (
-          <Button type="primary" onClick={() => void aprovar()}>
+        <Button disabled={ocupado} onClick={() => void copiarLinkCliente()}>Copiar link</Button>
+        <Button disabled={ocupado || finalizada || enviada} onClick={() => void salvar()}>Salvar</Button>
+        <Button disabled={ocupado} onClick={() => window.open(`/api/propostas/${id}/pdf`, "_blank")}>PDF</Button>
+        <Button disabled={ocupado} onClick={() => router.push(`/propostas/${id}/documento`)}>Proposta comercial</Button>
+        {!finalizada ? (
+          <Button type="primary" disabled={ocupado} onClick={() => void aprovar()}>
             Aprovar{gerarOf ? " + OF" : ""}
           </Button>
         ) : null}
@@ -272,6 +335,48 @@ export default function ApuracaoPage() {
           </Button>
         </Space>
       </WizardActions>
+      <Modal
+        open={confirmar}
+        title="Recalcular proposta enviada?"
+        okText="Confirmar recálculo"
+        cancelText="Cancelar"
+        onCancel={() => setConfirmar(false)}
+        onOk={() => { setConfirmar(false); void calcular(true); }}
+      >
+        O valor pode mudar, inclusive no link compartilhado. Revise a proposta antes de reenviar ao cliente.
+      </Modal>
+      <Modal
+        open={editandoCustos}
+        title="Custos pendentes"
+        okText="Salvar custo e recalcular"
+        cancelText="Cancelar"
+        confirmLoading={loading}
+        okButtonProps={{ disabled: pendentes.some((item) => !(Number(valores[custoKey(item)]) > 0)) }}
+        onCancel={() => { if (!loading) setEditandoCustos(false); }}
+        onOk={() => void calcular(enviada, true)}
+      >
+        <Space orientation="vertical" style={{ width: "100%" }}>
+          {erro && <Alert type="error" showIcon message={erro} />}
+          {pendentes.map((item, i) => {
+            const key = custoKey(item);
+            const inputId = `custo-pendente-${i}`;
+            return (
+              <Flex vertical gap={4} key={key}>
+                <label htmlFor={inputId}>{item.nome} · R$/{item.unidade}</label>
+                <InputNumber
+                  id={inputId}
+                  min={0.01}
+                  step={0.01}
+                  decimalSeparator=","
+                  value={valores[key] ?? null}
+                  onChange={(valor) => setValores((atual) => ({ ...atual, [key]: valor }))}
+                  style={{ width: "100%" }}
+                />
+              </Flex>
+            );
+          })}
+        </Space>
+      </Modal>
     </WizardShell>
   );
 }

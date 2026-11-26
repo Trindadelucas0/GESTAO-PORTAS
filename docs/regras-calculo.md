@@ -3,6 +3,8 @@
 Validado por prints + testes T01–T12 + resposta real `POST /api/calcular`  
 Arquivos: [`captures/testes-resultados.json`](captures/testes-resultados.json), [`captures/calc-retry.json`](captures/calc-retry.json).
 
+Desde a versão 1.6.3, a seção 4 descreve a referência histórica da API original. No Gestão Portas, a Apuração de portas usa a faixa de área e o limite de altura para selecionar o motor. O comprimento do eixo é a largura efetiva mais o ajuste configurado para o eixo, em metros. Seu custo é esse comprimento multiplicado pelo valor de **Eixo de aço** (`eixo`) no catálogo de Materiais e Valores. O tubo de afastamento tem linha e custo próprios. Instalação, frete e solda informados em **Medidas** têm prioridade sobre os padrões, incluindo zero. A ausência de custo positivo em um componente utilizado interrompe o cálculo até que o catálogo tenha o valor.
+
 ---
 
 ## 1. Preço de catálogo (Materiais e Valores)
@@ -169,7 +171,7 @@ Config: offset vs lâminas = **−4 cm**
 
 ---
 
-## 4. Cadeia de valor — Porta Completa (API real)
+## 4. Cadeia de valor — Porta Completa (referência histórica da API original)
 
 Validado em scraping visível + probe (`calc-suite-resultados.md`, `calc-probe-fields.json`).
 

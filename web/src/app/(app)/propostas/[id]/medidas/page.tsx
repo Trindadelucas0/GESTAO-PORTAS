@@ -20,7 +20,6 @@ type Medidas = {
   instalacaoR: number;
   freteR: number;
   soldaR: number;
-  motorId: string;
 };
 
 const opts = (list: readonly (string | number)[]) =>
@@ -42,7 +41,6 @@ export default function MedidasPage() {
     instalacaoR: 1500,
     freteR: 350,
     soldaR: 280,
-    motorId: "ac_200",
   });
   const [loading, setLoading] = useState(false);
 

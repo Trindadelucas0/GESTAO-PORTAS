@@ -1,4 +1,5 @@
 import { prisma } from "@/models/db/prisma";
+import type { Prisma } from "@prisma/client";
 import {
   buildDefaultConfig,
   calcularPorta,
@@ -8,11 +9,11 @@ import {
 } from "@/models/calc/calcEngine";
 import { mergeRegraCalculo, type RegraCalculoJson } from "@/models/calc/mergeRegraCalculo";
 
-export async function loadCatalog() {
+export async function loadCatalog(db: Prisma.TransactionClient = prisma) {
   const [materiais, motores, empresa] = await Promise.all([
-    prisma.material.findMany(),
-    prisma.motor.findMany(),
-    prisma.empresaConfig.findUnique({ where: { id: 1 } }),
+    db.material.findMany(),
+    db.motor.findMany(),
+    db.empresaConfig.findUnique({ where: { id: 1 } }),
   ]);
   return { materiais, motores, empresa };
 }
@@ -29,7 +30,6 @@ export function configFromEmpresa(
   servicos?: { instalacao?: number; frete?: number; solda?: number }
 ) {
   const regra = (empresa?.regraCalculo || null) as RegraCalculoJson | null;
-  const servFromRegra = regra?.servicosPadrao;
 
   const base = buildDefaultConfig({
     margem: empresa?.margemClientePct ?? 25,
@@ -37,19 +37,23 @@ export function configFromEmpresa(
     comissaoPadrao: empresa?.comissaoVendedorPct ?? 5,
     impostoVenda: empresa?.impostoVendaPct ?? 8,
     impostoServico: empresa?.impostoServicoPct ?? 6,
-    instalacao: servicos?.instalacao ?? servFromRegra?.instalacao ?? 1500,
-    frete: servicos?.frete ?? servFromRegra?.frete ?? 350,
-    solda: servicos?.solda ?? servFromRegra?.solda ?? 280,
   });
 
-  return mergeRegraCalculo(base, regra);
+  const config = mergeRegraCalculo(base, regra);
+  return {
+    ...config,
+    instalacao: servicos?.instalacao ?? config.instalacao,
+    frete: servicos?.frete ?? config.frete,
+    solda: servicos?.solda ?? config.solda,
+  };
 }
 
 export async function apurarPorta(
   orc: OrcInput,
-  servicos?: { instalacao?: number; frete?: number; solda?: number }
+  servicos?: { instalacao?: number; frete?: number; solda?: number },
+  db: Prisma.TransactionClient = prisma,
 ) {
-  const { materiais, motores, empresa } = await loadCatalog();
+  const { materiais, motores, empresa } = await loadCatalog(db);
   const config = configFromEmpresa(empresa, servicos);
   return calcularPorta(
     orc,

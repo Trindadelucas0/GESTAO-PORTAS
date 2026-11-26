@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
+import { z } from "zod";
 import { prisma } from "@/models/db/prisma";
-import { exigirAcessoApi } from "@/lib/permissao";
+import { exigirAcessoApi, exigirPermissao } from "@/lib/permissao";
 import { apurarPorta } from "@/models/services/propostaService";
 import { withApi } from "@/lib/apiError";
 
@@ -17,59 +19,143 @@ function laminaIdFromLabel(label: string) {
 }
 
 function tuboIdFromLabel(label: string) {
-  if (label.includes("40x60")) return "tubo_40x60";
-  if (label.includes("40x80")) return "tubo_40x80";
+  const formato = label.replaceAll("×", "x").toLowerCase();
+  if (formato.includes("40x60")) return "tubo_40x60";
+  if (formato.includes("40x80")) return "tubo_40x80";
   return "tubo_40x40";
 }
 
+const entrada = z.object({
+  confirmarEnviada: z.boolean().optional(),
+  custos: z.array(z.object({
+    tipo: z.enum(["material", "motor"]),
+    id: z.string().min(1).max(128),
+    valor: z.number().finite().positive(),
+  })).max(20).optional(),
+});
+
+function valorOpcional(valor: unknown) {
+  if (typeof valor !== "number" && (typeof valor !== "string" || !valor.trim())) return undefined;
+  const numero = Number(valor);
+  return Number.isFinite(numero) && numero >= 0 ? numero : undefined;
+}
+
+class ApuracaoAlterada extends Error {}
+
 export const POST = withApi(async (
-  _req: Request,
+  req: Request,
   ctx: { params: Promise<{ id: string }> }
 ) => {
   const acesso = await exigirAcessoApi("Orçamentos");
   if (acesso instanceof NextResponse) return acesso;
+  const texto = await req.text();
+  const body = entrada.safeParse(texto ? await new Response(texto).json().catch(() => null) : {});
+  if (!body.success) {
+    return NextResponse.json({ error: "Dados de cálculo inválidos." }, { status: 400 });
+  }
+  const custos = body.data.custos ?? [];
+  const configuracoes = await exigirPermissao("Configurações");
+  if (custos.length && !configuracoes.ok) {
+    return NextResponse.json({ error: configuracoes.error }, { status: configuracoes.status });
+  }
   const { id } = await ctx.params;
-  const p = await prisma.proposta.findUnique({ where: { id } });
-  if (!p) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  try {
+    return await prisma.$transaction(async (db) => {
+      const p = await db.proposta.findUnique({ where: { id } });
+      if (!p) return NextResponse.json({ error: "Proposta não encontrada." }, { status: 404 });
+      if (!["rascunho", "pronta", "enviado"].includes(p.status)) {
+        return NextResponse.json({ error: "A situação da proposta impede o recálculo." }, { status: 409 });
+      }
+      const enviada = p.status === "enviado" || Boolean(p.enviadoEm);
+      if (enviada && !body.data.confirmarEnviada) {
+        return NextResponse.json({ error: "Confirme o recálculo da proposta enviada." }, { status: 409 });
+      }
 
-  const dados = (p.dados || {}) as {
-    medidas?: Record<string, unknown>;
-    acabamento?: Record<string, unknown>;
-  };
-  const m = dados.medidas || {};
-  const a = dados.acabamento || {};
+      const dados = (p.dados || {}) as {
+        medidas?: Record<string, unknown>;
+        acabamento?: Record<string, unknown>;
+      };
+      const m = dados.medidas || {};
+      const a = dados.acabamento || {};
+      const largura = valorOpcional(m.larguraVaoM ?? m.largura);
+      const altura = valorOpcional(m.alturaVaoM ?? m.altura);
+      if (!largura || !altura) {
+        return NextResponse.json({ error: "Preencha a largura e a altura do vão em Medidas." }, { status: 400 });
+      }
 
-  const result = await apurarPorta(
-    {
-      largura: Number(m.larguraVaoM ?? m.largura) || 3.5,
-      altura: Number(m.alturaVaoM ?? m.altura) || 2.8,
-      guia: Number(m.guiaCm ?? m.guia) || 7,
-      tipoInstalacao: String(m.tipoInstalacao || "atras_vao"),
-      laminaId: laminaIdFromLabel(String(m.lamina || "Chapa 22")),
-      tuboId: tuboIdFromLabel(String(m.tubo || "")),
-      motorId: String(m.motorId || "ac_200"),
-      acabamento: String(a.acabamento || "galvanizada"),
-      usarTravaLaminas: a.travaLaminas !== false,
-      usarSoleira: a.soleira !== false,
-      usarFitaPVC: a.fitaPvc !== false,
-      usarBorracha: a.borrachaSoleira !== false,
-      usarCentral: a.central220v !== false,
-    },
-    {
-      instalacao: Number(m.instalacaoR ?? m.instalacao) || 1500,
-      frete: Number(m.freteR ?? m.frete) || 350,
-      solda: Number(m.soldaR ?? m.solda) || 280,
+      const calcular = () => apurarPorta(
+        {
+          largura,
+          altura,
+          guia: Number(m.guiaCm ?? m.guia) || 7,
+          tipoInstalacao: String(m.tipoInstalacao || "atras_vao"),
+          laminaId: laminaIdFromLabel(String(m.lamina || "Chapa 22")),
+          tuboId: tuboIdFromLabel(String(m.tubo || "")),
+          acabamento: String(a.acabamento || "galvanizada"),
+          usarTravaLaminas: a.travaLaminas !== false,
+          usarSoleira: a.soleira !== false,
+          usarFitaPVC: a.fitaPvc !== false,
+          usarBorracha: a.borrachaSoleira !== false,
+          usarCentral: a.central220v !== false,
+        },
+        {
+          instalacao: valorOpcional(m.instalacaoR ?? m.instalacao),
+          frete: valorOpcional(m.freteR ?? m.frete),
+          solda: valorOpcional(m.soldaR ?? m.solda),
+        },
+        db,
+      );
+
+      let result = await calcular();
+      const pendentes = result.custosPendentes;
+      if (pendentes.length || custos.length) {
+        const valores = new Map(custos.map(({ tipo, id, valor }) => [`${tipo}:${id}`, valor]));
+        if (
+          custos.length !== pendentes.length || valores.size !== custos.length ||
+          pendentes.some((item) => !valores.has(`${item.tipo}:${item.id}`))
+        ) {
+          return NextResponse.json({
+            error: pendentes.length ? "Informe o custo dos itens pendentes." : "Os custos já foram atualizados. Recalcule.",
+            custosPendentes: pendentes,
+            podeCadastrarCustos: configuracoes.ok,
+          }, { status: pendentes.length ? 422 : 409 });
+        }
+        for (const item of pendentes) {
+          const custo = valores.get(`${item.tipo}:${item.id}`)!;
+          if (item.tipo === "motor") {
+            await db.motor.upsert({
+              where: { id: item.id },
+              update: { custo },
+              create: { id: item.id, nome: item.nome, tipo: item.id.startsWith("nobreak") ? "Nobreak" : "AC", cap: item.capacidade!, custo },
+            });
+          } else {
+            await db.material.upsert({
+              where: { id: item.id },
+              update: { custo },
+              create: { id: item.id, nome: item.nome, categoria: item.categoria, unidade: item.unidade, custo },
+            });
+          }
+        }
+        result = await calcular();
+        if (result.custosPendentes.length) throw new ApuracaoAlterada();
+      }
+
+      const updated = await db.proposta.update({
+        where: { id },
+        data: {
+          calcSnapshot: result,
+          valorFinal: result.valorFinal,
+          status: p.status === "rascunho" ? "pronta" : p.status,
+        },
+      });
+
+      return NextResponse.json({ ok: true, proposta: updated, calc: result });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  } catch (err) {
+    if (err instanceof ApuracaoAlterada ||
+        (err instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(err.code))) {
+      return NextResponse.json({ error: "Os dados mudaram durante o cálculo. Recalcule novamente." }, { status: 409 });
     }
-  );
-
-  const updated = await prisma.proposta.update({
-    where: { id },
-    data: {
-      calcSnapshot: result,
-      valorFinal: result.valorFinal,
-      status: "pronta",
-    },
-  });
-
-  return NextResponse.json({ ok: true, proposta: updated, calc: result });
+    throw err;
+  }
 });

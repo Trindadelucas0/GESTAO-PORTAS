@@ -27,6 +27,12 @@ Transformar medidas/itens em valorFinal confiável, PDF para cliente e trilha at
 10. Cliente abre `/o/{token}` no celular, vê o orçamento e pode **Aprovar**
 11. Em Gestão: **Aprovar** (gera OF/venda) ou **Recusar** — aprovação pelo link do cliente só muda status, sem OF
 
+### Revisar uma apuração de porta
+
+1. Abra **Orçamentos → Apuração**. Para um cálculo anterior, clique em **Recalcular**. Propostas aprovadas, recusadas ou expiradas preservam seu cálculo.
+2. Se a proposta já foi enviada, confirme o recálculo. O valor do link compartilhado pode mudar. Revise a **Proposta comercial**, atualize os itens do documento já salvo quando necessário e reenvie a proposta.
+3. Se aparecer um aviso de custo pendente, clique em **Informar custos**, preencha o custo pela unidade exibida e use **Salvar custo e recalcular**. Essa ação requer acesso a **Configurações** e grava o custo no catálogo para os próximos orçamentos. Se você não tiver acesso, solicite o cadastro e depois clique em **Recalcular**.
+
 ### Materiais / Serviços
 1. Nova proposta tipo Materiais ou Serviços
 2. Selecionar cliente

@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.6.2 — Identidade do produto e da empresa |
-| Última atualização | 24/11/2026 — A logo da empresa passou a ter uma única fonte nas configurações |
+| Versão do sistema | 1.6.3 — Identidade do produto e da empresa |
+| Última atualização | 26/11/2026 — Correção da apuração de portas |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.6.3 | 26/11/2026 | Apuração de portas seleciona motor pela área e altura, inclui o custo do eixo e informa custos de catálogo pendentes. |
 | 1.6.2 | 24/11/2026 | A logo enviada em Configurações → Empresa é salva imediatamente e aplicada em todas as superfícies; foi removido o fallback fixo da LH. |
 | 1.6.1 | 24/11/2026 | Login e áreas externas mantêm Gestão Portas; a área autenticada usa a empresa configurada; links e PDFs identificam discretamente o produto. |
 | 1.6.0 | 24/11/2026 | Metas de vendas ganhou dashboard com indicadores, gráficos de situação e comparação, evolução acumulada, ritmo necessário e projeção final. |
@@ -53,6 +54,7 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 |------------|------|------------------|
 | Login e identidade visual | `/entrar` e telas autenticadas | `web/src/app/entrar/page.tsx`, `web/src/components/Brand.tsx`, `web/src/components/AppShell.tsx` |
 | Lista e exclusão de propostas | `/propostas` | `web/src/app/(app)/propostas/page.tsx` |
+| Apuração de portas | `/propostas/[id]/apuracao` | `web/src/app/api/propostas/[id]/calcular/route.ts`, `web/src/models/calc/calcEngine.ts` |
 | Exclusão transacional | servidor | `web/src/models/services/excluirPropostaCompleta.ts` |
 | Produção | `/producao` | `web/src/app/(app)/producao/page.tsx` |
 | Expedição | `/expedicao` | `web/src/app/(app)/expedicao/page.tsx` |
@@ -66,6 +68,12 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 | Importação histórica | comando administrativo | `web/scripts/importar-migracao.ts` |
 
 ## 6. Telas e fluxos
+
+### Apuração de portas
+
+A área do vão e o limite de altura determinam o motor. A composição usa o custo por metro de **Eixo de aço** em **Configurações → Materiais e Valores** e o comprimento calculado do eixo. Instalação, frete e solda informados em **Medidas** têm prioridade sobre os padrões, inclusive com valor zero.
+
+Quando um componente utilizado está sem custo válido, a Apuração mostra os itens pendentes e preserva o último total gravado. Quem tem acesso a **Configurações** pode informar o valor no próprio orçamento. O servidor grava o custo no catálogo junto com o novo cálculo. Veja [Regras de cálculo](docs/regras-calculo.md) e [Orçamentos](docs/orcamento.md).
 
 ### Dashboard de metas de vendas
 
@@ -137,6 +145,8 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 - O ritmo necessário divide o valor restante pelos dias restantes. A projeção usa a média diária realizada no período e não é apresentada antes do início.
 
 ## 8. Como usar o sistema (guia do dia a dia)
+
+Em **Orçamentos → Apuração**, clique em **Recalcular** para atualizar um orçamento antigo em aberto. Para propostas enviadas, confirme a atualização, revise a **Proposta comercial** e reenvie ao cliente. Se aparecer **Custos pendentes**, use **Informar custos → Salvar custo e recalcular** com permissão de Configurações.
 
 Ao abrir o endereço do sistema, confirme a marca **Gestão Portas** acima do formulário de login. Depois de entrar, acesse **Configurações gerais → Empresa → Logo da empresa** e use **Enviar logo** ou **Trocar logo**. O envio salva a imagem imediatamente e atualiza o menu, os cantos inferiores, a ficha, o orçamento público e os documentos. Nos orçamentos enviados, a empresa continua em destaque e **Gerado por Gestão Portas** aparece apenas como assinatura discreta. Uma logo própria da proposta continua tendo prioridade somente naquele documento.
 

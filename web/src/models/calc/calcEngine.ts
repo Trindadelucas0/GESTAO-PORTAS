@@ -175,11 +175,16 @@ export function escolherEixo(
   return faixa;
 }
 
-function matCusto(m: MaterialItem | undefined, fallback = 0) {
-  if (!m) return fallback;
-  // se guia_7 zerada no seed, usa preço da guia_6 como referência operacional
-  return Number(m.custo) || fallback;
-}
+export const VERSAO_APURACAO_PORTA = 2;
+
+export type CustoPendente = {
+  tipo: "material" | "motor";
+  id: string;
+  nome: string;
+  unidade: string;
+  categoria: string;
+  capacidade?: number;
+};
 
 export type OrcInput = {
   largura: number;
@@ -221,12 +226,20 @@ export function calcularPorta(
       config.motorFaixas.find((m) => m.id === orc.motorId) || motorFaixa;
   }
   const motorDb = motores.find((m) => m.id === motorFaixa.id);
-  const motorCusto = motorDb?.custo ?? 670;
   const motorNome = motorDb?.nome ?? motorFaixa.nome;
+  const custosPendentes: CustoPendente[] = [];
+  function custoCatalogo(valor: number | undefined, item: CustoPendente) {
+    if (valor !== undefined && Number.isFinite(valor) && valor > 0) return valor;
+    custosPendentes.push(item);
+    return 0;
+  }
+  const motorCusto = custoCatalogo(motorDb?.custo, {
+    tipo: "motor", id: motorFaixa.id, nome: motorNome, unidade: "un",
+    categoria: "motor", capacidade: motorFaixa.cap,
+  });
 
   const eixo = escolherEixo(area, larguraEfetiva, config);
-  // no golden API o custo do eixo veio 0 (catálogo genérico não se aplica à linha do eixo)
-  const comprimentoEixo = round2(larguraEfetiva + (config.offsetEixoCm || -4) / 100);
+  const comprimentoEixo = round2(larguraEfetiva + config.offsetEixoCm / 100);
 
   const altTesteiraM = (motorFaixa.altTesteiraCm || 32) / 100;
   const alturaPorta = round2(Math.max(0.1, altura - altTesteiraM));
@@ -243,9 +256,15 @@ export function calcularPorta(
     : 0;
 
   const findMat = (id: string) => materiais.find((m) => m.id === id);
-  const guiaMat = findMat(`guia_${guia}`) || findMat("guia_7");
-  const guiaFallback = findMat("guia_6");
-  const guiaUnit = matCusto(guiaMat, matCusto(guiaFallback, 29.45));
+  function custoMaterial(id: string, nome: string, unidade: string, categoria: string) {
+    const material = findMat(id);
+    return custoCatalogo(material?.custo, {
+      tipo: "material", id, nome: material?.nome ?? nome, unidade, categoria,
+    });
+  }
+  const guiaId = `guia_${guia}`;
+  const guiaMat = findMat(guiaId);
+  const guiaUnit = custoMaterial(guiaId, `Guia lateral ${guia}`, "m", "guia");
   // golden: compGuia ≈ 2,85 m (altura total + folga, não só altura útil)
   const compGuia = round2(altura + 0.05);
 
@@ -281,31 +300,33 @@ export function calcularPorta(
     });
   };
 
-  // Lâmina: inclui se custo > 0 (catálogo seed pode ter 0)
-  if (lamina && lamina.custo > 0) {
-    push(lamina.nome, areaLamina, "m²", lamina.custo, "lamina");
-  }
+  push(lamina?.nome ?? "Lâmina selecionada", areaLamina, "m²",
+    custoMaterial(laminaId, laminaId, "m²", "lamina"), "lamina");
 
   push(motorNome, 1, "un", motorCusto, "motor");
   push(guiaMat?.nome || `Guia lateral ${guia}`, 2, "un", guiaUnit * compGuia, "guia");
 
   if (qtdTrava > 0) {
     const trava = findMat("trava_lamina");
-    push(trava?.nome || "Trava-lâminas", qtdTrava, "par", matCusto(trava, 4), "trava");
+    push(trava?.nome || "Trava-lâminas", qtdTrava, "par",
+      custoMaterial("trava_lamina", "Trava-lâminas", "par", "componente"), "trava");
   }
 
   if (orc.usarFitaPVC !== false) {
     const fita = findMat("pvc") || findMat("fita_pvc");
     // cenário documentado: 11,40 m para vão 3,50 × 2,80
     const compPVC = round2(larguraVao * 2 + altura * (11.4 - 7) / 2.8);
-    push(fita?.nome || "Fita PVC", 1, "m", matCusto(fita, 5) * compPVC, "fita");
+    push(fita?.nome || "Fita PVC", 1, "m",
+      custoMaterial(fita?.id ?? "pvc", "Fita PVC", "m", "componente") * compPVC, "fita");
   }
 
-  push(eixo.nome, 1, "m", 0, "eixo");
+  push(eixo.nome, comprimentoEixo, "m",
+    custoMaterial("eixo", "Eixo de aço", "m", "eixo"), "eixo");
 
   if (orc.usarSoleira !== false) {
     const s = findMat("soleira");
-    push(s?.nome || "Soleira", 1, "m", matCusto(s, 0) * larguraVao, "soleira");
+    push(s?.nome || "Soleira", 1, "m",
+      custoMaterial("soleira", "Soleira", "m", "componente") * larguraVao, "soleira");
   }
 
   if (orc.usarBorracha !== false) {
@@ -314,25 +335,28 @@ export function calcularPorta(
       b?.nome || "Borracha para soleira",
       1,
       "m",
-      matCusto(b, 6.05) * larguraVao,
+      custoMaterial("borracha_soleira", "Borracha para soleira", "m", "componente") * larguraVao,
       "borracha"
     );
   }
 
   if (orc.usarCentral !== false) {
     const c = findMat("central_220v");
-    push(c?.nome || "Central 220v + 2 controles", 1, "un", matCusto(c, 160), "eletrica");
+    push(c?.nome || "Central 220v + 2 controles", 1, "un",
+      custoMaterial("central_220v", "Central 220v + 2 controles", "un", "eletrica"), "eletrica");
   }
 
   if (orc.acabamento === "pintura" || orc.acabamento === "Pintura eletrostatica") {
     const p = findMat("pintura_m2") || findMat("pintura");
-    push(p?.nome || "Pintura eletrostática", areaLamina, "m²", matCusto(p, 95), "pintura");
+    push(p?.nome || "Pintura eletrostática", areaLamina, "m²",
+      custoMaterial(p?.id ?? "pintura_m2", "Pintura eletrostática", "m²", "pintura"), "pintura");
   }
 
   const tuboId = orc.tuboId || "tubo_40x40";
   const tubo = findMat(tuboId);
-  if (tubo && tubo.custo > 0) {
-    push(tubo.nome, (config.qtdTubo || 2) * altura, "m", tubo.custo, "tubo");
+  if (config.qtdTubo > 0) {
+    const nome = tubo?.nome ?? `Tubo de afastamento ${tuboId.replace(/^tubo_/, "")}`;
+    push(nome, config.qtdTubo * altura, "m", custoMaterial(tuboId, nome, "m", "tubo"), "tubo");
   }
 
   const custoMateriais = round2(bom.reduce((s, b) => s + b.custo, 0));
@@ -351,6 +375,8 @@ export function calcularPorta(
   const valorFinal = round4(valorVenda + imposto + comissao);
 
   return {
+    versaoApuracao: VERSAO_APURACAO_PORTA,
+    custosPendentes,
     area,
     areaLamina,
     ajusteCm,

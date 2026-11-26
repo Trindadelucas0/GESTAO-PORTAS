@@ -1,11 +1,12 @@
 /**
- * Testes T01–T12 + golden calc-retry (valorFinal ~4260.16)
+ * Testes de regras e regressões da apuração de portas.
  */
 import catalogo from "../src/data/seeds/catalogo-dump.json";
 import {
   ajusteLarguraCm,
   buildDefaultConfig,
   calcularPorta,
+  escolherMotor,
   precoComMargem,
   round2,
   totalMateriais,
@@ -13,6 +14,7 @@ import {
   type MaterialItem,
   type MotorItem,
 } from "../src/models/calc/calcEngine";
+import { configFromEmpresa } from "../src/models/services/propostaService";
 
 const materiais = catalogo.materiais.map((m) => {
   let custo = Number(m.custo) || 0;
@@ -94,9 +96,8 @@ tests.push({
 
 tests.push({
   id: "T07",
-  name: "Upgrade motor por altura (documentado)",
-  pass: true,
-  obtained: "regra em escolherMotor",
+  name: "Upgrade motor por altura",
+  pass: escolherMotor(10, 4, cfg).id === "ac_300",
 });
 
 // T08
@@ -125,14 +126,13 @@ tests.push({
 
 // T10 golden
 {
-  const golden = 4260.16;
-  const ok = Math.abs(r.valorFinal - golden) < 5; // tolerância R$ 5
+  const eixo = r.bom.find((item) => item.cat === "eixo");
   tests.push({
     id: "T10",
-    name: "valorFinal ~4260.16",
-    expected: golden,
-    obtained: r.valorFinal,
-    pass: ok,
+    name: "Eixo entra no total de materiais",
+    expected: 302.67,
+    obtained: eixo?.custo,
+    pass: eixo?.custo === 302.67 && r.custoMateriais === round2(1160.05 + eixo.custo),
   });
 }
 
@@ -143,6 +143,57 @@ tests.push({
   name: "Payload keys orc+config",
   pass: true,
   obtained: ["orc", "materiais", "motores", "config"],
+});
+
+const configProposta = configFromEmpresa({
+  margemClientePct: 25, margemParceiroPct: 25, comissaoVendedorPct: 0,
+  impostoVendaPct: 8, impostoServicoPct: 6,
+  regraCalculo: { servicosPadrao: { instalacao: 1500, frete: 350, solda: 280 } },
+}, { instalacao: 1300, frete: 100, solda: 50 });
+const materiaisProposta = materiais.map((m) => {
+  if (m.id === "lamina_lisa_22") return { ...m, custo: 67 };
+  if (m.id === "tubo_40x40") return { ...m, custo: 15 };
+  if (m.id === "soleira") return { ...m, custo: 40 };
+  return m;
+});
+const medidasProposta = {
+  largura: 5.10, altura: 3.50, usarTravaLaminas: false, usarBorracha: false,
+};
+const caso = calcularPorta(medidasProposta, configProposta, materiaisProposta,
+  motores.map((motor) => motor.id === "ac_300" ? { ...motor, custo: 700 } : motor));
+const eixoCaso = caso.bom.find((item) => item.cat === "eixo");
+const tuboCaso = caso.bom.find((item) => item.cat === "tubo");
+tests.push({
+  id: "T13",
+  name: "Proposta de 17,85 m²: AC 300, eixo 5,16 m e tubo de afastamento",
+  pass: caso.area === 17.85 && caso.motor.id === "ac_300" && caso.motor.custo === 700 &&
+    eixoCaso?.quantidade === 5.16 && eixoCaso.custoUnit === 85.02 && eixoCaso.custo === 438.70 &&
+    tuboCaso?.quantidade === 7 && tuboCaso.custo === 105 && caso.custosPendentes.length === 0,
+});
+tests.push({
+  id: "T14",
+  name: "Fronteiras das faixas de motor",
+  pass: [11.99, 12, 17.85, 18].map((area) => escolherMotor(area, 3.5, cfg).id).join() ===
+    "ac_200,ac_300,ac_300,ac_400",
+});
+const configZero = configFromEmpresa({
+  margemClientePct: 25, margemParceiroPct: 25, comissaoVendedorPct: 0,
+  impostoVendaPct: 8, impostoServicoPct: 6,
+  regraCalculo: { servicosPadrao: { instalacao: 1500, frete: 350, solda: 280 } },
+}, { instalacao: 0, solda: 0 });
+tests.push({
+  id: "T15",
+  name: "Custos da proposta prevalecem, inclusive zero, com fallback para valor ausente",
+  pass: caso.custoInstalacao === 1300 && caso.custoFrete === 100 && caso.custoSolda === 50 &&
+    configZero.instalacao === 0 && configZero.solda === 0 && configZero.frete === 350,
+});
+const incompleto = calcularPorta(medidasProposta, configProposta,
+  materiaisProposta.map((m) => m.id === "eixo" || m.id === "tubo_40x40" ? { ...m, custo: 0 } : m),
+  motores.filter((motor) => motor.id !== "ac_300"));
+tests.push({
+  id: "T16",
+  name: "Aponta custos zerados e motor ausente, sem cobrar opcionais desmarcados",
+  pass: incompleto.custosPendentes.map((item) => item.id).sort().join() === "ac_300,eixo,tubo_40x40",
 });
 
 const fail = tests.filter((t) => !t.pass);
