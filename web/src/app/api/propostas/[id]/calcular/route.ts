@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/models/db/prisma";
 import { exigirAcessoApi, exigirPermissao } from "@/lib/permissao";
 import { apurarPorta } from "@/models/services/propostaService";
+import { custosDasMedidas, valorOpcional } from "@/models/calc/mergeRegraCalculo";
 import { withApi } from "@/lib/apiError";
 
 function laminaIdFromLabel(label: string) {
@@ -40,12 +41,6 @@ const entrada = z.object({
     valor: z.number().finite().positive(),
   })).max(20).optional(),
 });
-
-function valorOpcional(valor: unknown) {
-  if (typeof valor !== "number" && (typeof valor !== "string" || !valor.trim())) return undefined;
-  const numero = Number(valor);
-  return Number.isFinite(numero) && numero >= 0 ? numero : undefined;
-}
 
 class ApuracaoAlterada extends Error {}
 
@@ -85,8 +80,19 @@ export const POST = withApi(async (
       const m = dados.medidas || {};
       const a = dados.acabamento || {};
       const acabamento = { ...a, ...body.data.extras };
-      const dadosAtualizados = body.data.extras
-        ? { ...((p.dados || {}) as Record<string, unknown>), acabamento }
+      const snapshot = p.calcSnapshot as { custoInstalacao?: unknown } | null;
+      const custosMedidas = custosDasMedidas(m, snapshot?.custoInstalacao);
+      const { soldaR, solda, ...medidas } = m;
+      const temSoldaLegada = soldaR !== undefined || solda !== undefined;
+      const dadosAtualizados = body.data.extras || temSoldaLegada
+        ? {
+            ...dados,
+            ...(body.data.extras ? { acabamento } : {}),
+            ...(temSoldaLegada ? { medidas: {
+              ...medidas,
+              ...(custosMedidas.custoFixo !== undefined ? { custoFixoR: custosMedidas.custoFixo } : {}),
+            } } : {}),
+          }
         : undefined;
       const largura = valorOpcional(m.larguraVaoM ?? m.largura);
       const altura = valorOpcional(m.alturaVaoM ?? m.altura);
@@ -109,11 +115,7 @@ export const POST = withApi(async (
           usarBorracha: acabamento.borrachaSoleira !== false,
           usarCentral: acabamento.central220v !== false,
         },
-        {
-          instalacao: valorOpcional(m.instalacaoR ?? m.instalacao),
-          frete: valorOpcional(m.freteR ?? m.frete),
-          solda: valorOpcional(m.soldaR ?? m.solda),
-        },
+        custosMedidas,
         db,
       );
 

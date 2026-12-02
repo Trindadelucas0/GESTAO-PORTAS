@@ -28,6 +28,7 @@ type Snap = {
   valorVenda?: number;
   custoMateriais?: number;
   custoSolda?: number;
+  custoFixo?: number;
   custoFrete?: number;
   custoInstalacao?: number;
   custoTotal?: number;
@@ -250,8 +251,10 @@ export default function ApuracaoPage() {
     );
   }
 
+  const regraAtual = snap?.versaoApuracao === VERSAO_APURACAO_PORTA;
+  const rotuloFabricacao = regraAtual ? "Custo de fabricação" : "Fabricação";
   const resumo: [string, number][] = snap ? [
-    ["Fabricação", snap.valorFabricacao],
+    [rotuloFabricacao, snap.valorFabricacao],
     ["Venda", snap.valorVenda],
     ["Custo materiais", snap.custoMateriais],
     ["Imposto", snap.imposto],
@@ -378,11 +381,13 @@ export default function ApuracaoPage() {
                 <Space orientation="vertical" size={8} style={{ width: "100%" }}>
                   {[
                     ["Materiais da composição", custoMateriais],
-                    ["Solda", custoSolda],
-                    ["Materiais + solda", custoBase],
-                    [`Materiais + solda com margem${typeof snap.margem === "number" ? ` (${snap.margem}%)` : ""}`, comMargem],
+                    ...(regraAtual ? [["Custo fixo", snap.custoFixo]] : [
+                      ["Solda", custoSolda],
+                      ["Materiais + solda", custoBase],
+                      [`Materiais + solda com margem${typeof snap.margem === "number" ? ` (${snap.margem}%)` : ""}`, comMargem],
+                    ]),
                     ["Frete", custoFrete],
-                    ["Fabricação", fabricacao],
+                    [rotuloFabricacao, fabricacao],
                     ["Instalação", custoInstalacao],
                     ["Venda", snap.valorVenda],
                     [`Comissão${typeof snap.comissaoPerc === "number" ? ` (${snap.comissaoPerc}%)` : ""}`, snap.comissao],
@@ -394,11 +399,11 @@ export default function ApuracaoPage() {
                       justify="space-between"
                       gap={12}
                       style={{
-                        paddingTop: index === 2 || index === 5 || index === rows.length - 1 ? 8 : 0,
+                        paddingTop: label === rotuloFabricacao || index === rows.length - 1 ? 8 : 0,
                         borderTop: index === 2 || index === 5 || index === rows.length - 1 ? "1px solid var(--border)" : undefined,
                       }}
                     >
-                      <Text type={index === 5 || index === rows.length - 1 ? undefined : "secondary"} strong={index === 5 || index === rows.length - 1}>
+                      <Text type={label === rotuloFabricacao || index === rows.length - 1 ? undefined : "secondary"} strong={label === rotuloFabricacao || index === rows.length - 1}>
                         {String(label)}
                       </Text>
                       <Text strong className="tabular" style={{ textAlign: "right" }}>
@@ -408,7 +413,9 @@ export default function ApuracaoPage() {
                   ))}
                 </Space>
                 <Text type="secondary" style={{ display: "block", marginTop: 12 }}>
-                  Fabricação = (materiais + solda) ÷ (1 − margem) + frete. Instalação é somada depois, na venda.
+                  {regraAtual
+                    ? "Custo de fabricação = materiais + custo fixo + frete."
+                    : "Regra anterior: fabricação = (materiais + solda) ÷ (1 − margem) + frete."} Instalação é somada depois, na venda.
                 </Text>
                 {custosZero.length ? (
                   <Alert

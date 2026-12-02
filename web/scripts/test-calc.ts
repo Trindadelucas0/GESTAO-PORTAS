@@ -15,6 +15,7 @@ import {
   type MotorItem,
 } from "../src/models/calc/calcEngine";
 import { configFromEmpresa } from "../src/models/services/propostaService";
+import { custosDasMedidas, custosPadrao } from "../src/models/calc/mergeRegraCalculo";
 
 const materiais = catalogo.materiais.map((m) => {
   let custo = Number(m.custo) || 0;
@@ -74,7 +75,7 @@ const r = calcularPorta(
     acabamento: "galvanizada",
     motorId: "ac_200",
   },
-  buildDefaultConfig({ instalacao: 1500, frete: 350, solda: 280 }),
+  buildDefaultConfig({ instalacao: 1500, frete: 350, custoFixo: 280 }),
   // golden API não cobrou lâmina (ou custo 0 no fluxo) — zera lâmina para alinhar BOM
   materiais.map((m) => (m.id === "lamina_lisa_22" ? { ...m, custo: 0 } : m)),
   motores
@@ -149,7 +150,7 @@ const configProposta = configFromEmpresa({
   margemClientePct: 25, margemParceiroPct: 25, comissaoVendedorPct: 0,
   impostoVendaPct: 8, impostoServicoPct: 6,
   regraCalculo: { servicosPadrao: { instalacao: 1500, frete: 350, solda: 280 } },
-}, { instalacao: 1300, frete: 100, solda: 50 });
+}, custosDasMedidas({ instalacaoR: 1300, freteR: 100, soldaR: 50 }));
 const materiaisProposta = materiais.map((m) => {
   if (m.id === "lamina_lisa_22") return { ...m, custo: 67 };
   if (m.id === "tubo_40x40") return { ...m, custo: 15 };
@@ -180,12 +181,12 @@ const configZero = configFromEmpresa({
   margemClientePct: 25, margemParceiroPct: 25, comissaoVendedorPct: 0,
   impostoVendaPct: 8, impostoServicoPct: 6,
   regraCalculo: { servicosPadrao: { instalacao: 1500, frete: 350, solda: 280 } },
-}, { instalacao: 0, solda: 0 });
+}, custosDasMedidas({ instalacaoR: 0, custoFixoR: 0, freteR: 0, soldaR: 50 }));
 tests.push({
   id: "T15",
   name: "Custos da proposta prevalecem, inclusive zero, com fallback para valor ausente",
-  pass: caso.custoInstalacao === 1300 && caso.custoFrete === 100 && caso.custoSolda === 50 &&
-    configZero.instalacao === 0 && configZero.solda === 0 && configZero.frete === 350,
+  pass: caso.custoInstalacao === 1300 && caso.custoFrete === 100 && caso.custoFixo === 50 &&
+    configZero.instalacao === 0 && configZero.custoFixo === 0 && configZero.frete === 0,
 });
 const incompleto = calcularPorta(medidasProposta, configProposta,
   materiaisProposta.map((m) => m.id === "eixo" || m.id === "tubo_40x40" ? { ...m, custo: 0 } : m),
@@ -194,6 +195,31 @@ tests.push({
   id: "T16",
   name: "Aponta custos zerados e motor ausente, sem cobrar opcionais desmarcados",
   pass: incompleto.custosPendentes.map((item) => item.id).sort().join() === "ac_300,eixo,tubo_40x40",
+});
+
+const configVenda = buildDefaultConfig({ custoFixo: 280, frete: 350, instalacao: 200 });
+const venda = calcularPorta(medidasProposta, configVenda, materiaisProposta, motores);
+const vendaParceiro = calcularPorta(
+  { ...medidasProposta, parceiro: true },
+  { ...configVenda, margem: 70, margemParceiro: 90 },
+  materiaisProposta,
+  motores,
+);
+tests.push({
+  id: "T17",
+  name: "Fabricação soma os custos, instalação entra na venda e percentuais mantêm a base",
+  pass: venda.valorFabricacao === round2(venda.custoMateriais + 280 + 350) &&
+    venda.valorVenda === round2(venda.valorFabricacao + 200) &&
+    venda.valorFinal === Math.round((venda.valorVenda + venda.comissao + venda.imposto) * 10000) / 10000 &&
+    vendaParceiro.valorFinal === venda.valorFinal,
+});
+const padraoLegado = custosPadrao({ solda: 127.5, frete: 0 });
+const padraoNovo = custosPadrao({ solda: 127.5, custoFixo: 0, frete: 31 });
+tests.push({
+  id: "T18",
+  name: "Padrão legado reaproveita Solda, mas Custo fixo explícito prevalece",
+  pass: padraoLegado.custoFixo === 127.5 && padraoLegado.frete === 0 &&
+    padraoNovo.custoFixo === 0 && padraoNovo.frete === 31 && cfg.instalacao === 0,
 });
 
 const fail = tests.filter((t) => !t.pass);

@@ -17,9 +17,30 @@ export type RegraCalculoJson = {
   tuboAfastamento?: { qtdPorPorta?: number };
   abaMergulhoCm?: Record<string, number>;
   freteConfigCalculo?: { forma?: string; taxa?: number };
-  servicosPadrao?: { instalacao?: number; frete?: number; solda?: number };
+  servicosPadrao?: { custoFixo?: number; frete?: number; solda?: number };
   [key: string]: unknown;
 };
+
+export function valorOpcional(valor: unknown) {
+  if (typeof valor !== "number" && (typeof valor !== "string" || !valor.trim())) return undefined;
+  const numero = Number(valor);
+  return Number.isFinite(numero) && numero >= 0 ? numero : undefined;
+}
+
+export function custosPadrao(servicos?: RegraCalculoJson["servicosPadrao"], base = buildDefaultConfig()) {
+  return {
+    custoFixo: valorOpcional(servicos?.custoFixo) ?? valorOpcional(servicos?.solda) ?? base.custoFixo,
+    frete: valorOpcional(servicos?.frete) ?? base.frete,
+  };
+}
+
+export function custosDasMedidas(m: Record<string, unknown>, instalacaoApurada?: unknown) {
+  return {
+    instalacao: valorOpcional(m.instalacaoR ?? m.instalacao) ?? valorOpcional(instalacaoApurada),
+    frete: valorOpcional(m.freteR ?? m.frete),
+    custoFixo: valorOpcional(m.custoFixoR ?? m.soldaR ?? m.solda),
+  };
+}
 
 export function mergeRegraCalculo(
   base: CalcConfig,
@@ -71,8 +92,6 @@ export function mergeRegraCalculo(
     }
   }
 
-  const serv = regra.servicosPadrao;
-
   return {
     ...base,
     motorFaixas,
@@ -83,9 +102,7 @@ export function mergeRegraCalculo(
     usarTravaLaminas: regra.usarTravaLaminas ?? base.usarTravaLaminas,
     larguraMaxEixo114: regra.larguraMaxEixo114mm ?? base.larguraMaxEixo114,
     qtdTubo: regra.tuboAfastamento?.qtdPorPorta ?? base.qtdTubo,
-    instalacao: serv?.instalacao ?? base.instalacao,
-    frete: serv?.frete ?? base.frete,
-    solda: serv?.solda ?? base.solda,
+    ...custosPadrao(regra.servicosPadrao, base),
   };
 }
 
@@ -116,9 +133,8 @@ export function regraFromConfig(config: CalcConfig, extra?: RegraCalculoJson): R
     larguraMaxEixo114mm: config.larguraMaxEixo114,
     tuboAfastamento: { qtdPorPorta: config.qtdTubo },
     servicosPadrao: {
-      instalacao: config.instalacao,
       frete: config.frete,
-      solda: config.solda,
+      custoFixo: config.custoFixo,
     },
     alturaMaxTesteiraM: Object.fromEntries(
       config.motorFaixas.map((f) => [String(f.cap), f.altMax])

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/models/db/prisma";
 import { exigirAcessoApi } from "@/lib/permissao";
 import { withApi } from "@/lib/apiError";
+import { custosPadrao } from "@/models/calc/mergeRegraCalculo";
 
 export const GET = withApi(async () => {
   const acesso = await exigirAcessoApi("Configurações");
@@ -18,7 +19,10 @@ export const PUT = withApi(async (req: Request) => {
   if (body.onlyRegra && body.regraCalculo) {
     const e = await prisma.empresaConfig.update({
       where: { id: 1 },
-      data: { regraCalculo: body.regraCalculo },
+      data: { regraCalculo: {
+        ...body.regraCalculo,
+        servicosPadrao: custosPadrao(body.regraCalculo.servicosPadrao),
+      } },
     });
     return NextResponse.json(e);
   }

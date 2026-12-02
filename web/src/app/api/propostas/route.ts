@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/models/db/prisma";
 import { exigirAcessoApi } from "@/lib/permissao";
 import { withApi } from "@/lib/apiError";
+import { custosDasMedidas, custosPadrao, type RegraCalculoJson } from "@/models/calc/mergeRegraCalculo";
 
 export const GET = withApi(async () => {
   const acesso = await exigirAcessoApi("Orçamentos");
@@ -33,13 +34,31 @@ export const POST = withApi(async (req: Request) => {
     clienteNome = c?.nome || "";
   }
 
+  const tipo = body.tipo || "peca_completa";
+  const dados = body.dados && typeof body.dados === "object" && !Array.isArray(body.dados)
+    ? body.dados
+    : {};
+  if (tipo !== "materiais" && tipo !== "servicos") {
+    const empresa = await prisma.empresaConfig.findUnique({ where: { id: 1 }, select: { regraCalculo: true } });
+    const regra = empresa?.regraCalculo as RegraCalculoJson | undefined;
+    const padrao = custosPadrao(regra?.servicosPadrao);
+    const medidas = dados.medidas || {};
+    const custos = custosDasMedidas(medidas);
+    dados.medidas = {
+      ...medidas,
+      custoFixoR: custos.custoFixo ?? padrao.custoFixo,
+      freteR: custos.frete ?? padrao.frete,
+      instalacaoR: custos.instalacao ?? 0,
+    };
+  }
+
   const proposta = await prisma.proposta.create({
     data: {
-      tipo: body.tipo || "peca_completa",
+      tipo,
       clienteId,
       clienteNome,
       userId: session.id,
-      dados: body.dados || {},
+      dados,
       status: "rascunho",
     },
   });

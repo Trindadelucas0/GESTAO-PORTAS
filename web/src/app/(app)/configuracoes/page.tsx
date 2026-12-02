@@ -240,7 +240,7 @@ export default function ConfiguracoesPage() {
     custos: percentField(
       "Comissão vendedor padrão",
       "comissaoVendedorPct",
-      "Instalação, frete e solda ficam no wizard da porta."
+      "Custo fixo e frete padrão ficam em Configurações de cálculo. A instalação é informada nas Medidas da proposta."
     ),
     imposto_venda: percentField("Imposto de venda", "impostoVendaPct"),
     imposto_servico: percentField(

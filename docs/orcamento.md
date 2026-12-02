@@ -18,7 +18,7 @@ Transformar medidas/itens em valorFinal confiável, PDF para cliente e trilha at
 2. Escolher tipo (Peça completa ou Revendedor)
 3. Selecionar **cliente cadastrado** (ou quick-create)
 4. Opcional: upload **logo do cliente**
-5. Preencher **Medidas** (vão, instalação, guia, lâmina, motor, eixo, frete, solda…)
+5. Preencher **Medidas**. Em **Custos extras**, revisar **Custo fixo** e **Frete** preenchidos a partir dos padrões e informar **Instalação** quando houver (começa em R$ 0).
 6. Preencher **Acabamento** (galvanizada/pintura, soleira, fita PVC…)
 7. Em **Apuração**, sistema calcula automaticamente (motor local)
 8. Revisar BOM + valorFinal no **resumo lateral**
@@ -35,7 +35,7 @@ Transformar medidas/itens em valorFinal confiável, PDF para cliente e trilha at
 
 ### Composição dos valores e retirada de extras
 
-- O card **Composição dos valores** mostra os custos e a cadeia até o valor final a partir do snapshot atual. A fórmula de fabricação é `(materiais + solda) ÷ (1 − margem) + frete`; a instalação é somada para chegar à venda, e comissão e imposto aparecem conforme os percentuais da apuração.
+- O card **Composição dos valores** mostra a regra usada na apuração salva. Na regra atual, custo de fabricação = materiais + custo fixo + frete. A instalação é somada para chegar à venda. Comissão e imposto são calculados sobre a venda.
 - Linhas do BOM com custo zero recebem um aviso. Confira se o valor zero é esperado ou se falta informar o custo em **Configurações → Materiais e Valores**.
 - Para retirar um extra opcional, use **Retirar** na linha do BOM. O servidor grava a opção de Acabamento e o recálculo na mesma transação. Se o cálculo falhar ou houver custos pendentes, a seleção não é alterada.
 - Motor, lâmina, guias, eixo e tubo não podem ser retirados por essa ação. Para incluir novamente um extra, clique em **Editar extras**, mude a opção em **Acabamento** e clique em **Ver apuração**.
@@ -115,10 +115,10 @@ O orçamento da Denara continua em `Proposta.dados`, `calcSnapshot` e `valorFina
 `rascunho` → `pronta` (após calcular) → `enviado` → `aprovada` | `recusada` | `expirada`
 
 ## Regras de negócio
-- `preco = custo / (1 - margem/100)` (cliente 25% ou parceiro 25%)
+- Para orçamentos só de materiais, `preco = custo / (1 - margem/100)` (cliente ou parceiro).
 - Largura efetiva = vão + matriz(instalação × guia)
 - Motor/eixo por faixas; offset eixo −4; trava a cada 7 lâminas
-- Cadeia: BOM → fabricação → venda (+inst/frete) → imposto → valorFinal
+- Cadeia de portas: materiais + custo fixo + frete → custo de fabricação → venda (+ instalação) → valor final (+ comissão e imposto).
 - Comissão vendedor 5% (config)
 - Imposto venda 8% · serviço 6%
 - Aprovar (gestão) gera OF + Venda + conta a receber

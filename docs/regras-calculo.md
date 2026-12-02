@@ -3,7 +3,9 @@
 Validado por prints + testes T01–T12 + resposta real `POST /api/calcular`  
 Arquivos: [`captures/testes-resultados.json`](captures/testes-resultados.json), [`captures/calc-retry.json`](captures/calc-retry.json).
 
-Desde a versão 1.6.3, a seção 4 descreve a referência histórica da API original. No Gestão Portas, a Apuração de portas usa a faixa de área e o limite de altura para selecionar o motor. O comprimento do eixo é a largura efetiva mais o ajuste configurado para o eixo, em metros. Seu custo é esse comprimento multiplicado pelo valor de **Eixo de aço** (`eixo`) no catálogo de Materiais e Valores. O tubo de afastamento tem linha e custo próprios. Instalação, frete e solda informados em **Medidas** têm prioridade sobre os padrões, incluindo zero. A ausência de custo positivo em um componente utilizado interrompe o cálculo até que o catálogo tenha o valor.
+A seção 4 descreve a referência histórica da API original. No Gestão Portas, a apuração atual usa **materiais + custo fixo + frete** para a fabricação, conforme a [documentação oficial](../DOCUMENTACAO-SISTEMA.md). A instalação é somada à venda, que é a base de imposto e comissão. Custo fixo e frete informados em **Medidas** têm prioridade sobre os padrões, incluindo zero.
+
+A apuração usa a faixa de área e o limite de altura para selecionar o motor. O custo do eixo é seu comprimento em metros multiplicado pelo valor de **Eixo de aço** (`eixo`) no catálogo de Materiais e Valores. O tubo de afastamento tem linha e custo próprios. A ausência de custo positivo em um componente utilizado interrompe o cálculo até que o catálogo tenha o valor.
 
 ---
 
@@ -45,7 +47,7 @@ Regras de UI (prints):
 - Margens **só** se alteram nesta aba; ficam ocultas nos orçamentos e em Materiais/Motores.
 - Cores da aba Empresa afetam menu/botões; **não** afetam PDF/etiquetas.
 
-**Instalação / frete / solda do orçamento de porta** são campos **editáveis no wizard Porta** (prints: **1500 / 350 / 280**). Não ficam na aba Custos. No POST `/calcular` devem ir em `config` (não em `orc`).
+No Gestão Portas, **Instalação**, **Frete** e **Custo fixo** são editáveis em **Medidas**. As capturas históricas abaixo utilizam os campos e valores da API original.
 
 Seed: [`captures/config-gerais-seed.json`](captures/config-gerais-seed.json).
 

@@ -27,7 +27,7 @@ export function configFromEmpresa(
     impostoServicoPct: number;
     regraCalculo: unknown;
   } | null,
-  servicos?: { instalacao?: number; frete?: number; solda?: number }
+  servicos?: { instalacao?: number; frete?: number; custoFixo?: number }
 ) {
   const regra = (empresa?.regraCalculo || null) as RegraCalculoJson | null;
 
@@ -44,13 +44,13 @@ export function configFromEmpresa(
     ...config,
     instalacao: servicos?.instalacao ?? config.instalacao,
     frete: servicos?.frete ?? config.frete,
-    solda: servicos?.solda ?? config.solda,
+    custoFixo: servicos?.custoFixo ?? config.custoFixo,
   };
 }
 
 export async function apurarPorta(
   orc: OrcInput,
-  servicos?: { instalacao?: number; frete?: number; solda?: number },
+  servicos?: { instalacao?: number; frete?: number; custoFixo?: number },
   db: Prisma.TransactionClient = prisma,
 ) {
   const { materiais, motores, empresa } = await loadCatalog(db);

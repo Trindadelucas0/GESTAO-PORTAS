@@ -55,7 +55,7 @@ export default function ConfigCalculoClient({
         body: JSON.stringify({ regraCalculo: regra, onlyRegra: true }),
       });
       if (res.ok) {
-        feedback.success("Regras salvas. Recalcule propostas em aberto na Apuração.");
+        feedback.success("Regras salvas. Revise os custos em Medidas antes de recalcular propostas em aberto.");
       } else {
         feedback.error("Erro ao salvar.");
       }
@@ -67,7 +67,7 @@ export default function ConfigCalculoClient({
   const motorFaixas = regra.motorFaixas || [];
   const eixoFaixas = regra.eixoFaixas || [];
   const matriz = (regra.ajustesLarguraCm || {}) as Record<string, Record<string, number>>;
-  const serv = regra.servicosPadrao || { instalacao: 1500, frete: 350, solda: 280 };
+  const serv = regra.servicosPadrao;
 
   const matrizRows: MatrizRow[] = Object.entries(matriz).map(([tipo, row]) => ({
     key: tipo,
@@ -360,43 +360,29 @@ export default function ConfigCalculoClient({
   const servicosTab = (
     <FormCard title="Serviços padrão do cálculo">
       <Row gutter={16} style={{ maxWidth: 560 }}>
-        <Col xs={24} sm={8}>
-          <Field label="Instalação R$">
+        <Col xs={24} sm={12}>
+          <Field label="Custo fixo R$">
             <InputNumber
-              value={Number(serv.instalacao ?? 1500)}
+              value={serv?.custoFixo}
               min={0}
               step={0.01}
               decimalSeparator=","
               onChange={(v) =>
-                setRegra({ ...regra, servicosPadrao: { ...serv, instalacao: Number(v ?? 0) } })
+                setRegra({ ...regra, servicosPadrao: { ...serv, custoFixo: Number(v ?? 0) } })
               }
               style={{ width: "100%" }}
             />
           </Field>
         </Col>
-        <Col xs={24} sm={8}>
+        <Col xs={24} sm={12}>
           <Field label="Frete R$">
             <InputNumber
-              value={Number(serv.frete ?? 350)}
+              value={serv?.frete}
               min={0}
               step={0.01}
               decimalSeparator=","
               onChange={(v) =>
                 setRegra({ ...regra, servicosPadrao: { ...serv, frete: Number(v ?? 0) } })
-              }
-              style={{ width: "100%" }}
-            />
-          </Field>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Field label="Solda R$">
-            <InputNumber
-              value={Number(serv.solda ?? 280)}
-              min={0}
-              step={0.01}
-              decimalSeparator=","
-              onChange={(v) =>
-                setRegra({ ...regra, servicosPadrao: { ...serv, solda: Number(v ?? 0) } })
               }
               style={{ width: "100%" }}
             />

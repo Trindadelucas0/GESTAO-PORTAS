@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.7.0 — Composição dos valores da apuração |
-| Última atualização | 26/11/2026 — Detalhamento de fabricação e retirada de extras opcionais |
+| Versão do sistema | 1.7.1 — Composição dos valores da apuração |
+| Última atualização | 02/12/2026 — Custo fixo e nova fórmula de fabricação |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.7.1 | 02/12/2026 | Fabricação soma materiais, custo fixo e frete. Instalação permanece separada e começa em zero. |
 | 1.7.0 | 26/11/2026 | Apuração detalha a composição dos valores, alerta componentes sem custo e permite retirar extras opcionais com recálculo atômico. |
 | 1.6.3 | 26/11/2026 | Apuração de portas seleciona motor pela área e altura, inclui o custo do eixo e informa custos de catálogo pendentes. |
 | 1.6.2 | 24/11/2026 | A logo enviada em Configurações → Empresa é salva imediatamente e aplicada em todas as superfícies; foi removido o fallback fixo da LH. |
@@ -56,6 +57,7 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 | Login e identidade visual | `/entrar` e telas autenticadas | `web/src/app/entrar/page.tsx`, `web/src/components/Brand.tsx`, `web/src/components/AppShell.tsx` |
 | Lista e exclusão de propostas | `/propostas` | `web/src/app/(app)/propostas/page.tsx` |
 | Apuração de portas | `/propostas/[id]/apuracao` | `web/src/app/(app)/propostas/[id]/apuracao/page.tsx`, `web/src/app/api/propostas/[id]/calcular/route.ts`, `web/src/models/calc/calcEngine.ts` |
+| Serviços padrão | `/configuracoes/calculo` | `web/src/app/(app)/configuracoes/calculo/page.tsx` |
 | Exclusão transacional | servidor | `web/src/models/services/excluirPropostaCompleta.ts` |
 | Produção | `/producao` | `web/src/app/(app)/producao/page.tsx` |
 | Expedição | `/expedicao` | `web/src/app/(app)/expedicao/page.tsx` |
@@ -72,11 +74,11 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 
 ### Apuração de portas
 
-A área do vão e o limite de altura determinam o motor. A composição usa o custo por metro de **Eixo de aço** em **Configurações → Materiais e Valores** e o comprimento calculado do eixo. Instalação, frete e solda informados em **Medidas** têm prioridade sobre os padrões, inclusive com valor zero.
+A área do vão e o limite de altura determinam o motor. A composição usa o custo por metro de **Eixo de aço** em **Configurações → Materiais e Valores** e o comprimento calculado do eixo. **Serviços padrão** define **Custo fixo** e **Frete**, usados para preencher novas propostas. Em **Medidas**, ambos são editáveis e aceitam zero. **Instalação** é preenchida na proposta e começa em R$ 0 para propostas novas.
 
 Quando um componente utilizado está sem custo válido, a Apuração mostra os itens pendentes e preserva o último total gravado. Quem tem acesso a **Configurações** pode informar o valor no próprio orçamento. O servidor grava o custo no catálogo junto com o novo cálculo. Veja [Regras de cálculo](docs/regras-calculo.md) e [Orçamentos](docs/orcamento.md).
 
-O card **Composição dos valores** detalha materiais, solda, margem, frete, fabricação, instalação, venda, comissão, imposto e total a partir da apuração salva. Itens do BOM com custo zero são destacados para conferência. Somente extras opcionais de **Acabamento** podem ser retirados da composição; a escolha e o novo cálculo são gravados juntos no servidor. Itens necessários não podem ser retirados. Em propostas enviadas, o recálculo requer confirmação; propostas finalizadas não permitem essa ação.
+O card **Composição dos valores** mostra materiais, custo fixo, frete, custo de fabricação, instalação, venda, comissão, imposto e total. Apurações antigas mantêm os valores e a fórmula original até o recálculo permitido. A Solda salva nas configurações ou em Medidas é reaproveitada como Custo fixo quando ainda não há valor no campo novo. Itens do BOM com custo zero são destacados para conferência. Somente extras opcionais de **Acabamento** podem ser retirados da composição. A escolha e o novo cálculo são gravados juntos no servidor. Em propostas enviadas, o recálculo requer confirmação. Propostas finalizadas não permitem essa ação.
 
 ### Dashboard de metas de vendas
 
@@ -124,7 +126,7 @@ O card **Composição dos valores** detalha materiais, solda, margem, frete, fab
 ## 7. Regras de negócio
 
 - A aprovação de uma proposta pode gerar OF, venda e título a receber.
-- Valor de fabricação = (custo de materiais + solda) ÷ (1 − margem) + frete. Instalação soma depois, no valor de venda; comissão e imposto seguem os percentuais registrados na apuração.
+- Custo de fabricação = materiais + custo fixo + frete. Venda = custo de fabricação + instalação. Comissão e imposto são calculados sobre a venda. A margem continua nas regras de preço de materiais.
 - Retirar extra opcional atualiza o acabamento, BOM e valores na mesma transação. Falha de cálculo não grava a nova seleção. Motor, lâmina, guias, eixo e tubo são itens protegidos.
 - Retirar linha no editor da proposta comercial altera somente o PDF; não altera a apuração usada para aprovação e produção.
 - A exclusão de proposta aprovada deve tratar esses registros como um único conjunto.
@@ -154,7 +156,7 @@ O card **Composição dos valores** detalha materiais, solda, margem, frete, fab
 
 Em **Orçamentos → Apuração**, clique em **Recalcular** para atualizar um orçamento antigo em aberto. Para propostas enviadas, confirme a atualização, revise a **Proposta comercial** e reenvie ao cliente. Se aparecer **Custos pendentes**, use **Informar custos → Salvar custo e recalcular** com permissão de Configurações.
 
-Na mesma tela, consulte **Composição dos valores** para ver como materiais, solda, margem, frete, instalação, comissão e imposto formam o total. Custos zerados no BOM aparecem em um aviso para conferência. Para retirar um extra opcional, use **Retirar** na linha correspondente; para restaurá-lo, clique em **Editar extras**, altere a opção em **Acabamento** e use **Ver apuração**. Em propostas enviadas, confirme o recálculo e revise a proposta comercial antes de reenviar. Retirar uma linha em **Proposta comercial** afeta somente o PDF.
+Quem tem acesso a **Configurações** pode editar **Custo fixo** e **Frete** em **Regras de cálculo → Serviços padrão → Salvar regras**. Na proposta, revise os três valores em **Medidas → Custos extras** e confira o resultado em **Apuração → Composição dos valores**. Para retirar um extra opcional, use **Retirar** na linha correspondente. Para restaurá-lo, clique em **Editar extras**, altere a opção em **Acabamento** e use **Ver apuração**. Em propostas enviadas, confirme o recálculo e revise a proposta comercial antes de reenviar. Retirar uma linha em **Proposta comercial** afeta somente o PDF.
 
 Ao abrir o endereço do sistema, confirme a marca **Gestão Portas** acima do formulário de login. Depois de entrar, acesse **Configurações gerais → Empresa → Logo da empresa** e use **Enviar logo** ou **Trocar logo**. O envio salva a imagem imediatamente e atualiza o menu, os cantos inferiores, a ficha, o orçamento público e os documentos. Nos orçamentos enviados, a empresa continua em destaque e **Gerado por Gestão Portas** aparece apenas como assinatura discreta. Uma logo própria da proposta continua tendo prioridade somente naquele documento.
 

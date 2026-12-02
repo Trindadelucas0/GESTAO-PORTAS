@@ -29,7 +29,7 @@ export type CalcConfig = {
   impostoServico: number;
   instalacao: number;
   frete: number;
-  solda: number;
+  custoFixo: number;
   offsetEixoCm: number;
   travaACada: number;
   usarTravaLaminas: boolean;
@@ -74,9 +74,9 @@ export function buildDefaultConfig(overrides: Partial<CalcConfig> = {}): CalcCon
     comissaoPadrao: configGeraisSeed.custos.comissaoVendedorPadraoPct,
     impostoVenda: configGeraisSeed.impostoVendaPct,
     impostoServico: configGeraisSeed.impostoServicoPct,
-    instalacao: 1500,
+    instalacao: 0,
     frete: 350,
-    solda: 280,
+    custoFixo: 280,
     offsetEixoCm: configCalculoSeed.offsetEixoCm,
     travaACada: configCalculoSeed.travaACada,
     usarTravaLaminas: configCalculoSeed.usarTravaLaminas,
@@ -175,7 +175,7 @@ export function escolherEixo(
   return faixa;
 }
 
-export const VERSAO_APURACAO_PORTA = 2;
+export const VERSAO_APURACAO_PORTA = 3;
 
 export type CustoPendente = {
   tipo: "material" | "motor";
@@ -205,7 +205,7 @@ export type OrcInput = {
 };
 
 /**
- * Serviços (instalacao/frete/solda) vêm de config — ver calc-probe-fields.json
+ * Os custos da proposta chegam na configuração efetiva da porta.
  */
 export function calcularPorta(
   orc: OrcInput,
@@ -272,7 +272,6 @@ export function calcularPorta(
   const lamina = findMat(laminaId);
   const areaLamina = round2(larguraVao * altura); // API usou largura vão no golden
 
-  const margem = orc.parceiro ? config.margemParceiro : config.margem;
   const bom: Array<{
     desc: string;
     quantidade: number;
@@ -360,15 +359,11 @@ export function calcularPorta(
   }
 
   const custoMateriais = round2(bom.reduce((s, b) => s + b.custo, 0));
-  // serviços em config (probe)
-  const custoSolda = Number(config.solda) || 0;
+  const custoFixo = config.custoFixo;
   const custoFrete = Number(config.frete) || 0;
   const custoInstalacao = Number(config.instalacao) || 0;
 
-  // regras-calculo.md §4
-  const valorFabricacao = round4(
-    (custoMateriais + custoSolda) / (1 - margem / 100) + custoFrete
-  );
+  const valorFabricacao = round4(custoMateriais + custoFixo + custoFrete);
   const valorVenda = round4(valorFabricacao + custoInstalacao);
   const comissao = round4(valorVenda * (config.comissaoPadrao / 100));
   const imposto = round4(valorVenda * (config.impostoVenda / 100));
@@ -390,10 +385,10 @@ export function calcularPorta(
     eixo,
     bom,
     custoMateriais,
-    custoSolda,
+    custoFixo,
     custoFrete,
     custoInstalacao,
-    custoTotal: round2(custoMateriais + custoSolda),
+    custoTotal: valorFabricacao,
     valorFabricacao,
     valorVenda,
     comissao,
@@ -401,7 +396,6 @@ export function calcularPorta(
     imposto,
     impostoPerc: config.impostoVenda,
     valorFinal,
-    margem,
   };
 }
 

@@ -15,9 +15,7 @@
       "qtdPortas": 1,
       "ladoMotor": "Direito",
       "lamina": "Chapa 22 Fechada",
-      "instalacaoR": 1500,
-      "freteR": 350,
-      "soldaR": 280
+      "instalacaoR": 0
     },
     "posicaoEixoOpcoes": [
       "Aparente (porta diminui)",

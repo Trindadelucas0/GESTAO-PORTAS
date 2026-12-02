@@ -5,6 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { Button, Col, InputNumber, Row, Select, Space } from "antd";
 import { WizardShell, WizardActions } from "@/components/propostas/WizardShell";
 import { Field, FormSection } from "@/components/patterns";
+import { useFeedback } from "@/lib/feedback";
+import { custosDasMedidas } from "@/models/calc/mergeRegraCalculo";
 import wizard from "@/data/seeds/wizard-porta-seed.json";
 
 type Medidas = {
@@ -18,8 +20,8 @@ type Medidas = {
   ladoMotor: string;
   lamina: string;
   instalacaoR: number;
-  freteR: number;
-  soldaR: number;
+  freteR?: number;
+  custoFixoR?: number;
 };
 
 const opts = (list: readonly (string | number)[]) =>
@@ -28,6 +30,7 @@ const opts = (list: readonly (string | number)[]) =>
 export default function MedidasPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { message } = useFeedback();
   const [m, setM] = useState<Medidas>({
     larguraVaoM: wizard.porta.casoPrint.larguraVaoM,
     alturaVaoM: wizard.porta.casoPrint.alturaVaoM,
@@ -38,30 +41,52 @@ export default function MedidasPage() {
     qtdPortas: 1,
     ladoMotor: "Direito",
     lamina: "Chapa 22 Fechada",
-    instalacaoR: 1500,
-    freteR: 350,
-    soldaR: 280,
+    instalacaoR: 0,
   });
   const [loading, setLoading] = useState(false);
+  const [carregada, setCarregada] = useState(false);
 
   useEffect(() => {
+    let ativa = true;
+    setCarregada(false);
     fetch(`/api/propostas/${id}`)
-      .then((r) => r.json())
-      .then((p) => {
-        if (p?.dados?.medidas) setM((prev) => ({ ...prev, ...p.dados.medidas }));
+      .then((r) => {
+        if (!r.ok) throw new Error();
+        return r.json();
       })
-      .catch(() => {});
-  }, [id]);
+      .then((p) => {
+        if (!ativa) return;
+        const dadosMedidas = p?.dados?.medidas ?? {};
+        const { soldaR, solda, frete, ...medidas } = dadosMedidas;
+        const custos = custosDasMedidas(dadosMedidas, p?.calcSnapshot?.custoInstalacao);
+        setM((prev) => ({
+          ...prev,
+          ...medidas,
+          instalacaoR: custos.instalacao ?? 0,
+          freteR: custos.frete,
+          custoFixoR: custos.custoFixo,
+        }));
+        setCarregada(true);
+      })
+      .catch(() => { if (ativa) message.error("Não foi possível carregar as medidas."); });
+    return () => { ativa = false; };
+  }, [id, message]);
 
   async function salvarContinuar() {
     setLoading(true);
-    await fetch(`/api/propostas/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dadosPatch: { medidas: m } }),
-    });
-    setLoading(false);
-    router.push(`/propostas/${id}/acabamento`);
+    try {
+      const res = await fetch(`/api/propostas/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dadosPatch: { medidas: m } }),
+      });
+      if (!res.ok) throw new Error();
+      router.push(`/propostas/${id}/acabamento`);
+    } catch {
+      message.error("Não foi possível salvar as medidas.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   function set<K extends keyof Medidas>(key: K, value: Medidas[K]) {
@@ -210,20 +235,22 @@ export default function MedidasPage() {
                 min={0}
                 step={0.01}
                 decimalSeparator=","
-                value={m.freteR}
-                onChange={(v) => set("freteR", Number(v ?? 0))}
+                value={m.freteR ?? null}
+                placeholder="Usar padrão"
+                onChange={(v) => set("freteR", v ?? undefined)}
                 style={{ width: "100%" }}
               />
             </Field>
           </Col>
           <Col xs={24} md={8}>
-            <Field label="Solda (R$)">
+            <Field label="Custo fixo (R$)">
               <InputNumber
                 min={0}
                 step={0.01}
                 decimalSeparator=","
-                value={m.soldaR}
-                onChange={(v) => set("soldaR", Number(v ?? 0))}
+                value={m.custoFixoR ?? null}
+                placeholder="Usar padrão"
+                onChange={(v) => set("custoFixoR", v ?? undefined)}
                 style={{ width: "100%" }}
               />
             </Field>
@@ -234,7 +261,7 @@ export default function MedidasPage() {
       <WizardActions>
         <Button onClick={() => router.push("/propostas/nova")}>Voltar</Button>
         <Space style={{ marginInlineStart: "auto" }}>
-          <Button type="primary" loading={loading} onClick={() => void salvarContinuar()}>
+          <Button type="primary" disabled={!carregada} loading={loading} onClick={() => void salvarContinuar()}>
             Continuar
           </Button>
         </Space>
