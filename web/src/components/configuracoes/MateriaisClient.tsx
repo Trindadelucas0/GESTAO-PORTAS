@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AutoComplete, Button, Col, Input, InputNumber, Row, Segmented, Tag, Typography } from "antd";
+import { AutoComplete, Button, Checkbox, Col, Input, InputNumber, Row, Segmented, Tag, Typography } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { Field } from "@/components/patterns";
 import {
@@ -39,6 +39,7 @@ export type MotorRow = {
   tipo: string;
   cap: number;
   custo: number;
+  central220vInclusa: boolean;
 };
 
 export type ActionResult = { ok: boolean; error?: string };
@@ -312,6 +313,11 @@ function MotorForm({
               style={{ width: "100%" }}
             />
           </Field>
+        </Col>
+        <Col span={24} style={{ marginBottom: 16 }}>
+          <Checkbox name="central220vInclusa" defaultChecked={editando?.central220vInclusa}>
+            Central 220 V inclusa no kit
+          </Checkbox>
         </Col>
         <PrecoFields
           custoInicial={editando?.custo ?? 0}

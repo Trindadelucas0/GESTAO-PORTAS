@@ -39,6 +39,7 @@ type Snap = {
   comissaoPerc?: number;
   bom: BomItem[];
   motor?: { nome: string };
+  central220vInclusa?: boolean;
   eixo?: { nome: string };
 };
 
@@ -251,7 +252,7 @@ export default function ApuracaoPage() {
     );
   }
 
-  const regraAtual = snap?.versaoApuracao === VERSAO_APURACAO_PORTA;
+  const regraAtual = (snap?.versaoApuracao ?? 0) >= 3;
   const rotuloFabricacao = regraAtual ? "Custo de fabricação" : "Fabricação";
   const resumo: [string, number][] = snap ? [
     [rotuloFabricacao, snap.valorFabricacao],
@@ -348,6 +349,7 @@ export default function ApuracaoPage() {
               }}
             >
               {snap.motor?.nome || "—"} · {snap.eixo?.nome || "—"}
+              {snap.central220vInclusa && " · Central 220 V inclusa no kit"}
             </Text>
 
             {status !== "aprovada" ? (

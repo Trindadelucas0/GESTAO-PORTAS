@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.7.1 — Composição dos valores da apuração |
-| Última atualização | 02/12/2026 — Custo fixo e nova fórmula de fabricação |
+| Versão do sistema | 1.7.2 — Composição dos valores da apuração |
+| Última atualização | 02/12/2026 — Apuração de múltiplas portas e proposta comercial |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.7.2 | 02/12/2026 | Apuração totaliza materiais por porta e custos extras por pedido. Inclui metalão por barra, central inclusa no kit e subtotal sugerido pela apuração. |
 | 1.7.1 | 02/12/2026 | Fabricação soma materiais, custo fixo e frete. Instalação permanece separada e começa em zero. |
 | 1.7.0 | 26/11/2026 | Apuração detalha a composição dos valores, alerta componentes sem custo e permite retirar extras opcionais com recálculo atômico. |
 | 1.6.3 | 26/11/2026 | Apuração de portas seleciona motor pela área e altura, inclui o custo do eixo e informa custos de catálogo pendentes. |
@@ -77,6 +78,8 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 A área do vão e o limite de altura determinam o motor. A composição usa o custo por metro de **Eixo de aço** em **Configurações → Materiais e Valores** e o comprimento calculado do eixo. **Serviços padrão** define **Custo fixo** e **Frete**, usados para preencher novas propostas. Em **Medidas**, ambos são editáveis e aceitam zero. **Instalação** é preenchida na proposta e começa em R$ 0 para propostas novas.
 
 Quando um componente utilizado está sem custo válido, a Apuração mostra os itens pendentes e preserva o último total gravado. Quem tem acesso a **Configurações** pode informar o valor no próprio orçamento. O servidor grava o custo no catálogo junto com o novo cálculo. Veja [Regras de cálculo](docs/regras-calculo.md) e [Orçamentos](docs/orcamento.md).
+
+**Medidas → Qtd. de portas** dimensiona os materiais da proposta. A escolha do motor e do eixo usa as dimensões de cada porta. Custo fixo, frete e instalação são valores do pedido inteiro. O metalão de recuo 40×30 chapa 18 é comprado em barras de 6 m, sem emendas. A opção **Central 220 V inclusa no kit**, no cadastro do motor, impede a cobrança avulsa.
 
 O card **Composição dos valores** mostra materiais, custo fixo, frete, custo de fabricação, instalação, venda, comissão, imposto e total. Apurações antigas mantêm os valores e a fórmula original até o recálculo permitido. A Solda salva nas configurações ou em Medidas é reaproveitada como Custo fixo quando ainda não há valor no campo novo. Itens do BOM com custo zero são destacados para conferência. Somente extras opcionais de **Acabamento** podem ser retirados da composição. A escolha e o novo cálculo são gravados juntos no servidor. Em propostas enviadas, o recálculo requer confirmação. Propostas finalizadas não permitem essa ação.
 
@@ -155,6 +158,8 @@ O card **Composição dos valores** mostra materiais, custo fixo, frete, custo d
 ## 8. Como usar o sistema (guia do dia a dia)
 
 Em **Orçamentos → Apuração**, clique em **Recalcular** para atualizar um orçamento antigo em aberto. Para propostas enviadas, confirme a atualização, revise a **Proposta comercial** e reenvie ao cliente. Se aparecer **Custos pendentes**, use **Informar custos → Salvar custo e recalcular** com permissão de Configurações.
+
+Após alterar a quantidade em **Medidas**, recalcule na **Apuração**. Na **Proposta comercial**, a sugestão usa a quantidade e o total calculados. Se o documento já estiver salvo, use **Trazer da apuração** para atualizar a sugestão e revise os ajustes comerciais antes de salvar.
 
 Quem tem acesso a **Configurações** pode editar **Custo fixo** e **Frete** em **Regras de cálculo → Serviços padrão → Salvar regras**. Na proposta, revise os três valores em **Medidas → Custos extras** e confira o resultado em **Apuração → Composição dos valores**. Para retirar um extra opcional, use **Retirar** na linha correspondente. Para restaurá-lo, clique em **Editar extras**, altere a opção em **Acabamento** e use **Ver apuração**. Em propostas enviadas, confirme o recálculo e revise a proposta comercial antes de reenviar. Retirar uma linha em **Proposta comercial** afeta somente o PDF.
 

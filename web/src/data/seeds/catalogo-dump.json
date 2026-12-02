@@ -102,6 +102,13 @@
       "custo": 0
     },
     {
+      "id": "tubo_40x30",
+      "nome": "Metalão de recuo 40×30 chapa 18",
+      "cat": "tubo",
+      "unidade": "barra",
+      "custo": 0
+    },
+    {
       "id": "tubo_40x60",
       "nome": "Tubo afastamento 40×60",
       "cat": "tubo",

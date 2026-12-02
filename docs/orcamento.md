@@ -35,6 +35,10 @@ Transformar medidas/itens em valorFinal confiável, PDF para cliente e trilha at
 
 ### Composição dos valores e retirada de extras
 
+- Em **Medidas**, informe a quantidade de portas idênticas e os custos extras do pedido inteiro. Confira na **Apuração** os motores em unidades, os materiais lineares em metros e o metalão de recuo 40×30 chapa 18 em barras de 6 m.
+- Em **Configurações → Materiais e Valores → Motores**, marque **Central 220 V inclusa no kit** quando o kit já incluir a central. A Apuração informa a inclusão e a central avulsa sai da composição.
+- Em **Proposta comercial**, a sugestão usa a quantidade da Apuração e fecha o subtotal até o centavo. Se a quantidade de Medidas divergir da última Apuração, recalcule antes de gerar a sugestão. Documentos salvos podem ser atualizados com **Trazer da apuração**, com gravação somente ao salvar.
+
 - O card **Composição dos valores** mostra a regra usada na apuração salva. Na regra atual, custo de fabricação = materiais + custo fixo + frete. A instalação é somada para chegar à venda. Comissão e imposto são calculados sobre a venda.
 - Linhas do BOM com custo zero recebem um aviso. Confira se o valor zero é esperado ou se falta informar o custo em **Configurações → Materiais e Valores**.
 - Para retirar um extra opcional, use **Retirar** na linha do BOM. O servidor grava a opção de Acabamento e o recálculo na mesma transação. Se o cálculo falhar ou houver custos pendentes, a seleção não é alterada.

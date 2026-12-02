@@ -15,6 +15,7 @@ export const MATERIAIS_DO_CALCULO: string[] = [
   "guia_9",
   "guia_12",
   "tubo_40x40",
+  "tubo_40x30",
   "tubo_40x60",
   "tubo_40x80",
   "trava_lamina",

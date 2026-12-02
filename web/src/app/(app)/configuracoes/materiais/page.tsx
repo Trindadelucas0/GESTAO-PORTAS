@@ -34,7 +34,7 @@ async function criarMaterial(formData: FormData): Promise<Resultado> {
       id,
       nome,
       categoria: texto(formData, "categoria"),
-      unidade: texto(formData, "unidade") || "un",
+      unidade: id === "tubo_40x30" ? "barra" : texto(formData, "unidade") || "un",
       custo: parseNumero(formData.get("custo")),
     },
   });
@@ -58,7 +58,7 @@ async function atualizarMaterial(id: string, formData: FormData): Promise<Result
     data: {
       nome,
       categoria: texto(formData, "categoria"),
-      unidade: texto(formData, "unidade") || "un",
+      unidade: id === "tubo_40x30" ? "barra" : texto(formData, "unidade") || "un",
       custo: parseNumero(formData.get("custo")),
     },
   });
@@ -102,6 +102,7 @@ async function criarMotor(formData: FormData): Promise<Resultado> {
       tipo: texto(formData, "tipo") || "AC",
       cap: Math.max(0, Math.round(parseNumero(formData.get("cap")))),
       custo: parseNumero(formData.get("custo")),
+      central220vInclusa: formData.get("central220vInclusa") === "on",
     },
   });
   revalidatePath(PATH);
@@ -126,6 +127,7 @@ async function atualizarMotor(id: string, formData: FormData): Promise<Resultado
       tipo: texto(formData, "tipo") || "AC",
       cap: Math.max(0, Math.round(parseNumero(formData.get("cap")))),
       custo: parseNumero(formData.get("custo")),
+      central220vInclusa: formData.get("central220vInclusa") === "on",
     },
   });
   revalidatePath(PATH);

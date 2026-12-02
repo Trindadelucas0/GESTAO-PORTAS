@@ -19,7 +19,30 @@ export type MotorItem = {
   tipo: string;
   cap: number;
   custo: number;
+  central220vInclusa?: boolean;
 };
+
+export const NOME_METALAO_40X30 = "Metalão de recuo 40×30 chapa 18";
+const COMPRIMENTO_BARRA_METALAO_M = 6;
+
+export class EntradaApuracaoInvalida extends Error {}
+
+export function quantidadePortas(valor: unknown): number {
+  if (valor === undefined) return 1;
+  const quantidade = typeof valor === "string" && /^\d+$/.test(valor.trim()) ? Number(valor) : valor;
+  if (typeof quantidade !== "number" || !Number.isSafeInteger(quantidade) || quantidade < 1) {
+    throw new EntradaApuracaoInvalida("Informe uma quantidade inteira e positiva em Medidas → Qtd. de portas.");
+  }
+  return quantidade;
+}
+
+export function tuboIdFromLabel(label: string) {
+  const formato = label.replaceAll("×", "x").toLowerCase();
+  if (formato.includes("40x30")) return "tubo_40x30";
+  if (formato.includes("40x60")) return "tubo_40x60";
+  if (formato.includes("40x80")) return "tubo_40x80";
+  return "tubo_40x40";
+}
 
 export type CalcConfig = {
   margem: number;
@@ -175,7 +198,7 @@ export function escolherEixo(
   return faixa;
 }
 
-export const VERSAO_APURACAO_PORTA = 3;
+export const VERSAO_APURACAO_PORTA = 4;
 
 export type CustoPendente = {
   tipo: "material" | "motor";
@@ -187,6 +210,7 @@ export type CustoPendente = {
 };
 
 export type OrcInput = {
+  qtdPortas?: number;
   largura: number;
   altura: number;
   guia?: number;
@@ -215,6 +239,7 @@ export function calcularPorta(
 ) {
   const larguraVao = Number(orc.largura) || 0;
   const altura = Number(orc.altura) || 0;
+  const qtdPortas = quantidadePortas(orc.qtdPortas);
   const guia = Number(orc.guia) || 7;
   const area = round2(larguraVao * altura);
   const ajusteCm = ajusteLarguraCm(orc.tipoInstalacao || "atras_vao", guia, config);
@@ -227,6 +252,7 @@ export function calcularPorta(
   }
   const motorDb = motores.find((m) => m.id === motorFaixa.id);
   const motorNome = motorDb?.nome ?? motorFaixa.nome;
+  const central220vInclusa = motorDb?.central220vInclusa === true;
   const custosPendentes: CustoPendente[] = [];
   function custoCatalogo(valor: number | undefined, item: CustoPendente) {
     if (valor !== undefined && Number.isFinite(valor) && valor > 0) return valor;
@@ -288,10 +314,11 @@ export function calcularPorta(
     custoUnit: number,
     cat: string
   ) => {
-    const custo = round2(qty * custoUnit);
+    const quantidade = round2(qty);
+    const custo = round2(quantidade * custoUnit);
     bom.push({
       desc,
-      quantidade: round2(qty),
+      quantidade,
       unidade,
       custoUnit,
       custo,
@@ -299,15 +326,15 @@ export function calcularPorta(
     });
   };
 
-  push(lamina?.nome ?? "Lâmina selecionada", areaLamina, "m²",
+  push(lamina?.nome ?? "Lâmina selecionada", areaLamina * qtdPortas, "m²",
     custoMaterial(laminaId, laminaId, "m²", "lamina"), "lamina");
 
-  push(motorNome, 1, "un", motorCusto, "motor");
-  push(guiaMat?.nome || `Guia lateral ${guia}`, 2, "un", guiaUnit * compGuia, "guia");
+  push(motorNome, qtdPortas, "un", motorCusto, "motor");
+  push(guiaMat?.nome || `Guia lateral ${guia}`, 2 * compGuia * qtdPortas, "m", guiaUnit, "guia");
 
   if (qtdTrava > 0) {
     const trava = findMat("trava_lamina");
-    push(trava?.nome || "Trava-lâminas", qtdTrava, "par",
+    push(trava?.nome || "Trava-lâminas", qtdTrava * qtdPortas, "par",
       custoMaterial("trava_lamina", "Trava-lâminas", "par", "componente"), "trava");
   }
 
@@ -315,47 +342,59 @@ export function calcularPorta(
     const fita = findMat("pvc") || findMat("fita_pvc");
     // cenário documentado: 11,40 m para vão 3,50 × 2,80
     const compPVC = round2(larguraVao * 2 + altura * (11.4 - 7) / 2.8);
-    push(fita?.nome || "Fita PVC", 1, "m",
-      custoMaterial(fita?.id ?? "pvc", "Fita PVC", "m", "componente") * compPVC, "fita");
+    push(fita?.nome || "Fita PVC", compPVC * qtdPortas, "m",
+      custoMaterial(fita?.id ?? "pvc", "Fita PVC", "m", "componente"), "fita");
   }
 
-  push(eixo.nome, comprimentoEixo, "m",
+  push(eixo.nome, comprimentoEixo * qtdPortas, "m",
     custoMaterial("eixo", "Eixo de aço", "m", "eixo"), "eixo");
 
   if (orc.usarSoleira !== false) {
     const s = findMat("soleira");
-    push(s?.nome || "Soleira", 1, "m",
-      custoMaterial("soleira", "Soleira", "m", "componente") * larguraVao, "soleira");
+    push(s?.nome || "Soleira", larguraVao * qtdPortas, "m",
+      custoMaterial("soleira", "Soleira", "m", "componente"), "soleira");
   }
 
   if (orc.usarBorracha !== false) {
     const b = findMat("borracha_soleira");
     push(
       b?.nome || "Borracha para soleira",
-      1,
+      larguraVao * qtdPortas,
       "m",
-      custoMaterial("borracha_soleira", "Borracha para soleira", "m", "componente") * larguraVao,
+      custoMaterial("borracha_soleira", "Borracha para soleira", "m", "componente"),
       "borracha"
     );
   }
 
-  if (orc.usarCentral !== false) {
+  if (!central220vInclusa && orc.usarCentral !== false) {
     const c = findMat("central_220v");
-    push(c?.nome || "Central 220v + 2 controles", 1, "un",
+    push(c?.nome || "Central 220v + 2 controles", qtdPortas, "un",
       custoMaterial("central_220v", "Central 220v + 2 controles", "un", "eletrica"), "eletrica");
   }
 
   if (orc.acabamento === "pintura" || orc.acabamento === "Pintura eletrostatica") {
     const p = findMat("pintura_m2") || findMat("pintura");
-    push(p?.nome || "Pintura eletrostática", areaLamina, "m²",
+    push(p?.nome || "Pintura eletrostática", areaLamina * qtdPortas, "m²",
       custoMaterial(p?.id ?? "pintura_m2", "Pintura eletrostática", "m²", "pintura"), "pintura");
   }
 
   const tuboId = orc.tuboId || "tubo_40x40";
   const tubo = findMat(tuboId);
   if (config.qtdTubo > 0) {
-    const nome = tubo?.nome ?? `Tubo de afastamento ${tuboId.replace(/^tubo_/, "")}`;
-    push(nome, config.qtdTubo * altura, "m", custoMaterial(tuboId, nome, "m", "tubo"), "tubo");
+    if (tuboId === "tubo_40x30") {
+      if (tubo && tubo.unidade !== "barra") {
+        throw new EntradaApuracaoInvalida("Revise o preço por barra do metalão 40×30 em Materiais e Valores.");
+      }
+      if (altura > COMPRIMENTO_BARRA_METALAO_M) {
+        throw new EntradaApuracaoInvalida("O montante do metalão 40×30 excede a barra de 6 m. Revise a altura ou o tubo selecionado.");
+      }
+      const pecasPorBarra = Math.floor(COMPRIMENTO_BARRA_METALAO_M / altura);
+      const barras = Math.ceil((config.qtdTubo * qtdPortas) / pecasPorBarra);
+      push(NOME_METALAO_40X30, barras, "barra", custoMaterial(tuboId, NOME_METALAO_40X30, "barra", "tubo"), "tubo");
+    } else {
+      const nome = tubo?.nome ?? `Tubo de afastamento ${tuboId.replace(/^tubo_/, "")}`;
+      push(nome, config.qtdTubo * altura * qtdPortas, "m", custoMaterial(tuboId, nome, "m", "tubo"), "tubo");
+    }
   }
 
   const custoMateriais = round2(bom.reduce((s, b) => s + b.custo, 0));
@@ -371,6 +410,8 @@ export function calcularPorta(
 
   return {
     versaoApuracao: VERSAO_APURACAO_PORTA,
+    qtdPortas,
+    central220vInclusa,
     custosPendentes,
     area,
     areaLamina,

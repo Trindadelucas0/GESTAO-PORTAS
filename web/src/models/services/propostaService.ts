@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import {
   buildDefaultConfig,
   calcularPorta,
+  tuboIdFromLabel,
   type MaterialItem,
   type MotorItem,
   type OrcInput,
@@ -55,10 +56,15 @@ export async function apurarPorta(
 ) {
   const { materiais, motores, empresa } = await loadCatalog(db);
   const config = configFromEmpresa(empresa, servicos);
+  const legado = materiais.find((item) => item.id === "tubo_40x40" && tuboIdFromLabel(item.nome) === "tubo_40x30");
+  const tuboId = legado && orc.tuboId === legado.id ? "tubo_40x30" : orc.tuboId;
+  const catalogo = legado && !materiais.some((item) => item.id === "tubo_40x30")
+    ? [...materiais, { ...legado, id: "tubo_40x30", unidade: "barra" }]
+    : materiais;
   return calcularPorta(
-    orc,
+    { ...orc, tuboId },
     config,
-    materiais as MaterialItem[],
+    catalogo as MaterialItem[],
     motores as MotorItem[]
   );
 }

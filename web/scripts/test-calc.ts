@@ -2,10 +2,13 @@
  * Testes de regras e regressões da apuração de portas.
  */
 import catalogo from "../src/data/seeds/catalogo-dump.json";
+import assert from "node:assert/strict";
 import {
   ajusteLarguraCm,
   buildDefaultConfig,
   calcularPorta,
+  quantidadePortas,
+  tuboIdFromLabel,
   escolherMotor,
   precoComMargem,
   round2,
@@ -220,6 +223,54 @@ tests.push({
   name: "Padrão legado reaproveita Solda, mas Custo fixo explícito prevalece",
   pass: padraoLegado.custoFixo === 127.5 && padraoLegado.frete === 0 &&
     padraoNovo.custoFixo === 0 && padraoNovo.frete === 31 && cfg.instalacao === 0,
+});
+
+// Orçamento nº 9, com os custos unitários observados na apuração da VPS.
+const precosCaso9: Record<string, number> = {
+  lamina_lisa_22: 70, guia_7: 25, pvc: 4.5, eixo: 45,
+  soleira: 42, borracha_soleira: 5.9, tubo_40x30: 80, central_220v: 120,
+};
+const catalogoCaso9 = materiais.map((m) => ({ ...m, custo: precosCaso9[m.id] ?? m.custo }));
+const kitCaso9 = { id: "ac_300", nome: "Motor AC 300kg", tipo: "AC", cap: 300, custo: 700, central220vInclusa: true };
+const entradaCaso9 = {
+  largura: 4.3, altura: 3.3, guia: 7, tipoInstalacao: "Atrás do vão",
+  laminaId: "lamina_lisa_22", tuboId: tuboIdFromLabel("Metalão de recuo 40×30 chapa 18"),
+  usarTravaLaminas: false,
+};
+const configCaso9 = buildDefaultConfig({ custoFixo: 100, frete: 350, instalacao: 1800, comissaoPadrao: 0, impostoVenda: 8 });
+const umaPorta = calcularPorta(entradaCaso9, configCaso9, catalogoCaso9, [kitCaso9]);
+const duasPortas = calcularPorta({ ...entradaCaso9, qtdPortas: 2 }, configCaso9, catalogoCaso9, [kitCaso9]);
+const componente = (cat: string) => duasPortas.bom.find((item) => item.cat === cat);
+assert.equal(umaPorta.qtdPortas, 1);
+assert.equal(umaPorta.bom.find((item) => item.cat === "motor")?.quantidade, 1);
+assert.equal(umaPorta.bom.find((item) => item.cat === "tubo")?.quantidade, 2);
+assert.equal(duasPortas.qtdPortas, 2);
+assert.equal(duasPortas.motor.id, "ac_300");
+assert.equal(componente("motor")?.quantidade, 2);
+assert.deepEqual([componente("guia")?.quantidade, componente("guia")?.unidade, componente("guia")?.custoUnit], [13.4, "m", 25]);
+assert.deepEqual([componente("fita")?.quantidade, componente("soleira")?.quantidade, componente("borracha")?.quantidade], [27.58, 8.6, 8.6]);
+assert.deepEqual([componente("tubo")?.quantidade, componente("tubo")?.unidade, componente("tubo")?.custo], [4, "barra", 320]);
+assert.equal(duasPortas.central220vInclusa, true);
+assert.equal(componente("eletrica"), undefined);
+assert.equal(duasPortas.custosPendentes.length, 0);
+assert.equal(duasPortas.valorFabricacao, round2(duasPortas.custoMateriais + 100 + 350));
+assert.equal(duasPortas.valorVenda, round2(duasPortas.valorFabricacao + 1800));
+assert.equal(round2(duasPortas.valorFinal), round2(duasPortas.valorVenda * 1.08));
+const motorSemCentral = { ...kitCaso9, central220vInclusa: false };
+const comCentralAvulsa = calcularPorta({ ...entradaCaso9, qtdPortas: 2 }, configCaso9, catalogoCaso9, [motorSemCentral]);
+assert.equal(comCentralAvulsa.bom.find((item) => item.cat === "eletrica")?.custo, 240);
+const cortesComSobra = calcularPorta({ ...entradaCaso9, altura: 3, qtdPortas: 2 }, configCaso9, catalogoCaso9, [kitCaso9]);
+assert.equal(cortesComSobra.bom.find((item) => item.cat === "tubo")?.quantidade, 2);
+assert.throws(() => calcularPorta({ ...entradaCaso9, altura: 6.01 }, configCaso9, catalogoCaso9, [kitCaso9]), /barra de 6 m/);
+assert.equal(quantidadePortas("2"), 2);
+for (const invalido of [0, -1, 1.5, "1.5", null, true, Infinity]) {
+  assert.throws(() => quantidadePortas(invalido), /quantidade inteira e positiva/);
+}
+tests.push({
+  id: "T19",
+  name: "Orçamento nº 9: kit, barras, quantidades e custos por pedido",
+  obtained: { materiais: duasPortas.custoMateriais, fabricacao: duasPortas.valorFabricacao, final: round2(duasPortas.valorFinal) },
+  pass: true,
 });
 
 const fail = tests.filter((t) => !t.pass);

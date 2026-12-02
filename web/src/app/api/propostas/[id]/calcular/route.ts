@@ -5,6 +5,7 @@ import { prisma } from "@/models/db/prisma";
 import { exigirAcessoApi, exigirPermissao } from "@/lib/permissao";
 import { apurarPorta } from "@/models/services/propostaService";
 import { custosDasMedidas, valorOpcional } from "@/models/calc/mergeRegraCalculo";
+import { EntradaApuracaoInvalida, quantidadePortas, tuboIdFromLabel } from "@/models/calc/calcEngine";
 import { withApi } from "@/lib/apiError";
 
 function laminaIdFromLabel(label: string) {
@@ -17,13 +18,6 @@ function laminaIdFromLabel(label: string) {
   if (l.includes("20")) return "lamina_lisa_20";
   if (l.includes("24")) return "lamina_lisa_24";
   return "lamina_lisa_22";
-}
-
-function tuboIdFromLabel(label: string) {
-  const formato = label.replaceAll("×", "x").toLowerCase();
-  if (formato.includes("40x60")) return "tubo_40x60";
-  if (formato.includes("40x80")) return "tubo_40x80";
-  return "tubo_40x40";
 }
 
 const entrada = z.object({
@@ -104,6 +98,7 @@ export const POST = withApi(async (
         {
           largura,
           altura,
+          qtdPortas: quantidadePortas(m.qtdPortas),
           guia: Number(m.guiaCm ?? m.guia) || 7,
           tipoInstalacao: String(m.tipoInstalacao || "atras_vao"),
           laminaId: laminaIdFromLabel(String(m.lamina || "Chapa 22")),
@@ -166,6 +161,9 @@ export const POST = withApi(async (
       return NextResponse.json({ ok: true, proposta: updated, calc: result });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (err) {
+    if (err instanceof EntradaApuracaoInvalida) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     if (err instanceof ApuracaoAlterada ||
         (err instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(err.code))) {
       return NextResponse.json({ error: "Os dados mudaram durante o cálculo. Recalcule novamente." }, { status: 409 });

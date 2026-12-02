@@ -54,6 +54,24 @@ assert.match(porta.itens[0].detalhe, /AC 200/);
 assert.equal(porta.clienteNome, "Oficina Sul");
 assert.equal(porta.corTema, "#C62828");
 
+const origemDuasPortas = {
+  tipo: "peca_completa",
+  clienteNome: "Cliente teste",
+  valorFinal: 5865.624,
+  dados: { medidas: { larguraVaoM: 4.3, alturaVaoM: 3.3, qtdPortas: 2 }, acabamento: { central220v: false } },
+  calcSnapshot: { valorFinal: 5865.624 },
+  empresa: {},
+};
+assert.throws(() => sugerirDocumento(origemDuasPortas), { status: 409, message: /clique em Recalcular/ });
+const duasPortas = sugerirDocumento({
+  ...origemDuasPortas,
+  calcSnapshot: { qtdPortas: 2, valorFinal: 7797.65, central220vInclusa: true },
+});
+assert.equal(duasPortas.itens.reduce((soma, item) => soma + item.quantidade, 0), 2);
+assert.deepEqual(duasPortas.itens.map((item) => item.valorUnitario), [3898.82, 3898.83]);
+assert.equal(calcularTotaisDocumento(duasPortas.itens, null, 0).subtotal, 7797.65);
+assert.match(duasPortas.escopo, /central 220 V inclusa no kit/);
+
 const materiais = sugerirDocumento({
   tipo: "materiais",
   clienteNome: "Loja",

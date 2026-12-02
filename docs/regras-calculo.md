@@ -7,6 +7,8 @@ A seção 4 descreve a referência histórica da API original. No Gestão Portas
 
 A apuração usa a faixa de área e o limite de altura para selecionar o motor. O custo do eixo é seu comprimento em metros multiplicado pelo valor de **Eixo de aço** (`eixo`) no catálogo de Materiais e Valores. O tubo de afastamento tem linha e custo próprios. A ausência de custo positivo em um componente utilizado interrompe o cálculo até que o catálogo tenha o valor.
 
+As medidas, o motor e o eixo são definidos por porta. A composição agrega os componentes para a quantidade de portas, com custos unitários nas unidades do catálogo. Frete, custo fixo (incluindo a solda legada) e instalação são aplicados uma vez ao pedido. Para o metalão 40×30, divida 6 m pela altura do montante, arredonde para baixo para obter as peças inteiras por barra e arredonde para cima a quantidade de barras necessárias para o pedido. Montantes acima de 6 m exigem revisão. Kits com central 220 V inclusa dispensam a linha avulsa.
+
 ---
 
 ## 1. Preço de catálogo (Materiais e Valores)

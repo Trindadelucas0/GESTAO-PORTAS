@@ -25,7 +25,7 @@ const EXTRAS = [
   ["soleira", "Soleira"],
   ["fitaPvc", "Fita PVC"],
   ["borrachaSoleira", "Borracha soleira"],
-  ["central220v", "Central 220v"],
+  ["central220v", "Central 220 V avulsa (quando não vem no kit)"],
 ] as const;
 
 export default function AcabamentoPage() {

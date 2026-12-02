@@ -1,5 +1,7 @@
 import { juntarLista } from "./formato";
 import { arredondar } from "./totais";
+import { ErroDocumento } from "./erros";
+import { EntradaApuracaoInvalida, quantidadePortas } from "@/models/calc/calcEngine";
 
 const TIPO_LABEL: Record<string, string> = {
   peca_completa: "Porta automática",
@@ -38,6 +40,8 @@ type ItemLivre = {
 };
 
 type Snap = {
+  qtdPortas?: number;
+  central220vInclusa?: boolean;
   bom?: Array<{ desc?: string; quantidade?: number; unidade?: string }>;
   motor?: { nome?: string };
   eixo?: { nome?: string };
@@ -114,14 +118,25 @@ export function enderecoDoCadastro(cliente: ClienteSugestao | null | undefined):
   return { documento, endereco: [linha, cep].filter(Boolean).join(" - ") };
 }
 
-function extrasAcabamento(acabamento: Acabamento): string[] {
+function extrasAcabamento(acabamento: Acabamento, centralInclusa: boolean): string[] {
   const extras: string[] = [];
   if (acabamento.travaLaminas !== false) extras.push("trava-lâminas");
   if (acabamento.soleira !== false) extras.push("soleira");
   if (acabamento.borrachaSoleira !== false) extras.push("borracha de soleira");
   if (acabamento.fitaPvc !== false) extras.push(`fita PVC${acabamento.corFita ? ` ${acabamento.corFita}` : ""}`);
-  if (acabamento.central220v !== false) extras.push("central 220V");
+  if (centralInclusa) extras.push("central 220 V inclusa no kit do motor");
+  else if (acabamento.central220v !== false) extras.push("central 220V");
   return extras;
+}
+
+function itensDePortas(titulo: string, detalhe: string, quantidade: number, total: number): ItemSugerido[] {
+  const totalCentavos = Math.round(total * 100);
+  const unitarioCentavos = Math.floor(totalCentavos / quantidade);
+  const resto = totalCentavos - unitarioCentavos * quantidade;
+  const item = { descricao: titulo, detalhe, unidade: "un" };
+  const itens = [{ ...item, quantidade: quantidade - resto, valorUnitario: unitarioCentavos / 100 }];
+  if (resto > 0) itens.push({ ...item, quantidade: resto, valorUnitario: (unitarioCentavos + 1) / 100 });
+  return itens;
 }
 
 function itensDeLista(linhas: ItemLivre[], valorFinal: number): ItemSugerido[] {
@@ -179,7 +194,19 @@ export function sugerirDocumento(origem: OrigemSugestao): SugestaoDocumento {
   const snap = (origem.calcSnapshot || {}) as Snap;
   const cadastro = enderecoDoCadastro(origem.cliente);
   const porta = origem.tipo === "peca_completa" || origem.tipo === "revendedor";
-  const valorFinal = arredondar(origem.valorFinal || snap.valorFinal || 0);
+  const valorFinal = arredondar(porta ? snap.valorFinal ?? origem.valorFinal : origem.valorFinal || snap.valorFinal || 0);
+  let qtdApurada = 1;
+  if (porta) {
+    try {
+      qtdApurada = quantidadePortas(snap.qtdPortas);
+      if (quantidadePortas(medidas.qtdPortas) !== qtdApurada) {
+        throw new ErroDocumento("A quantidade em Medidas diverge da Apuração. Abra Apuração e clique em Recalcular antes de gerar a proposta.", 409);
+      }
+    } catch (erro) {
+      if (erro instanceof EntradaApuracaoInvalida) throw new ErroDocumento(erro.message, 409);
+      throw erro;
+    }
+  }
 
   const largura = Number(medidas.larguraVaoM) || 0;
   const altura = Number(medidas.alturaVaoM) || 0;
@@ -197,7 +224,7 @@ export function sugerirDocumento(origem: OrigemSugestao): SugestaoDocumento {
     snap.eixo?.nome ? `eixo ${snap.eixo.nome}` : "",
     snap.area ? `área ${snap.area} m²` : "",
     medidas.ladoMotor ? `lado do motor ${medidas.ladoMotor}` : "",
-    Number(medidas.qtdPortas) > 1 ? `${medidas.qtdPortas} portas no pedido` : "",
+    qtdApurada > 1 ? `${qtdApurada} portas no pedido` : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -207,24 +234,17 @@ export function sugerirDocumento(origem: OrigemSugestao): SugestaoDocumento {
     .slice(0, 14)
     .map((item) => `${item.desc} (${item.quantidade ?? 1} ${item.unidade || "un"})`);
 
+  const extras = extrasAcabamento(acabamento, snap.central220vInclusa === true);
   const escopoPartes = [
     porta ? "Fornecimento e condições da porta automática conforme a apuração desta proposta." : "",
     detalhePorta,
-    extrasAcabamento(acabamento).length ? `Inclui ${extrasAcabamento(acabamento).join(", ")}.` : "",
+    extras.length ? `Inclui ${extras.join(", ")}.` : "",
     bom.length ? `Composição: ${bom.join("; ")}.` : "",
   ].filter(Boolean);
 
   const itensLivres = Array.isArray(dados.itens) ? (dados.itens as ItemLivre[]) : [];
   const itens = porta
-    ? [
-        {
-          descricao: tituloBase,
-          detalhe: detalhePorta,
-          unidade: "un",
-          quantidade: 1,
-          valorUnitario: valorFinal,
-        },
-      ]
+    ? itensDePortas(tituloBase, detalhePorta, qtdApurada, valorFinal)
     : itensDeLista(itensLivres, valorFinal);
 
   const condicoes = [

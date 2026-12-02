@@ -203,9 +203,13 @@ export function EditorDocumento() {
       okText: "Trazer da apuração",
       cancelText: "Voltar",
       onOk: async () => {
-        const atual = await carregar(true);
-        setDoc((prev) => (prev ? { ...prev, sugerido: true } : atual));
-        feedback.success("Itens e textos voltaram a sair da apuração. Salve para gravar.");
+        try {
+          const atual = await carregar(true);
+          setDoc((prev) => (prev ? { ...prev, sugerido: true } : atual));
+          feedback.success("Itens e textos voltaram a sair da apuração. Salve para gravar.");
+        } catch (falha) {
+          feedback.error(falha instanceof Error ? falha.message : "Não foi possível trazer a apuração.");
+        }
       },
     });
   }

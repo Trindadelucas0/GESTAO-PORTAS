@@ -60,6 +60,7 @@ model Motor {
   tipo  String
   cap   Int
   custo Float
+  central220vInclusa Boolean @default(false)
 }
 
 model Cliente {

@@ -73,6 +73,10 @@ export default function MedidasPage() {
   }, [id, message]);
 
   async function salvarContinuar() {
+    if (!Number.isSafeInteger(m.qtdPortas) || m.qtdPortas < 1) {
+      message.error("Informe uma quantidade inteira e positiva de portas.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(`/api/propostas/${id}`, {
@@ -141,6 +145,7 @@ export default function MedidasPage() {
             <Field label="Qtd. de portas">
               <InputNumber
                 min={1}
+                step={1}
                 value={m.qtdPortas}
                 onChange={(v) => set("qtdPortas", Number(v ?? 1))}
                 style={{ width: "100%" }}
