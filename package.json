@@ -1,6 +1,6 @@
 {
   "name": "systemorc",
-  "version": "1.7.3",
+  "version": "1.7.4",
   "description": "Gestão Portas — sistema de gestão para empresas de portas",
   "main": "index.js",
   "scripts": {

@@ -3,7 +3,7 @@
 Validado por prints + testes T01–T12 + resposta real `POST /api/calcular`  
 Arquivos: [`captures/testes-resultados.json`](captures/testes-resultados.json), [`captures/calc-retry.json`](captures/calc-retry.json).
 
-A seção 4 descreve a referência histórica da API original. No Gestão Portas, a apuração atual usa **materiais + custo fixo + frete** para a fabricação, conforme a [documentação oficial](../DOCUMENTACAO-SISTEMA.md). A instalação é somada à venda, que é a base de imposto e comissão. Custo fixo e frete informados em **Medidas** têm prioridade sobre os padrões, incluindo zero.
+A seção 4 descreve a referência histórica da API original. No Gestão Portas, a apuração atual usa **materiais + custo fixo + frete** para a fabricação, conforme a [documentação oficial](../DOCUMENTACAO-SISTEMA.md). A instalação é somada à venda, que é a base de imposto e comissão. Um custo fixo alterado manualmente em **Medidas** tem prioridade sobre o padrão, incluindo zero; sem ajuste manual, propostas novas ou em andamento usam o padrão atual. Frete informado em Medidas mantém a prioridade existente.
 
 A apuração usa a faixa de área e o limite de altura para selecionar o motor. O custo do eixo é seu comprimento em metros multiplicado pelo valor de **Eixo de aço** (`eixo`) no catálogo de Materiais e Valores. O tubo de afastamento tem linha e custo próprios. A ausência de custo positivo em um componente utilizado interrompe o cálculo até que o catálogo tenha o valor.
 

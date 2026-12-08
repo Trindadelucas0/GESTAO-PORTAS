@@ -27,7 +27,7 @@ Salvar · Reset seed (opcional admin)
 ## Regras
 O preço de materiais usa `preço = custo ÷ (1 − margem)`. O motor de portas usa as regras em `regraCalculo`.
 
-Em **Configurações → Regras de cálculo → Serviços padrão**, preencha **Custo fixo R$** e **Frete R$** e clique em **Salvar regras**. Os valores preenchem propostas novas e podem ser editados em **Medidas**. A primeira leitura usa o valor antigo de **Solda** quando ainda não existe **Custo fixo**. A instalação começa em R$ 0 e é preenchida diretamente na proposta.
+Em **Configurações → Regras de cálculo → Serviços padrão**, preencha **Custo fixo R$** e **Frete R$** e clique em **Salvar regras**. O custo fixo atual preenche propostas novas e em andamento enquanto não houver um ajuste manual em **Medidas**; propostas aprovadas ou recusadas mantêm o valor histórico. A primeira leitura usa o valor antigo de **Solda** quando ainda não existe **Custo fixo**. A instalação começa em R$ 0 e é preenchida diretamente na proposta.
 
 ## Catálogo — /configuracoes/materiais (CRUD)
 Abas **Materiais** e **Motores**, busca por nome/ID/categoria, criar, editar e excluir.

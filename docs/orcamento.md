@@ -18,7 +18,7 @@ Transformar medidas/itens em valorFinal confiável, PDF para cliente e trilha at
 2. Escolher tipo (Peça completa ou Revendedor)
 3. Selecionar **cliente cadastrado** (ou quick-create)
 4. Opcional: upload **logo do cliente**
-5. Preencher **Medidas**. Em **Custos extras**, revisar **Custo fixo** e **Frete** preenchidos a partir dos padrões e informar **Instalação** quando houver (começa em R$ 0).
+5. Preencher **Medidas**. Em **Custos extras**, revisar **Custo fixo** e **Frete**. Em propostas novas ou em andamento, o custo fixo acompanha o padrão atual até ser alterado manualmente; informar **Instalação** quando houver (começa em R$ 0).
 6. Preencher **Acabamento** (galvanizada/pintura, soleira, fita PVC…)
 7. Em **Apuração**, sistema calcula automaticamente (motor local)
 8. Revisar BOM + valorFinal no **resumo lateral**

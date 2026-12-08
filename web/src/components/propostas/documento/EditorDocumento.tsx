@@ -457,11 +457,7 @@ export function EditorDocumento() {
                       <Select
                         allowClear
                         placeholder="Sem desconto"
-                        onChange={() => {
-                          formulario.setFields([
-                            { name: "descontoValor", value: undefined, errors: [] },
-                          ]);
-                        }}
+                        onChange={() => formulario.setFieldValue("descontoValor", null)}
                         options={[
                           { value: "PERCENTUAL", label: "Percentual" },
                           { value: "FIXO", label: "Valor fixo" },
@@ -477,6 +473,9 @@ export function EditorDocumento() {
                         {
                           validator: (_, valor) => {
                             if (!descontoTipo || valor == null) return Promise.resolve();
+                            if (Number(valor) < 0) {
+                              return Promise.reject(new Error("O desconto não pode ser negativo."));
+                            }
                             if (descontoTipo === "PERCENTUAL" && Number(valor) > 100) {
                               return Promise.reject(new Error("O desconto percentual deve ser de no máximo 100%."));
                             }
@@ -489,14 +488,12 @@ export function EditorDocumento() {
                       ]}
                     >
                       <InputNumber
-                        min={0}
-                        max={descontoTipo === "PERCENTUAL" ? 100 : totais.subtotal}
                         step={0.01}
                         precision={2}
+                        inputMode="decimal"
                         disabled={!descontoTipo || !editavel}
                         style={{ width: "100%" }}
                         decimalSeparator=","
-                        groupSeparator="."
                         addonBefore={descontoTipo === "FIXO" ? "R$" : undefined}
                         addonAfter={descontoTipo === "PERCENTUAL" ? "%" : undefined}
                         placeholder={descontoTipo ? "0,00" : "Escolha o tipo"}

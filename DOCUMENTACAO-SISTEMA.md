@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.7.3 — Composição dos valores da apuração |
-| Última atualização | 07/12/2026 — Formatação e limites do desconto na proposta comercial |
+| Versão do sistema | 1.7.4 — Composição dos valores da apuração |
+| Última atualização | 07/12/2026 — Custo fixo padrão atualizado em propostas em andamento |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.7.4 | 07/12/2026 | Medidas passa a carregar o custo fixo atual nas propostas novas e em andamento, preservando ajustes manuais e o histórico de propostas finalizadas. |
 | 1.7.3 | 07/12/2026 | O desconto da proposta comercial identifica percentual ou valor em reais, limita o valor ao subtotal e limpa o número ao trocar o tipo. |
 | 1.7.2 | 02/12/2026 | Apuração totaliza materiais por porta e custos extras por pedido. Inclui metalão por barra, central inclusa no kit e subtotal sugerido pela apuração. |
 | 1.7.1 | 02/12/2026 | Fabricação soma materiais, custo fixo e frete. Instalação permanece separada e começa em zero. |
@@ -81,7 +82,7 @@ A área do vão e o limite de altura determinam o motor. A composição usa o cu
 
 Quando um componente utilizado está sem custo válido, a Apuração mostra os itens pendentes e preserva o último total gravado. Quem tem acesso a **Configurações** pode informar o valor no próprio orçamento. O servidor grava o custo no catálogo junto com o novo cálculo. Veja [Regras de cálculo](docs/regras-calculo.md) e [Orçamentos](docs/orcamento.md).
 
-**Medidas → Qtd. de portas** dimensiona os materiais da proposta. A escolha do motor e do eixo usa as dimensões de cada porta. Custo fixo, frete e instalação são valores do pedido inteiro. O metalão de recuo 40×30 chapa 18 é comprado em barras de 6 m, sem emendas. A opção **Central 220 V inclusa no kit**, no cadastro do motor, impede a cobrança avulsa.
+**Medidas → Qtd. de portas** dimensiona os materiais da proposta. A escolha do motor e do eixo usa as dimensões de cada porta. Custo fixo, frete e instalação são valores do pedido inteiro. Em propostas novas ou em andamento, **Custo fixo** acompanha o valor atual de Serviços padrão enquanto não houver ajuste manual na proposta; valores digitados manualmente e propostas aprovadas ou recusadas preservam o valor gravado. O metalão de recuo 40×30 chapa 18 é comprado em barras de 6 m, sem emendas. A opção **Central 220 V inclusa no kit**, no cadastro do motor, impede a cobrança avulsa.
 
 O card **Composição dos valores** mostra materiais, custo fixo, frete, custo de fabricação, instalação, venda, comissão, imposto e total. Apurações antigas mantêm os valores e a fórmula original até o recálculo permitido. A Solda salva nas configurações ou em Medidas é reaproveitada como Custo fixo quando ainda não há valor no campo novo. Itens do BOM com custo zero são destacados para conferência. Somente extras opcionais de **Acabamento** podem ser retirados da composição. A escolha e o novo cálculo são gravados juntos no servidor. Em propostas enviadas, o recálculo requer confirmação. Propostas finalizadas não permitem essa ação.
 
@@ -170,7 +171,7 @@ Após alterar a quantidade em **Medidas**, recalcule na **Apuração**. Na **Pro
 
 Para aplicar desconto no PDF, abra **Proposta comercial → Itens e valores**, escolha **Percentual** ou **Valor fixo** e informe o número no campo identificado por `%` ou `R$`. Confira o **Total do PDF** e a prévia antes de salvar. Ao trocar o tipo, informe novamente o desconto, pois o valor anterior é limpo por segurança.
 
-Quem tem acesso a **Configurações** pode editar **Custo fixo** e **Frete** em **Regras de cálculo → Serviços padrão → Salvar regras**. Na proposta, revise os três valores em **Medidas → Custos extras** e confira o resultado em **Apuração → Composição dos valores**. Para retirar um extra opcional, use **Retirar** na linha correspondente. Para restaurá-lo, clique em **Editar extras**, altere a opção em **Acabamento** e use **Ver apuração**. Em propostas enviadas, confirme o recálculo e revise a proposta comercial antes de reenviar. Retirar uma linha em **Proposta comercial** afeta somente o PDF.
+Quem tem acesso a **Configurações** pode editar **Custo fixo** e **Frete** em **Regras de cálculo → Serviços padrão → Salvar regras**. Ao abrir **Medidas → Custos extras** em uma proposta nova ou em andamento, confira o custo fixo trazido das configurações; se precisar de uma exceção para aquele pedido, digite outro valor e salve para preservá-lo como ajuste manual. Propostas aprovadas ou recusadas mantêm o valor histórico. Confira o resultado em **Apuração → Composição dos valores**. Para retirar um extra opcional, use **Retirar** na linha correspondente. Para restaurá-lo, clique em **Editar extras**, altere a opção em **Acabamento** e use **Ver apuração**. Em propostas enviadas, confirme o recálculo e revise a proposta comercial antes de reenviar. Retirar uma linha em **Proposta comercial** afeta somente o PDF.
 
 Ao abrir o endereço do sistema, confirme a marca **Gestão Portas** acima do formulário de login. Depois de entrar, acesse **Configurações gerais → Empresa → Logo da empresa** e use **Enviar logo** ou **Trocar logo**. O envio salva a imagem imediatamente e atualiza o menu, os cantos inferiores, a ficha, o orçamento público e os documentos. Nos orçamentos enviados, a empresa continua em destaque e **Gerado por Gestão Portas** aparece apenas como assinatura discreta. Uma logo própria da proposta continua tendo prioridade somente naquele documento.
 
