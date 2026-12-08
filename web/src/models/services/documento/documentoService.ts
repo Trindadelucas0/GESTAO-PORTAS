@@ -73,7 +73,8 @@ function descontoTipo(valor: string | null | undefined): "FIXO" | "PERCENTUAL" |
 }
 
 function viewDeSugestao(proposta: PropostaCompleta, sugestao: SugestaoDocumento, logoEmpresa: string, nomeEmpresa: string): DocumentoView {
-  const itensCalc = calcularTotaisDocumento(sugestao.itens, null, 0);
+  const tipo = descontoTipo(proposta.descontoTipo);
+  const itensCalc = calcularTotaisDocumento(sugestao.itens, tipo, proposta.descontoValor);
   const emissao = proposta.createdAt;
   return {
     id: proposta.id,
@@ -96,10 +97,10 @@ function viewDeSugestao(proposta: PropostaCompleta, sugestao: SugestaoDocumento,
     validadeDias: sugestao.validadeDias,
     dataEmissao: emissao.toISOString(),
     validaAte: dataValidade(emissao, sugestao.validadeDias).toISOString(),
-    descontoTipo: null,
-    descontoValor: 0,
+    descontoTipo: tipo,
+    descontoValor: proposta.descontoValor,
     subtotal: itensCalc.subtotal,
-    desconto: 0,
+    desconto: itensCalc.desconto,
     total: itensCalc.total,
     clienteId: proposta.clienteId,
     clienteNome: sugestao.clienteNome || proposta.clienteNome,
@@ -188,6 +189,10 @@ async function carregar(id: string) {
 
 export async function obterDocumento(id: string, forcarSugestao = false): Promise<DocumentoView> {
   const [proposta, empresa] = await Promise.all([carregar(id), empresaConfig()]);
+  return montarDocumento(proposta, empresa, forcarSugestao);
+}
+
+function montarDocumento(proposta: PropostaCompleta, empresa: Awaited<ReturnType<typeof empresaConfig>>, forcarSugestao = false) {
   const logoEmpresa = empresa?.logoUrl || "";
   const nomeEmpresa = empresa?.nome || "Gestão Portas";
   if (proposta.documentoSalvo && proposta.itensDocumento.length > 0 && !forcarSugestao) {
@@ -210,6 +215,32 @@ export async function obterDocumento(id: string, forcarSugestao = false): Promis
     },
   });
   return viewDeSugestao(proposta, sugestao, logoEmpresa, nomeEmpresa);
+}
+
+export async function salvarDescontoDocumento(id: string, tipo: DocumentoView["descontoTipo"], valor: number) {
+  const [proposta, empresa] = await Promise.all([carregar(id), empresaConfig()]);
+  if (!documentoEditavel(proposta.status)) {
+    throw new ErroDocumento("Esta proposta está finalizada e não pode ter o desconto alterado.", 409);
+  }
+  const documento = montarDocumento(proposta, empresa);
+  if (tipo === "PERCENTUAL" && valor > 100) {
+    throw new ErroDocumento("O desconto percentual deve ser de no máximo 100%.");
+  }
+  if (tipo === "FIXO" && valor > documento.subtotal) {
+    throw new ErroDocumento("O desconto não pode ser maior que o subtotal.");
+  }
+  const totais = calcularTotaisDocumento(documento.itens, tipo, valor);
+  const resultado = await prisma.proposta.updateMany({
+    where: { id, updatedAt: proposta.updatedAt, status: proposta.status },
+    data: {
+      descontoTipo: tipo,
+      descontoValor: tipo ? valor : 0,
+      subtotalDocumento: totais.subtotal,
+      totalDocumento: totais.total,
+    },
+  });
+  if (resultado.count === 0) throw new ErroDocumento("A proposta mudou. Reabra a apuração e tente novamente.", 409);
+  return obterDocumento(id);
 }
 
 async function resolverCliente(dados: DadosDocumento) {
@@ -251,9 +282,17 @@ export async function salvarDocumento(id: string, dados: DadosDocumento) {
 
   const cliente = await resolverCliente(dados);
   const tipo = dados.descontoTipo ?? null;
+  if (tipo !== descontoTipo(atual.descontoTipo) || (tipo && (dados.descontoValor ?? 0) !== atual.descontoValor)) {
+    throw new ErroDocumento("O desconto é definido na Apuração. Reabra a proposta para carregar o valor salvo.", 409);
+  }
   const totais = calcularTotaisDocumento(dados.itens, tipo, dados.descontoValor);
 
   await prisma.$transaction(async (tx) => {
+    const bloqueio = await tx.proposta.updateMany({
+      where: { id, updatedAt: atual.updatedAt, status: atual.status },
+      data: { updatedAt: new Date() },
+    });
+    if (bloqueio.count === 0) throw new ErroDocumento("A proposta mudou. Reabra a proposta e tente novamente.", 409);
     await tx.propostaItem.deleteMany({ where: { propostaId: id } });
     await tx.proposta.update({
       where: { id },

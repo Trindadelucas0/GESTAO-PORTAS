@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.7.6 — Composição dos valores da apuração |
-| Última atualização | 07/12/2026 — Lucro estimado na proposta comercial |
+| Versão do sistema | 1.7.7 — Composição dos valores da apuração |
+| Última atualização | 07/12/2026 — Resumo comercial na Apuração |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.7.7 | 07/12/2026 | Desconto, total do PDF e lucro estimado reunidos no Resumo comercial da Apuração. |
 | 1.7.6 | 07/12/2026 | O editor comercial mostra o lucro ou prejuízo estimado das propostas de porta após o desconto. |
 | 1.7.5 | 07/12/2026 | A Apuração ganhou o botão Aplicar desconto, que abre o editor diretamente no campo. |
 | 1.7.4 | 07/12/2026 | Medidas passa a carregar o custo fixo atual nas propostas novas e em andamento, preservando ajustes manuais e o histórico de propostas finalizadas. |
@@ -90,9 +91,9 @@ O card **Composição dos valores** mostra materiais, custo fixo, frete, custo d
 
 ### Desconto da proposta comercial
 
-Em **Proposta comercial → Itens e valores**, o usuário pode escolher **Percentual** ou **Valor fixo**. O campo mostra `%` ou `R$` conforme o tipo, aceita até 100% ou até o subtotal e atualiza imediatamente o **Total do PDF**. Trocar ou remover o tipo limpa o número anterior para evitar que o mesmo valor seja reinterpretado em outra unidade. O desconto continua restrito ao documento comercial e não altera a apuração usada na aprovação e na produção.
+Em **Apuração → Resumo comercial**, o usuário pode escolher **Percentual** ou **Valor fixo**. O campo mostra `%` ou `R$` conforme o tipo e aceita até 100% ou até o subtotal. Trocar ou remover o tipo limpa o número anterior. **Salvar desconto** grava o ajuste no documento comercial sem alterar a apuração usada na aprovação e na produção.
 
-Logo abaixo do desconto, **Lucro estimado** mostra o total comercial menos materiais, custo fixo, frete, instalação, imposto e comissão da última Apuração salva. A estimativa acompanha o preço e o desconto no editor. Quando a diferença é negativa, o editor mostra **Prejuízo estimado**. O indicador é interno e fica indisponível para materiais, serviços e apurações de portas sem custos compatíveis.
+No mesmo quadro, **Lucro estimado** mostra o total comercial menos materiais, custo fixo, frete, instalação, imposto e comissão da última apuração salva. A estimativa acompanha o desconto digitado. Quando a diferença é negativa, aparece **Prejuízo estimado**. O indicador é interno e fica indisponível para materiais, serviços e apurações de portas sem custos compatíveis.
 
 ### Dashboard de metas de vendas
 
@@ -173,7 +174,7 @@ Em **Orçamentos → Apuração**, clique em **Recalcular** para atualizar um or
 
 Após alterar a quantidade em **Medidas**, recalcule na **Apuração**. Na **Proposta comercial**, a sugestão usa a quantidade e o total calculados. Se o documento já estiver salvo, use **Trazer da apuração** para atualizar a sugestão e revise os ajustes comerciais antes de salvar.
 
-Para aplicar desconto no PDF, clique em **Aplicar desconto** no topo da **Apuração**. O atalho abre o campo **Desconto** na Proposta comercial. Escolha **Percentual** ou **Valor fixo**, digite o número e confira o **Total do PDF** antes de salvar. Ao trocar o tipo, informe novamente o desconto.
+Para aplicar desconto no PDF, abra **Apuração → Resumo comercial**. Escolha **Percentual** ou **Valor fixo**, digite o número, confira o **Total do PDF** e clique em **Salvar desconto**. Ao trocar o tipo, informe novamente o desconto.
 
 Na mesma seção, confira o **Lucro estimado** antes de enviar. Se alterar as medidas ou os custos da porta, recalcule na **Apuração** e revise os itens comerciais antes de usar a estimativa.
 

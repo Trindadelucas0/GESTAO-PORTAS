@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Alert, Button, Checkbox, Flex, InputNumber, Modal, Space, Spin, Typography } from "antd";
 import { DeleteOutlined } from "@ant-design/icons";
 import { WizardShell, WizardActions } from "@/components/propostas/WizardShell";
+import { ResumoComercialApuracao } from "@/components/propostas/documento/ResumoComercialApuracao";
 import {
   DataTable,
   FormCard,
@@ -303,16 +304,7 @@ export default function ApuracaoPage() {
       title="Apuração"
       subtitle={cliente || "Proposta"}
       wide
-      actions={
-        <Space wrap>
-          {status && <StatusPill>{status}</StatusPill>}
-          {status && !finalizada && (
-            <Button href={`/propostas/${id}/documento#desconto`} disabled={ocupado}>
-              Aplicar desconto
-            </Button>
-          )}
-        </Space>
-      }
+      actions={status ? <StatusPill>{status}</StatusPill> : null}
     >
       {erro && <Alert type="error" showIcon message={erro} />}
       {pendentes.length > 0 && (
@@ -326,6 +318,9 @@ export default function ApuracaoPage() {
       )}
       {snap && snap.versaoApuracao !== VERSAO_APURACAO_PORTA && !finalizada && (
         <Alert type="info" showIcon message="Apuração anterior. Clique em Recalcular para aplicar as regras atuais." />
+      )}
+      {status && !loading && pendentes.length === 0 && (
+        <ResumoComercialApuracao key={id} id={id} />
       )}
       {snap && <PageSplit
         side={

@@ -345,7 +345,7 @@ function NovaPropostaInner() {
         </Field>
       </FormSection>
 
-      <Text type="secondary">Quer dar desconto? Na Apuração, clique em Aplicar desconto.</Text>
+      <Text type="secondary">Na Apuração, use o Resumo comercial para aplicar desconto e conferir o lucro estimado.</Text>
       {error ? <Alert type="error" message={error} showIcon /> : null}
 
       <WizardActions>

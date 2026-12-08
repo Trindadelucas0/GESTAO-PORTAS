@@ -41,7 +41,6 @@ import { StatusPill } from "@/components/ModuleFrame";
 import { useAtraso, useEhMovel } from "@/hooks/useTela";
 import { useFeedback } from "@/lib/feedback";
 import { money } from "@/lib/utils";
-import { lucroEstimado } from "@/models/services/documento/lucro";
 import { ItensDocumento } from "./ItensDocumento";
 import { PreviaPdf } from "./PreviaPdf";
 import { SeletorCor } from "./SeletorCor";
@@ -96,17 +95,8 @@ export function EditorDocumento() {
 
   const valores = Form.useWatch([], formulario) as ValoresProposta | undefined;
   const modoCliente = Form.useWatch("modoCliente", formulario) ?? "cadastro";
-  const descontoTipo = Form.useWatch("descontoTipo", formulario);
   const editavel = doc?.editavel ?? false;
-  const documentoCarregado = doc !== null;
-  useEffect(() => {
-    if (!documentoCarregado || window.location.hash !== "#desconto") return;
-    const secao = document.getElementById("desconto");
-    secao?.focus({ preventScroll: true });
-    secao?.scrollIntoView({ block: "center" });
-  }, [documentoCarregado]);
   const totais = totaisDoFormulario(valores);
-  const lucro = valores ? lucroEstimado(totais.total, doc?.custoParaLucro ?? null) : null;
   const corpo = useMemo(
     () => (doc ? corpoDaProposta({ ...(valores ?? { modoCliente: "cadastro" }) }, id, logoVersao) : null),
     [valores, id, logoVersao, doc],
@@ -460,75 +450,11 @@ export function EditorDocumento() {
                   </Button>
                 ) : null}
                 <Divider style={{ margin: "12px 0" }} />
-                <Row gutter={12} id="desconto" role="group" aria-label="Desconto da proposta" tabIndex={-1}>
-                  <Col xs={24} md={10}>
-                    <Form.Item name="descontoTipo" label="Desconto">
-                      <Select
-                        allowClear
-                        placeholder="Sem desconto"
-                        onChange={() => formulario.setFieldValue("descontoValor", null)}
-                        options={[
-                          { value: "PERCENTUAL", label: "Percentual" },
-                          { value: "FIXO", label: "Valor fixo" },
-                        ]}
-                      />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} md={8}>
-                    <Form.Item
-                      name="descontoValor"
-                      label={descontoTipo === "PERCENTUAL" ? "Percentual" : "Valor fixo"}
-                      rules={[
-                        {
-                          validator: (_, valor) => {
-                            if (!descontoTipo || valor == null) return Promise.resolve();
-                            if (Number(valor) < 0) {
-                              return Promise.reject(new Error("O desconto não pode ser negativo."));
-                            }
-                            if (descontoTipo === "PERCENTUAL" && Number(valor) > 100) {
-                              return Promise.reject(new Error("O desconto percentual deve ser de no máximo 100%."));
-                            }
-                            if (descontoTipo === "FIXO" && Number(valor) > totais.subtotal) {
-                              return Promise.reject(new Error("O desconto não pode ser maior que o subtotal."));
-                            }
-                            return Promise.resolve();
-                          },
-                        },
-                      ]}
-                    >
-                      <InputNumber
-                        step={0.01}
-                        precision={2}
-                        inputMode="decimal"
-                        disabled={!descontoTipo || !editavel}
-                        style={{ width: "100%" }}
-                        decimalSeparator=","
-                        addonBefore={descontoTipo === "FIXO" ? "R$" : undefined}
-                        addonAfter={descontoTipo === "PERCENTUAL" ? "%" : undefined}
-                        placeholder={descontoTipo ? "0,00" : "Escolha o tipo"}
-                      />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} md={6}>
-                    <Text type="secondary">Total do PDF</Text>
-                    <div>
-                      <Text strong className="tabular" style={{ fontSize: 18 }}>
-                        {money(totais.total)}
-                      </Text>
-                    </div>
-                  </Col>
-                </Row>
-                <Divider className="no-print" style={{ margin: "12px 0" }} />
-                <Flex className="no-print" vertical gap={4}>
-                  <Text strong type={lucro !== null && lucro < 0 ? "danger" : undefined}>
-                    {lucro !== null && lucro < 0 ? "Prejuízo estimado" : "Lucro estimado"}
-                    {lucro !== null ? ` · ${money(Math.abs(lucro))}` : " · Indisponível"}
-                  </Text>
-                  <Text type="secondary">
-                    {lucro !== null
-                      ? "Uso interno. Total do PDF menos os custos, o imposto e a comissão da Apuração."
-                      : "É necessário ter uma apuração de porta com todos os valores de custo registrados."}
-                  </Text>
+                <Form.Item name="descontoTipo" hidden><Input /></Form.Item>
+                <Form.Item name="descontoValor" hidden><InputNumber /></Form.Item>
+                <Flex justify="space-between" align="center" wrap gap={8}>
+                  <Text type="secondary">Desconto aplicado: {money(totais.desconto)}</Text>
+                  {editavel && <Button type="link" href={`/propostas/${id}/apuracao#resumo-comercial`}>Editar desconto na Apuração</Button>}
                 </Flex>
               </Card>
 
