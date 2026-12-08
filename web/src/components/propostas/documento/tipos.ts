@@ -1,3 +1,5 @@
+import { calcularTotaisDocumento } from "../../../models/services/documento/totais";
+
 export type ItemFormulario = {
   descricao?: string;
   detalhe?: string;
@@ -87,16 +89,20 @@ export function corpoDaProposta(valores: ValoresProposta, propostaId: string, lo
     descontoTipo: valores.descontoTipo || null,
     descontoValor: valores.descontoTipo ? (valores.descontoValor ?? 0) : 0,
     corTema: valores.corTema ?? "#C62828",
-    itens: (valores.itens ?? [])
-      .filter((item) => item?.descricao?.trim())
-      .map((item) => ({
-        descricao: item.descricao!.trim(),
-        detalhe: item.detalhe?.trim() || "",
-        unidade: item.unidade?.trim() || "un",
-        quantidade: item.quantidade ?? 1,
-        valorUnitario: item.valorUnitario ?? 0,
-      })),
+    itens: itensParaDocumento(valores.itens),
   };
+}
+
+function itensParaDocumento(itens: ItemFormulario[] = []) {
+  return itens
+    .filter((item) => item?.descricao?.trim())
+    .map((item) => ({
+      descricao: item.descricao!.trim(),
+      detalhe: item.detalhe?.trim() || "",
+      unidade: item.unidade?.trim() || "un",
+      quantidade: item.quantidade ?? 1,
+      valorUnitario: item.valorUnitario ?? 0,
+    }));
 }
 
 export function valoresDaApi(doc: DocumentoApi): ValoresProposta {
@@ -129,19 +135,11 @@ export function valoresDaApi(doc: DocumentoApi): ValoresProposta {
 }
 
 export function totaisDoFormulario(valores: ValoresProposta | undefined) {
-  const itens = valores?.itens ?? [];
-  const subtotal = arredondar(
-    itens.reduce((soma, item) => soma + arredondar((item?.quantidade ?? 0) * (item?.valorUnitario ?? 0)), 0),
+  return calcularTotaisDocumento(
+    itensParaDocumento(valores?.itens),
+    valores?.descontoTipo,
+    valores?.descontoValor,
   );
-  let desconto = 0;
-  if (valores?.descontoTipo === "PERCENTUAL") desconto = arredondar((subtotal * (valores.descontoValor ?? 0)) / 100);
-  if (valores?.descontoTipo === "FIXO") desconto = arredondar(valores.descontoValor ?? 0);
-  desconto = Math.min(Math.max(desconto, 0), subtotal);
-  return { subtotal, desconto, total: arredondar(subtotal - desconto) };
-}
-
-function arredondar(valor: number) {
-  return Math.round((Number(valor) || 0) * 100) / 100;
 }
 
 export const STATUS_LABEL: Record<string, string> = {

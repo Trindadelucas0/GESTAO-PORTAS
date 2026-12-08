@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { calcularTotaisDocumento } from "../src/models/services/documento/totais";
 import { documentoSchema } from "../src/models/services/documento/schema";
+import { corpoDaProposta, totaisDoFormulario, type ValoresProposta } from "../src/components/propostas/documento/tipos";
 import { valorPorExtenso } from "../src/models/services/documento/extenso";
 import { sugerirDocumento } from "../src/models/services/documento/sugerir";
 import { abasEfetivas, rotaPermitida } from "../src/lib/abas";
@@ -46,6 +47,18 @@ assert.equal(
   documentoSchema.safeParse({ ...documentoBase, descontoTipo: "FIXO", descontoValor: 1_000.01 }).success,
   false,
 );
+
+const formulario: ValoresProposta = {
+  modoCliente: "avulso",
+  itens: [...documentoBase.itens, { descricao: " ", quantidade: 1, valorUnitario: 99 }],
+};
+for (const descontoTipo of ["PERCENTUAL", "FIXO", null] as const) {
+  const valores = { ...formulario, descontoTipo, descontoValor: descontoTipo === "FIXO" ? 100.25 : 10.25 };
+  const corpo = corpoDaProposta(valores, "teste");
+  const totais = totaisDoFormulario(valores);
+  assert.equal(totais.total, descontoTipo === "FIXO" ? 899.75 : descontoTipo === "PERCENTUAL" ? 897.5 : 1_000);
+  assert.deepEqual(totais, calcularTotaisDocumento(corpo.itens, corpo.descontoTipo, corpo.descontoValor));
+}
 
 assert.equal(valorPorExtenso(0), "zero real");
 assert.equal(valorPorExtenso(1), "um real");
