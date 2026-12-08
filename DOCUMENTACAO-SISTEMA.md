@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.7.4 — Composição dos valores da apuração |
-| Última atualização | 07/12/2026 — Custo fixo padrão atualizado em propostas em andamento |
+| Versão do sistema | 1.7.5 — Composição dos valores da apuração |
+| Última atualização | 07/12/2026 — Atalho para o desconto comercial |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.7.5 | 07/12/2026 | A Apuração ganhou o botão Aplicar desconto, que abre o editor diretamente no campo. |
 | 1.7.4 | 07/12/2026 | Medidas passa a carregar o custo fixo atual nas propostas novas e em andamento, preservando ajustes manuais e o histórico de propostas finalizadas. |
 | 1.7.3 | 07/12/2026 | O desconto da proposta comercial identifica percentual ou valor em reais, limita o valor ao subtotal e limpa o número ao trocar o tipo. |
 | 1.7.2 | 02/12/2026 | Apuração totaliza materiais por porta e custos extras por pedido. Inclui metalão por barra, central inclusa no kit e subtotal sugerido pela apuração. |
@@ -169,7 +170,7 @@ Em **Orçamentos → Apuração**, clique em **Recalcular** para atualizar um or
 
 Após alterar a quantidade em **Medidas**, recalcule na **Apuração**. Na **Proposta comercial**, a sugestão usa a quantidade e o total calculados. Se o documento já estiver salvo, use **Trazer da apuração** para atualizar a sugestão e revise os ajustes comerciais antes de salvar.
 
-Para aplicar desconto no PDF, abra **Proposta comercial → Itens e valores**, escolha **Percentual** ou **Valor fixo** e informe o número no campo identificado por `%` ou `R$`. Confira o **Total do PDF** e a prévia antes de salvar. Ao trocar o tipo, informe novamente o desconto, pois o valor anterior é limpo por segurança.
+Para aplicar desconto no PDF, clique em **Aplicar desconto** no topo da **Apuração**. O atalho abre o campo **Desconto** na Proposta comercial. Escolha **Percentual** ou **Valor fixo**, digite o número e confira o **Total do PDF** antes de salvar. Ao trocar o tipo, informe novamente o desconto.
 
 Quem tem acesso a **Configurações** pode editar **Custo fixo** e **Frete** em **Regras de cálculo → Serviços padrão → Salvar regras**. Ao abrir **Medidas → Custos extras** em uma proposta nova ou em andamento, confira o custo fixo trazido das configurações; se precisar de uma exceção para aquele pedido, digite outro valor e salve para preservá-lo como ajuste manual. Propostas aprovadas ou recusadas mantêm o valor histórico. Confira o resultado em **Apuração → Composição dos valores**. Para retirar um extra opcional, use **Retirar** na linha correspondente. Para restaurá-lo, clique em **Editar extras**, altere a opção em **Acabamento** e use **Ver apuração**. Em propostas enviadas, confirme o recálculo e revise a proposta comercial antes de reenviar. Retirar uma linha em **Proposta comercial** afeta somente o PDF.
 

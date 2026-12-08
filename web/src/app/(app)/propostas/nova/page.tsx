@@ -345,6 +345,7 @@ function NovaPropostaInner() {
         </Field>
       </FormSection>
 
+      <Text type="secondary">Quer dar desconto? Na Apuração, clique em Aplicar desconto.</Text>
       {error ? <Alert type="error" message={error} showIcon /> : null}
 
       <WizardActions>

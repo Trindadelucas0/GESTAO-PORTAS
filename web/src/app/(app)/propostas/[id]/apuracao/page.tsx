@@ -303,7 +303,16 @@ export default function ApuracaoPage() {
       title="Apuração"
       subtitle={cliente || "Proposta"}
       wide
-      actions={status ? <StatusPill>{status}</StatusPill> : null}
+      actions={
+        <Space wrap>
+          {status && <StatusPill>{status}</StatusPill>}
+          {status && !finalizada && (
+            <Button href={`/propostas/${id}/documento#desconto`} disabled={ocupado}>
+              Aplicar desconto
+            </Button>
+          )}
+        </Space>
+      }
     >
       {erro && <Alert type="error" showIcon message={erro} />}
       {pendentes.length > 0 && (

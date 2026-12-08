@@ -97,6 +97,13 @@ export function EditorDocumento() {
   const modoCliente = Form.useWatch("modoCliente", formulario) ?? "cadastro";
   const descontoTipo = Form.useWatch("descontoTipo", formulario);
   const editavel = doc?.editavel ?? false;
+  const documentoCarregado = doc !== null;
+  useEffect(() => {
+    if (!documentoCarregado || window.location.hash !== "#desconto") return;
+    const secao = document.getElementById("desconto");
+    secao?.focus({ preventScroll: true });
+    secao?.scrollIntoView({ block: "center" });
+  }, [documentoCarregado]);
   const totais = totaisDoFormulario(valores);
   const corpo = useMemo(
     () => (doc ? corpoDaProposta({ ...(valores ?? { modoCliente: "cadastro" }) }, id, logoVersao) : null),
@@ -451,7 +458,7 @@ export function EditorDocumento() {
                   </Button>
                 ) : null}
                 <Divider style={{ margin: "12px 0" }} />
-                <Row gutter={12}>
+                <Row gutter={12} id="desconto" role="group" aria-label="Desconto da proposta" tabIndex={-1}>
                   <Col xs={24} md={10}>
                     <Form.Item name="descontoTipo" label="Desconto">
                       <Select
