@@ -66,6 +66,7 @@ export function AppShell({
 
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [swRegistered, setSWRegistered] = useState(false);
 
   const selectedKey = activeNavKey(pathname);
   const currentLabel = navLabel(pathname);
@@ -73,6 +74,27 @@ export function AppShell({
   useEffect(() => {
     setDrawerOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!swRegistered && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).then(
+        (registration) => {
+          setSWRegistered(true);
+          registration.onupdatefound = () => {
+            const installingWorker = registration.installing;
+            if (installingWorker == null) return;
+            installingWorker.onstatechange = () => {
+              if (installingWorker.state === "installed") {
+                if (navigator.serviceWorker.controller) {
+                  // At this point the app is freshly cached
+                }
+              }
+            };
+          };
+        }
+      );
+    }
+  }, [swRegistered]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
@@ -171,6 +193,7 @@ export function AppShell({
             gap: 12,
             borderBottom: `1px solid ${token.colorSplit}`,
             paddingInline: 16,
+            minHeight: 56,
           }}
         >
           <Button
@@ -179,9 +202,13 @@ export function AppShell({
             icon={<MenuOutlined />}
             onClick={() => setDrawerOpen(true)}
             aria-label="Abrir menu"
+            style={{
+              minWidth: 44,
+              minHeight: 44,
+            }}
           />
 
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
             <span className="shell-desktop-only">
               <Text strong style={{ fontSize: 15 }}>
                 {currentLabel || companyName}
@@ -218,7 +245,7 @@ export function AppShell({
         </Header>
 
         <Content className="shell-content">
-          <div style={{ maxWidth: 1400, margin: "0 auto", width: "100%" }}>{children}</div>
+          <div style={{ maxWidth: 1600, margin: "0 auto", width: "100%", padding: "0 16px" }}>{children}</div>
         </Content>
 
         <div className="shell-corner-brand shell-corner-brand--left no-print" aria-hidden="true">

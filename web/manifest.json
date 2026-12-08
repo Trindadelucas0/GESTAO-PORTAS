@@ -1,0 +1,24 @@
+{
+  "name": "Gestão Portas",
+  "short_name": "Gestão Portas",
+  "description": "Sistema de gestão para empresas de portas",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#F4F5F7",
+  "theme_color": "#C62828",
+  "orientation": "portrait-primary",
+  "display_override": ["standalone", "window-controls-overlay"],
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/logo-centralizada/05-orcamento-publico.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo-centralizada/03-sistema-logo-cantos.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
