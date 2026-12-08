@@ -1,7 +1,9 @@
 import { arredondar } from "./totais";
 
 export function custoParaLucroEstimado(tipo: string, snapshot: unknown): number | null {
-  if (tipo !== "peca_completa" && tipo !== "revendedor") return null;
+  // "ambos" é tratado como "peca_completa" para cálculo de lucro estimado
+  const tiposValidos = ["peca_completa", "revendedor", "ambos"];
+  if (!tiposValidos.includes(tipo)) return null;
   if (!snapshot || typeof snapshot !== "object") return null;
   const apuracao = snapshot as Record<string, unknown>;
   if (typeof apuracao.versaoApuracao !== "number" || apuracao.versaoApuracao < 3) return null;
