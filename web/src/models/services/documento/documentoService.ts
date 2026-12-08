@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/models/db/prisma";
 import { calcularTotaisDocumento, dataValidade, documentoEditavel, TRANSICOES_DOCUMENTO } from "./totais";
 import { emailOuVazio, type DadosDocumento } from "./schema";
+import { custoParaLucroEstimado } from "./lucro";
 import { ErroDocumento } from "./erros";
 import { enderecoDoCadastro, sugerirDocumento, type SugestaoDocumento } from "./sugerir";
 
@@ -31,6 +32,7 @@ export type DocumentoView = {
   tipo: string;
   status: string;
   valorFinal: number;
+  custoParaLucro: number | null;
   editavel: boolean;
   sugerido: boolean;
   motivoRecusa: string;
@@ -79,6 +81,7 @@ function viewDeSugestao(proposta: PropostaCompleta, sugestao: SugestaoDocumento,
     tipo: proposta.tipo,
     status: proposta.status,
     valorFinal: proposta.valorFinal,
+    custoParaLucro: custoParaLucroEstimado(proposta.tipo, proposta.calcSnapshot),
     editavel: documentoEditavel(proposta.status),
     sugerido: true,
     motivoRecusa: proposta.motivoRecusa,
@@ -136,6 +139,7 @@ function viewSalva(proposta: PropostaCompleta, logoEmpresa: string, nomeEmpresa:
     tipo: proposta.tipo,
     status: proposta.status,
     valorFinal: proposta.valorFinal,
+    custoParaLucro: custoParaLucroEstimado(proposta.tipo, proposta.calcSnapshot),
     editavel: documentoEditavel(proposta.status),
     sugerido: false,
     motivoRecusa: proposta.motivoRecusa,

@@ -41,6 +41,7 @@ import { StatusPill } from "@/components/ModuleFrame";
 import { useAtraso, useEhMovel } from "@/hooks/useTela";
 import { useFeedback } from "@/lib/feedback";
 import { money } from "@/lib/utils";
+import { lucroEstimado } from "@/models/services/documento/lucro";
 import { ItensDocumento } from "./ItensDocumento";
 import { PreviaPdf } from "./PreviaPdf";
 import { SeletorCor } from "./SeletorCor";
@@ -105,6 +106,7 @@ export function EditorDocumento() {
     secao?.scrollIntoView({ block: "center" });
   }, [documentoCarregado]);
   const totais = totaisDoFormulario(valores);
+  const lucro = valores ? lucroEstimado(totais.total, doc?.custoParaLucro ?? null) : null;
   const corpo = useMemo(
     () => (doc ? corpoDaProposta({ ...(valores ?? { modoCliente: "cadastro" }) }, id, logoVersao) : null),
     [valores, id, logoVersao, doc],
@@ -212,7 +214,7 @@ export function EditorDocumento() {
       onOk: async () => {
         try {
           const atual = await carregar(true);
-          setDoc((prev) => (prev ? { ...prev, sugerido: true } : atual));
+          setDoc((prev) => (prev ? { ...prev, sugerido: true, custoParaLucro: atual.custoParaLucro } : atual));
           feedback.success("Itens e textos voltaram a sair da apuração. Salve para gravar.");
         } catch (falha) {
           feedback.error(falha instanceof Error ? falha.message : "Não foi possível trazer a apuração.");
@@ -516,6 +518,18 @@ export function EditorDocumento() {
                     </div>
                   </Col>
                 </Row>
+                <Divider className="no-print" style={{ margin: "12px 0" }} />
+                <Flex className="no-print" vertical gap={4}>
+                  <Text strong type={lucro !== null && lucro < 0 ? "danger" : undefined}>
+                    {lucro !== null && lucro < 0 ? "Prejuízo estimado" : "Lucro estimado"}
+                    {lucro !== null ? ` · ${money(Math.abs(lucro))}` : " · Indisponível"}
+                  </Text>
+                  <Text type="secondary">
+                    {lucro !== null
+                      ? "Uso interno. Total do PDF menos os custos, o imposto e a comissão da Apuração."
+                      : "É necessário ter uma apuração de porta com todos os valores de custo registrados."}
+                  </Text>
+                </Flex>
               </Card>
 
               <Card size="small" title="Condições, validade e tema">

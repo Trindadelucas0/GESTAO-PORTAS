@@ -110,6 +110,7 @@ O orçamento da Denara continua em `Proposta.dados`, `calcSnapshot` e `valorFina
 - Ao abrir o editor sem nada salvo, os itens são sugeridos: a porta vira uma linha no `valorFinal` (medidas, acabamento, motor e composição no detalhe/escopo, sem custo nem comissão). Materiais/serviços usam as linhas do orçamento e, se faltar, uma linha de impostos para fechar o total da apuração.
 - Salvar, desconto e textos **não** alteram `valorFinal`. Aprovação com ordem de produção segue na Apuração e em Gestão.
 - O botão **Aplicar desconto**, no topo da **Apuração** de uma proposta editável, abre diretamente o campo **Desconto** na Proposta comercial.
+- No editor, abaixo do desconto, **Lucro estimado** ou **Prejuízo estimado** compara o total do PDF aos custos, imposto e comissão da última apuração salva de uma proposta de porta. Para a regra e o guia, veja a [documentação oficial](../DOCUMENTACAO-SISTEMA.md#desconto-da-proposta-comercial).
 - Em **Itens e valores**, o desconto pode ser **Percentual** (até 100%) ou **Valor fixo** (até o subtotal). O campo mostra `%` ou `R$`, atualiza o Total do PDF e é limpo ao trocar ou remover o tipo.
 - Situações do documento: `rascunho` / `pronta` → `enviado` → `aprovada` | `recusada` | `expirada`. Aprovada, recusada e expirada não editam; dá para reabrir como enviada ou duplicar.
 - Prévia: `POST /api/propostas/documento/previa` (marca “PRÉVIA”). PDF oficial: `GET /api/propostas/[id]/pdf`.

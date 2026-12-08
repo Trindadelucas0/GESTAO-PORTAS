@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { calcularTotaisDocumento } from "../src/models/services/documento/totais";
 import { documentoSchema } from "../src/models/services/documento/schema";
+import { custoParaLucroEstimado, lucroEstimado } from "../src/models/services/documento/lucro";
 import { corpoDaProposta, totaisDoFormulario, type ValoresProposta } from "../src/components/propostas/documento/tipos";
 import { valorPorExtenso } from "../src/models/services/documento/extenso";
 import { sugerirDocumento } from "../src/models/services/documento/sugerir";
@@ -31,6 +32,18 @@ const documentoBase = {
   corTema: "#C62828",
   itens: [{ descricao: "Porta", quantidade: 1, valorUnitario: 1_000 }],
 };
+const apuracaoLucro = {
+  versaoApuracao: 4, custoMateriais: 400, custoFixo: 100, custoFrete: 50,
+  custoInstalacao: 100, imposto: 65, comissao: 35,
+};
+const custoLucro = custoParaLucroEstimado("peca_completa", apuracaoLucro);
+assert.equal(custoLucro, 750);
+assert.equal(lucroEstimado(750, custoLucro), 0);
+assert.equal(lucroEstimado(900.25, custoLucro), 150.25);
+assert.equal(lucroEstimado(700, custoLucro), -50);
+assert.equal(custoParaLucroEstimado("servicos", apuracaoLucro), null);
+assert.equal(custoParaLucroEstimado("revendedor", { ...apuracaoLucro, imposto: undefined }), null);
+assert.equal(custoParaLucroEstimado("peca_completa", { ...apuracaoLucro, versaoApuracao: 2 }), null);
 assert.equal(
   documentoSchema.safeParse({ ...documentoBase, descontoTipo: "PERCENTUAL", descontoValor: 100 }).success,
   true,

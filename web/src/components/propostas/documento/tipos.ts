@@ -35,6 +35,7 @@ export type DocumentoApi = {
   tipo: string;
   status: string;
   valorFinal: number;
+  custoParaLucro: number | null;
   editavel: boolean;
   sugerido: boolean;
   motivoRecusa: string;
