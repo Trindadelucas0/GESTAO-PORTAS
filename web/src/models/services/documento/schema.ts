@@ -10,6 +10,8 @@ export const itemDocumentoSchema = z.object({
   unidade: z.string().trim().max(12).optional().nullable(),
   quantidade: z.coerce.number().positive("Quantidade deve ser maior que zero").max(1_000_000),
   valorUnitario: z.coerce.number().min(0).max(1_000_000_000),
+  custoUnitario: z.coerce.number().min(0).max(1_000_000_000).nullable().optional(),
+  materialId: z.string().trim().min(1).max(128).nullable().optional(),
 });
 
 export const documentoSchema = z.object({

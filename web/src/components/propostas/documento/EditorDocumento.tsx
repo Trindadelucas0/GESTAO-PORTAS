@@ -204,7 +204,12 @@ export function EditorDocumento() {
       onOk: async () => {
         try {
           const atual = await carregar(true);
-          setDoc((prev) => (prev ? { ...prev, sugerido: true, custoParaLucro: atual.custoParaLucro } : atual));
+          setDoc((prev) => (prev ? {
+            ...prev,
+            sugerido: true,
+            custoParaLucro: atual.custoParaLucro,
+            pendenciasCusto: atual.pendenciasCusto,
+          } : atual));
           feedback.success("Itens e textos voltaram a sair da apuração. Salve para gravar.");
         } catch (falha) {
           feedback.error(falha instanceof Error ? falha.message : "Não foi possível trazer a apuração.");
@@ -443,7 +448,7 @@ export function EditorDocumento() {
                 title={<span><UnorderedListOutlined /> Itens e valores</span>}
                 extra={<Text strong className="tabular">{money(totais.total)}</Text>}
               >
-                <ItensDocumento desabilitado={!editavel} />
+                <ItensDocumento desabilitado={!editavel} tipo={doc.tipo} />
                 {editavel ? (
                   <Button type="link" style={{ paddingLeft: 0, marginTop: 8 }} onClick={trazerApuracao}>
                     Trazer itens da apuração

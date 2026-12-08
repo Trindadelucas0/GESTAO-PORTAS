@@ -15,7 +15,7 @@ Transformar medidas/itens em valorFinal confiável, PDF para cliente e trilha at
 
 ### Porta / Revendedor
 1. Ir em Propostas → **Nova proposta**
-2. Escolher tipo (Peça completa ou Revendedor)
+2. Escolher tipo (Peça completa, Revendedor, Materiais ou Serviços)
 3. Selecionar **cliente cadastrado** (ou quick-create)
 4. Opcional: upload **logo do cliente**
 5. Preencher **Medidas**. Em **Custos extras**, revisar **Custo fixo** e **Frete**. Em propostas novas ou em andamento, o custo fixo acompanha o padrão atual até ser alterado manualmente; informar **Instalação** quando houver (começa em R$ 0).
@@ -23,7 +23,7 @@ Transformar medidas/itens em valorFinal confiável, PDF para cliente e trilha at
 7. Em **Apuração**, sistema calcula automaticamente (motor local)
 8. Revisar BOM + valorFinal no **resumo lateral**
 9. **Salvar** (rascunho) · **Marcar enviado** · **Copiar link** · **Gerar PDF** · **Exportar Excel**
-10. Abrir **Proposta comercial** para ajustar o PDF (itens, logo, cor, condições, aceite) sem recalcular a porta
+10. Abrir **Proposta comercial** para ajustar itens, custos internos, logo, cor e condições. Em Materiais/Serviços, salvar itens e desconto atualiza o valor da proposta; em Porta/Revendedor, o PDF não altera a apuração.
 10. Cliente abre `/o/{token}` no celular, vê o orçamento e pode **Aprovar**
 11. Em Gestão: **Aprovar** (gera OF/venda) ou **Recusar** — aprovação pelo link do cliente só muda status, sem OF
 
@@ -44,12 +44,12 @@ Transformar medidas/itens em valorFinal confiável, PDF para cliente e trilha at
 - Para retirar um extra opcional, use **Retirar** na linha do BOM. O servidor grava a opção de Acabamento e o recálculo na mesma transação. Se o cálculo falhar ou houver custos pendentes, a seleção não é alterada.
 - Motor, lâmina, guias, eixo e tubo não podem ser retirados por essa ação. Para incluir novamente um extra, clique em **Editar extras**, mude a opção em **Acabamento** e clique em **Ver apuração**.
 - Em proposta enviada, confirme antes de retirar e recalcular, pois o link compartilhado pode mudar. Propostas aprovadas, recusadas ou expiradas não permitem a retirada.
-- Remover uma linha em **Proposta comercial → Itens e valores** altera apenas o PDF comercial. Não altera a composição, a apuração ou o valor usado para aprovação e produção.
+- Em Porta/Revendedor, remover uma linha em **Proposta comercial → Itens e valores** altera apenas o PDF comercial, sem alterar apuração ou valor de aprovação/produção. Em Materiais/Serviços, salvar as linhas atualiza o valor comercial da proposta.
 
 ### Materiais / Serviços
 1. Nova proposta tipo Materiais ou Serviços
 2. Selecionar cliente
-3. Adicionar linhas na **tabela dinâmica** (item do catálogo/estoque, qtd, preço, desconto)
+3. Adicionar linhas na **tabela dinâmica** (item, qtd, preço, desconto); em Materiais/Serviços, vincular ao catálogo ou informar o custo interno por unidade
 4. Totais recalculam (imposto venda 8% ou serviço 6%)
 5. Salvar / Copiar link / PDF / Excel
 
@@ -109,7 +109,7 @@ O orçamento da Denara continua em `Proposta.dados`, `calcSnapshot` e `valorFina
 
 - Ao abrir o editor sem nada salvo, os itens são sugeridos: a porta vira uma linha no `valorFinal` (medidas, acabamento, motor e composição no detalhe/escopo, sem custo nem comissão). Materiais/serviços usam as linhas do orçamento e, se faltar, uma linha de impostos para fechar o total da apuração.
 - Salvar, desconto e textos **não** alteram `valorFinal`. Aprovação com ordem de produção segue na Apuração e em Gestão.
-- Na **Apuração → Resumo comercial**, escolha e salve o desconto e confira o **Lucro estimado** ou **Prejuízo estimado**. Para a regra e o guia, veja a [documentação oficial](../DOCUMENTACAO-SISTEMA.md#desconto-da-proposta-comercial).
+- Na **Apuração → Resumo comercial**, escolha e salve o desconto e confira o **Lucro estimado** ou **Prejuízo estimado**. Em Materiais/Serviços, preencha **Custo unitário interno** ou vincule um material do catálogo em cada linha e salve a proposta comercial. Custos ausentes são listados como pendências; os custos internos não aparecem no PDF. Para a regra e o guia, veja a [documentação oficial](../DOCUMENTACAO-SISTEMA.md#desconto-da-proposta-comercial).
 - Em **Itens e valores**, o editor mostra o desconto aplicado e dá acesso à **Apuração** para alterá-lo.
 - Situações do documento: `rascunho` / `pronta` → `enviado` → `aprovada` | `recusada` | `expirada`. Aprovada, recusada e expirada não editam; dá para reabrir como enviada ou duplicar.
 - Prévia: `POST /api/propostas/documento/previa` (marca “PRÉVIA”). PDF oficial: `GET /api/propostas/[id]/pdf`.
@@ -122,6 +122,7 @@ O orçamento da Denara continua em `Proposta.dados`, `calcSnapshot` e `valorFina
 
 ## Regras de negócio
 - Para orçamentos só de materiais, `preco = custo / (1 - margem/100)` (cliente ou parceiro).
+- Lucro estimado de Materiais/Serviços = total comercial após desconto − custo total dos itens − imposto calculado pela alíquota do tipo − comissão sobre a base antes do imposto. Cada linha precisa de custo interno ou vínculo a Material com custo positivo.
 - Largura efetiva = vão + matriz(instalação × guia)
 - Motor/eixo por faixas; offset eixo −4; trava a cada 7 lâminas
 - Cadeia de portas: materiais + custo fixo + frete → custo de fabricação → venda (+ instalação) → valor final (+ comissão e imposto).

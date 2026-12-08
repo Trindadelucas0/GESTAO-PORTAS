@@ -37,6 +37,8 @@ type ItemLivre = {
   valor?: number;
   unidade?: string;
   desconto?: number;
+  custoUnitario?: number;
+  materialId?: string;
 };
 
 type Snap = {
@@ -82,6 +84,8 @@ export type ItemSugerido = {
   unidade: string;
   quantidade: number;
   valorUnitario: number;
+  custoUnitario?: number | null;
+  materialId?: string | null;
 };
 
 export type SugestaoDocumento = {
@@ -154,6 +158,10 @@ function itensDeLista(linhas: ItemLivre[], valorFinal: number): ItemSugerido[] {
         unidade: String(linha.unidade || "un"),
         quantidade,
         valorUnitario,
+        custoUnitario: Number.isFinite(linha.custoUnitario) && Number(linha.custoUnitario) >= 0
+          ? Number(linha.custoUnitario)
+          : null,
+        materialId: linha.materialId || null,
       };
     });
 

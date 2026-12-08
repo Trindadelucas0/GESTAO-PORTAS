@@ -6,6 +6,8 @@ export type ItemFormulario = {
   unidade?: string;
   quantidade?: number | null;
   valorUnitario?: number | null;
+  custoUnitario?: number | null;
+  materialId?: string | null;
 };
 
 export type ValoresProposta = {
@@ -36,6 +38,9 @@ export type DocumentoApi = {
   status: string;
   valorFinal: number;
   custoParaLucro: number | null;
+  pendenciasCusto: string[];
+  impostoEstimadoPct: number;
+  comissaoEstimadoPct: number;
   editavel: boolean;
   sugerido: boolean;
   motivoRecusa: string;
@@ -66,6 +71,8 @@ export type DocumentoApi = {
     unidade: string;
     quantidade: number;
     valorUnitario: number;
+    custoUnitario: number | null;
+    materialId: string | null;
   }>;
 };
 
@@ -103,6 +110,8 @@ function itensParaDocumento(itens: ItemFormulario[] = []) {
       unidade: item.unidade?.trim() || "un",
       quantidade: item.quantidade ?? 1,
       valorUnitario: item.valorUnitario ?? 0,
+      custoUnitario: item.custoUnitario ?? null,
+      materialId: item.materialId ?? null,
     }));
 }
 
@@ -124,6 +133,8 @@ export function valoresDaApi(doc: DocumentoApi): ValoresProposta {
       unidade: item.unidade,
       quantidade: item.quantidade,
       valorUnitario: item.valorUnitario,
+      custoUnitario: item.custoUnitario ?? null,
+      materialId: item.materialId ?? null,
     })),
     descontoTipo: doc.descontoTipo,
     descontoValor: doc.descontoValor,

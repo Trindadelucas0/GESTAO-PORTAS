@@ -90,6 +90,8 @@ export default function ApuracaoPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [snap, setSnap] = useState<Snap | null>(null);
+  const [tipoProposta, setTipoProposta] = useState("");
+  const [documentoSalvo, setDocumentoSalvo] = useState(false);
   const [cliente, setCliente] = useState("");
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
@@ -115,10 +117,14 @@ export default function ApuracaoPage() {
       if (!res.ok) throw new Error(p.error || "Falha ao abrir proposta.");
       setCliente(p.clienteNome || "");
       setStatus(p.status || "");
+      setTipoProposta(p.tipo || "");
+      setDocumentoSalvo(p.documentoSalvo === true);
+      const ehPorta = p.tipo === "peca_completa" || p.tipo === "revendedor";
+      setGerarOf(ehPorta);
       const jaEnviada = p.status === "enviado" || Boolean(p.enviadoEm);
       setEnviada(jaEnviada);
       setSnap(p.calcSnapshot);
-      if (!p.calcSnapshot && !jaEnviada && ["rascunho", "pronta"].includes(p.status)) {
+      if (ehPorta && !p.calcSnapshot && !jaEnviada && ["rascunho", "pronta"].includes(p.status)) {
         await calcular(false);
       }
     } catch (e) {
@@ -262,7 +268,9 @@ export default function ApuracaoPage() {
     ["Imposto", snap.imposto],
     ["Comissão", snap.comissao],
   ].filter((item): item is [string, number] => typeof item[1] === "number") : [];
-  const ocupado = loading || pendentes.length > 0 || !snap;
+  const ehPorta = tipoProposta === "peca_completa" || tipoProposta === "revendedor";
+  const ocupado = loading || pendentes.length > 0 || (ehPorta && !snap);
+  const prontoParaEnviar = !ocupado && (ehPorta || documentoSalvo);
   const fabricacao = snap?.valorFabricacao;
   const temDetalheFabricacao = typeof fabricacao === "number";
   const custoMateriais = snap?.custoMateriais;
@@ -450,9 +458,9 @@ export default function ApuracaoPage() {
       />}
 
       <WizardActions>
-        {!finalizada && <Button loading={loading} onClick={() => enviada ? setConfirmar(true) : void calcular(false)}>Recalcular</Button>}
+        {!finalizada && ehPorta && <Button loading={loading} onClick={() => enviada ? setConfirmar(true) : void calcular(false)}>Recalcular</Button>}
         <Button
-          disabled={ocupado || finalizada}
+          disabled={!prontoParaEnviar || finalizada}
           onClick={async () => {
             await fetch(`/api/propostas/${id}`, {
               method: "PATCH",
@@ -466,12 +474,12 @@ export default function ApuracaoPage() {
         >
           Marcar enviada
         </Button>
-        <Button disabled={ocupado} onClick={() => void copiarLinkCliente()}>Copiar link</Button>
-        <Button disabled={ocupado || finalizada || enviada} onClick={() => void salvar()}>Salvar</Button>
-        <Button disabled={ocupado} onClick={() => window.open(`/api/propostas/${id}/pdf`, "_blank")}>PDF</Button>
-        <Button disabled={ocupado} onClick={() => router.push(`/propostas/${id}/documento`)}>Proposta comercial</Button>
+        <Button disabled={!prontoParaEnviar} onClick={() => void copiarLinkCliente()}>Copiar link</Button>
+        {ehPorta && <Button disabled={ocupado || finalizada || enviada} onClick={() => void salvar()}>Salvar</Button>}
+        <Button disabled={!prontoParaEnviar} onClick={() => window.open(`/api/propostas/${id}/pdf`, "_blank")}>PDF</Button>
+        <Button disabled={loading || finalizada} onClick={() => router.push(`/propostas/${id}/documento`)}>Proposta comercial</Button>
         {!finalizada ? (
-          <Button type="primary" disabled={ocupado} onClick={() => void aprovar()}>
+          <Button type="primary" disabled={!prontoParaEnviar} onClick={() => void aprovar()}>
             Aprovar{gerarOf ? " + OF" : ""}
           </Button>
         ) : null}

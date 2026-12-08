@@ -1,18 +1,38 @@
 "use client";
 
-import { useState } from "react";
-import { AutoComplete, Button, Dropdown, Flex, Form, Input, InputNumber, Typography } from "antd";
+import { useEffect, useState } from "react";
+import { AutoComplete, Button, Dropdown, Flex, Form, Input, InputNumber, Select, Typography } from "antd";
 import { ArrowDownOutlined, ArrowUpOutlined, CopyOutlined, DeleteOutlined, MoreOutlined, PlusOutlined } from "@ant-design/icons";
 import { money } from "@/lib/utils";
 import type { ItemFormulario } from "./tipos";
 
 const { Text } = Typography;
 
-type Sugestao = { descricao: string; detalhe: string | null; unidade: string; valorUnitario: number };
+type Sugestao = {
+  descricao: string;
+  detalhe: string | null;
+  unidade: string;
+  valorUnitario: number;
+  custoUnitario: number | null;
+  materialId: string | null;
+};
 
-export function ItensDocumento({ desabilitado }: { desabilitado?: boolean }) {
+type MaterialCusto = { id: string; nome: string; unidade: string; custo: number };
+
+export function ItensDocumento({ desabilitado, tipo }: { desabilitado?: boolean; tipo: string }) {
   const formulario = Form.useFormInstance();
   const itens = (Form.useWatch("itens", formulario) ?? []) as ItemFormulario[];
+  const [materiais, setMateriais] = useState<MaterialCusto[]>([]);
+
+  useEffect(() => {
+    if (tipo !== "materiais" && tipo !== "servicos") return;
+    const controller = new AbortController();
+    fetch("/api/propostas/catalogo-custos", { signal: controller.signal })
+      .then(async (resposta) => resposta.ok ? resposta.json() : [])
+      .then((lista: MaterialCusto[]) => { if (!controller.signal.aborted) setMateriais(Array.isArray(lista) ? lista : []); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [tipo]);
 
   return (
     <Form.List
@@ -70,6 +90,8 @@ export function ItensDocumento({ desabilitado }: { desabilitado?: boolean }) {
                             descricao: sugestao.descricao,
                             unidade: sugestao.unidade || atual.unidade || "un",
                             valorUnitario: sugestao.valorUnitario,
+                            custoUnitario: sugestao.custoUnitario ?? null,
+                            materialId: sugestao.materialId ?? null,
                             detalhe: atual.detalhe || sugestao.detalhe || undefined,
                           });
                         }}
@@ -93,6 +115,43 @@ export function ItensDocumento({ desabilitado }: { desabilitado?: boolean }) {
                       <Form.Item name={[campo.name, "valorUnitario"]} label="Valor unitário" style={{ marginBottom: 8, width: 160 }}>
                         <InputNumber min={0} step={0.01} disabled={desabilitado} style={{ width: "100%" }} decimalSeparator="," />
                       </Form.Item>
+                      {(tipo === "materiais" || tipo === "servicos") && <>
+                        <Form.Item name={[campo.name, "materialId"]} label="Custo do catálogo" style={{ marginBottom: 8, minWidth: 200, flex: 1 }}>
+                          <Select
+                            allowClear
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="Vincular material (opcional)"
+                            disabled={desabilitado}
+                            options={materiais.map((material) => ({
+                              value: material.id,
+                              label: `${material.nome} · ${material.unidade} · custo ${money(material.custo)}`,
+                            }))}
+                            onChange={(materialId: string | undefined) => {
+                              const material = materiais.find((item) => item.id === materialId);
+                              formulario.setFieldValue(["itens", campo.name, "materialId"], materialId ?? null);
+                              if (material) {
+                                formulario.setFieldValue(["itens", campo.name, "custoUnitario"], material.custo > 0 ? material.custo : null);
+                                formulario.setFieldValue(["itens", campo.name, "unidade"], material.unidade || item.unidade || "un");
+                              }
+                            }}
+                          />
+                        </Form.Item>
+                        <Form.Item name={[campo.name, "custoUnitario"]} label="Custo unitário interno" style={{ marginBottom: 8, width: 180 }}>
+                          <InputNumber
+                            min={0}
+                            step={0.01}
+                            precision={2}
+                            decimalSeparator=","
+                            placeholder="Informe o custo"
+                            disabled={desabilitado || Boolean(item.materialId)}
+                            style={{ width: "100%" }}
+                          />
+                        </Form.Item>
+                        {item.materialId && <Text type="secondary" style={{ fontSize: 12 }}>
+                          Custo trazido do catálogo. Limpe o vínculo para informar outro custo interno.
+                        </Text>}
+                      </>}
                       <Flex vertical style={{ marginLeft: "auto", alignItems: "flex-end" }}>
                         <Text type="secondary" style={{ fontSize: 12 }}>
                           Total

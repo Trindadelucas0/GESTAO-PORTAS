@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/models/db/prisma";
 import { calcularTotaisDocumento, dataValidade, documentoEditavel, TRANSICOES_DOCUMENTO } from "./totais";
 import { emailOuVazio, type DadosDocumento } from "./schema";
-import { custoParaLucroEstimado } from "./lucro";
+import { custoDeItensParaLucroEstimado, custoParaLucroEstimado } from "./lucro";
 import { ErroDocumento } from "./erros";
 import { enderecoDoCadastro, sugerirDocumento, type SugestaoDocumento } from "./sugerir";
 
@@ -23,6 +23,8 @@ export type ItemDocumentoView = {
   unidade: string;
   quantidade: number;
   valorUnitario: number;
+  custoUnitario: number | null;
+  materialId: string | null;
   total: number;
 };
 
@@ -33,6 +35,9 @@ export type DocumentoView = {
   status: string;
   valorFinal: number;
   custoParaLucro: number | null;
+  pendenciasCusto: string[];
+  impostoEstimadoPct: number;
+  comissaoEstimadoPct: number;
   editavel: boolean;
   sugerido: boolean;
   motivoRecusa: string;
@@ -72,17 +77,70 @@ function descontoTipo(valor: string | null | undefined): "FIXO" | "PERCENTUAL" |
   return valor === "FIXO" || valor === "PERCENTUAL" ? valor : null;
 }
 
-function viewDeSugestao(proposta: PropostaCompleta, sugestao: SugestaoDocumento, logoEmpresa: string, nomeEmpresa: string): DocumentoView {
+function custoEpendencias(
+  proposta: PropostaCompleta,
+  itens: ItemDocumentoView[],
+) {
+  if (proposta.tipo === "peca_completa" || proposta.tipo === "revendedor") {
+    const custo = custoParaLucroEstimado(proposta.tipo, proposta.calcSnapshot);
+    const snapshot = proposta.calcSnapshot && typeof proposta.calcSnapshot === "object"
+      ? proposta.calcSnapshot as Record<string, unknown>
+      : null;
+    const itensPendentes = Array.isArray(snapshot?.custosPendentes)
+      ? snapshot.custosPendentes
+          .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+          .map((item) => String(item.nome || "").trim())
+          .filter(Boolean)
+      : [];
+    return {
+      custo,
+      pendencias: custo === null
+        ? itensPendentes.length ? itensPendentes : ["Recalcule a apuração da porta e resolva os custos pendentes"]
+        : [],
+    };
+  }
+  return custoDeItensParaLucroEstimado(
+    proposta.tipo,
+    itens.map((item) => ({
+      descricao: item.descricao,
+      quantidade: item.quantidade,
+      custoUnitario: item.custoUnitario,
+    })),
+  );
+}
+
+function percentuaisEstimativa(tipo: string, empresa: Awaited<ReturnType<typeof empresaConfig>>) {
+  return {
+    impostoEstimadoPct: tipo === "servicos" ? empresa?.impostoServicoPct ?? 6 : empresa?.impostoVendaPct ?? 8,
+    comissaoEstimadoPct: tipo === "peca_completa" || tipo === "revendedor" ? 0 : empresa?.comissaoVendedorPct ?? 5,
+  };
+}
+
+function viewDeSugestao(proposta: PropostaCompleta, sugestao: SugestaoDocumento, logoEmpresa: string, nomeEmpresa: string, empresa: Awaited<ReturnType<typeof empresaConfig>>): DocumentoView {
   const tipo = descontoTipo(proposta.descontoTipo);
   const itensCalc = calcularTotaisDocumento(sugestao.itens, tipo, proposta.descontoValor);
   const emissao = proposta.createdAt;
+  const itens: ItemDocumentoView[] = sugestao.itens.map((item, indice) => ({
+    posicao: indice + 1,
+    descricao: item.descricao,
+    detalhe: item.detalhe || null,
+    unidade: item.unidade || "un",
+    quantidade: item.quantidade,
+    valorUnitario: item.valorUnitario,
+    custoUnitario: item.custoUnitario ?? null,
+    materialId: item.materialId ?? null,
+    total: itensCalc.totaisItens[indice],
+  }));
+  const estimativa = custoEpendencias(proposta, itens);
   return {
     id: proposta.id,
     numero: proposta.numero,
     tipo: proposta.tipo,
     status: proposta.status,
     valorFinal: proposta.valorFinal,
-    custoParaLucro: custoParaLucroEstimado(proposta.tipo, proposta.calcSnapshot),
+    custoParaLucro: estimativa.custo,
+    pendenciasCusto: estimativa.pendencias,
+    ...percentuaisEstimativa(proposta.tipo, empresa),
     editavel: documentoEditavel(proposta.status),
     sugerido: true,
     motivoRecusa: proposta.motivoRecusa,
@@ -111,19 +169,11 @@ function viewDeSugestao(proposta: PropostaCompleta, sugestao: SugestaoDocumento,
     logoUrl: proposta.logoDocumentoUrl || logoEmpresa,
     empresaLogoUrl: logoEmpresa,
     empresaNome: nomeEmpresa,
-    itens: sugestao.itens.map((item, indice) => ({
-      posicao: indice + 1,
-      descricao: item.descricao,
-      detalhe: item.detalhe || null,
-      unidade: item.unidade || "un",
-      quantidade: item.quantidade,
-      valorUnitario: item.valorUnitario,
-      total: itensCalc.totaisItens[indice],
-    })),
+    itens,
   };
 }
 
-function viewSalva(proposta: PropostaCompleta, logoEmpresa: string, nomeEmpresa: string): DocumentoView {
+function viewSalva(proposta: PropostaCompleta, logoEmpresa: string, nomeEmpresa: string, empresa: Awaited<ReturnType<typeof empresaConfig>>): DocumentoView {
   const tipo = descontoTipo(proposta.descontoTipo);
   const totais = calcularTotaisDocumento(
     proposta.itensDocumento.map((item) => ({
@@ -133,6 +183,18 @@ function viewSalva(proposta: PropostaCompleta, logoEmpresa: string, nomeEmpresa:
     tipo,
     proposta.descontoValor,
   );
+  const itens: ItemDocumentoView[] = proposta.itensDocumento.map((item, indice) => ({
+    posicao: item.posicao || indice + 1,
+    descricao: item.descricao,
+    detalhe: item.detalhe || null,
+    unidade: item.unidade,
+    quantidade: item.quantidade,
+    valorUnitario: item.valorUnitario,
+    custoUnitario: item.custoUnitario,
+    materialId: item.materialId,
+    total: totais.totaisItens[indice] ?? item.total,
+  }));
+  const estimativa = custoEpendencias(proposta, itens);
   const emissao = proposta.createdAt;
   return {
     id: proposta.id,
@@ -140,7 +202,9 @@ function viewSalva(proposta: PropostaCompleta, logoEmpresa: string, nomeEmpresa:
     tipo: proposta.tipo,
     status: proposta.status,
     valorFinal: proposta.valorFinal,
-    custoParaLucro: custoParaLucroEstimado(proposta.tipo, proposta.calcSnapshot),
+    custoParaLucro: estimativa.custo,
+    pendenciasCusto: estimativa.pendencias,
+    ...percentuaisEstimativa(proposta.tipo, empresa),
     editavel: documentoEditavel(proposta.status),
     sugerido: false,
     motivoRecusa: proposta.motivoRecusa,
@@ -169,15 +233,7 @@ function viewSalva(proposta: PropostaCompleta, logoEmpresa: string, nomeEmpresa:
     logoUrl: proposta.logoDocumentoUrl || logoEmpresa,
     empresaLogoUrl: logoEmpresa,
     empresaNome: nomeEmpresa,
-    itens: proposta.itensDocumento.map((item, indice) => ({
-      posicao: item.posicao || indice + 1,
-      descricao: item.descricao,
-      detalhe: item.detalhe || null,
-      unidade: item.unidade,
-      quantidade: item.quantidade,
-      valorUnitario: item.valorUnitario,
-      total: totais.totaisItens[indice] ?? item.total,
-    })),
+    itens,
   };
 }
 
@@ -196,7 +252,7 @@ function montarDocumento(proposta: PropostaCompleta, empresa: Awaited<ReturnType
   const logoEmpresa = empresa?.logoUrl || "";
   const nomeEmpresa = empresa?.nome || "Gestão Portas";
   if (proposta.documentoSalvo && proposta.itensDocumento.length > 0 && !forcarSugestao) {
-    return viewSalva(proposta, logoEmpresa, nomeEmpresa);
+    return viewSalva(proposta, logoEmpresa, nomeEmpresa, empresa);
   }
   const sugestao = sugerirDocumento({
     tipo: proposta.tipo,
@@ -214,7 +270,7 @@ function montarDocumento(proposta: PropostaCompleta, empresa: Awaited<ReturnType
       descontoAVistaPct: empresa?.descontoAVistaPct,
     },
   });
-  return viewDeSugestao(proposta, sugestao, logoEmpresa, nomeEmpresa);
+  return viewDeSugestao(proposta, sugestao, logoEmpresa, nomeEmpresa, empresa);
 }
 
 export async function salvarDescontoDocumento(id: string, tipo: DocumentoView["descontoTipo"], valor: number) {
@@ -230,6 +286,7 @@ export async function salvarDescontoDocumento(id: string, tipo: DocumentoView["d
     throw new ErroDocumento("O desconto não pode ser maior que o subtotal.");
   }
   const totais = calcularTotaisDocumento(documento.itens, tipo, valor);
+  const atualizaValorFinal = proposta.tipo === "materiais" || proposta.tipo === "servicos";
   const resultado = await prisma.proposta.updateMany({
     where: { id, updatedAt: proposta.updatedAt, status: proposta.status },
     data: {
@@ -237,6 +294,7 @@ export async function salvarDescontoDocumento(id: string, tipo: DocumentoView["d
       descontoValor: tipo ? valor : 0,
       subtotalDocumento: totais.subtotal,
       totalDocumento: totais.total,
+      ...(atualizaValorFinal ? { valorFinal: totais.total } : {}),
     },
   });
   if (resultado.count === 0) throw new ErroDocumento("A proposta mudou. Reabra a apuração e tente novamente.", 409);
@@ -288,6 +346,14 @@ export async function salvarDocumento(id: string, dados: DadosDocumento) {
   const totais = calcularTotaisDocumento(dados.itens, tipo, dados.descontoValor);
 
   await prisma.$transaction(async (tx) => {
+    const materialIds = [...new Set(dados.itens.flatMap((item) => item.materialId ? [item.materialId] : []))];
+    const materiais = materialIds.length
+      ? await tx.material.findMany({ where: { id: { in: materialIds } }, select: { id: true, custo: true } })
+      : [];
+    const materiaisPorId = new Map(materiais.map((material) => [material.id, material]));
+    if (materiaisPorId.size !== materialIds.length) {
+      throw new ErroDocumento("Um material do catálogo não está mais disponível. Selecione outro ou informe o custo interno.", 409);
+    }
     const bloqueio = await tx.proposta.updateMany({
       where: { id, updatedAt: atual.updatedAt, status: atual.status },
       data: { updatedAt: new Date() },
@@ -310,6 +376,7 @@ export async function salvarDocumento(id: string, dados: DadosDocumento) {
         corTema: dados.corTema,
         subtotalDocumento: totais.subtotal,
         totalDocumento: totais.total,
+        ...(atual.tipo === "materiais" || atual.tipo === "servicos" ? { valorFinal: totais.total } : {}),
         documentoSalvo: true,
         itensDocumento: {
           create: dados.itens.map((item, indice) => ({
@@ -319,6 +386,10 @@ export async function salvarDocumento(id: string, dados: DadosDocumento) {
             unidade: item.unidade?.trim() || "un",
             quantidade: item.quantidade,
             valorUnitario: item.valorUnitario,
+            materialId: item.materialId || null,
+            custoUnitario: item.materialId
+              ? ((materiaisPorId.get(item.materialId)?.custo ?? 0) > 0 ? materiaisPorId.get(item.materialId)!.custo : null)
+              : item.custoUnitario ?? null,
             total: totais.totaisItens[indice],
           })),
         },
@@ -390,6 +461,8 @@ export async function duplicarDocumento(id: string, usuarioId: string) {
           unidade: item.unidade,
           quantidade: item.quantidade,
           valorUnitario: item.valorUnitario,
+          custoUnitario: item.custoUnitario,
+          materialId: item.materialId,
           total: item.total,
         })),
       },
@@ -414,7 +487,14 @@ export async function sugestoesDeItens(busca?: string) {
   const registros = await prisma.propostaItem.findMany({
     where: termo ? { descricao: { contains: termo, mode: "insensitive" } } : {},
     orderBy: { proposta: { updatedAt: "desc" } },
-    select: { descricao: true, detalhe: true, unidade: true, valorUnitario: true },
+    select: {
+      descricao: true,
+      detalhe: true,
+      unidade: true,
+      valorUnitario: true,
+      custoUnitario: true,
+      materialId: true,
+    },
     take: 200,
   });
   const vistos = new Map<string, (typeof registros)[number]>();

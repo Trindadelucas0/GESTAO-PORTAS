@@ -18,6 +18,31 @@ export function custoParaLucroEstimado(tipo: string, snapshot: unknown): number 
   return arredondar(custo);
 }
 
+export type ItemCustoEstimado = {
+  descricao: string;
+  quantidade: number;
+  custoUnitario: number | null;
+};
+
+export function custoDeItensParaLucroEstimado(
+  tipo: string,
+  itens: ItemCustoEstimado[],
+): { custo: number | null; pendencias: string[] } {
+  if (tipo !== "materiais" && tipo !== "servicos") return { custo: null, pendencias: [] };
+
+  const pendencias = itens
+    .filter((item) => item.custoUnitario === null || !Number.isFinite(item.custoUnitario) || item.custoUnitario! < 0)
+    .map((item) => item.descricao);
+  if (!itens.length) pendencias.push("Inclua itens na proposta comercial");
+  if (pendencias.length) return { custo: null, pendencias };
+
+  const custoItens = itens.reduce((soma, item) => soma + item.quantidade * item.custoUnitario!, 0);
+  return {
+    custo: arredondar(custoItens),
+    pendencias: [],
+  };
+}
+
 export function lucroEstimado(totalComercial: number, custo: number | null): number | null {
   return custo === null ? null : arredondar(totalComercial - custo);
 }

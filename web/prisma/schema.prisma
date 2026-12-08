@@ -52,6 +52,7 @@ model Material {
   categoria String
   unidade   String
   custo     Float
+  propostaItens PropostaItem[]
 }
 
 model Motor {
@@ -134,10 +135,14 @@ model PropostaItem {
   unidade       String   @default("un")
   quantidade    Float
   valorUnitario Float
+  custoUnitario Float?
+  materialId    String?
+  material      Material? @relation(fields: [materialId], references: [id], onDelete: SetNull)
   total         Float
 
   @@index([propostaId, posicao])
   @@index([descricao])
+  @@index([materialId])
 }
 
 model OrdemProducao {

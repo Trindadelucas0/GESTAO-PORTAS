@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.7.7 — Composição dos valores da apuração |
-| Última atualização | 07/12/2026 — Resumo comercial na Apuração |
+| Versão do sistema | 1.7.8 — Lucro estimado por tipo de proposta |
+| Última atualização | 08/12/2026 — Custos internos no resumo comercial |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.7.8 | 08/12/2026 | Lucro/prejuízo estimado para Porta, Revendedor, Materiais e Serviços; custo interno por item e vínculo ao catálogo. |
 | 1.7.7 | 07/12/2026 | Desconto, total do PDF e lucro estimado reunidos no Resumo comercial da Apuração. |
 | 1.7.6 | 07/12/2026 | O editor comercial mostra o lucro ou prejuízo estimado das propostas de porta após o desconto. |
 | 1.7.5 | 07/12/2026 | A Apuração ganhou o botão Aplicar desconto, que abre o editor diretamente no campo. |
@@ -63,6 +64,7 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 | Login e identidade visual | `/entrar` e telas autenticadas | `web/src/app/entrar/page.tsx`, `web/src/components/Brand.tsx`, `web/src/components/AppShell.tsx` |
 | Lista e exclusão de propostas | `/propostas` | `web/src/app/(app)/propostas/page.tsx` |
 | Proposta comercial e desconto do PDF | `/propostas/[id]/documento` | `web/src/components/propostas/documento/EditorDocumento.tsx`, `web/src/models/services/documento/schema.ts` |
+| Resumo comercial e custos por item | `/propostas/[id]/apuracao`, catálogo `GET /api/propostas/catalogo-custos` | `web/src/components/propostas/documento/ResumoComercialApuracao.tsx`, `web/src/models/services/documento/lucro.ts` |
 | Apuração de portas | `/propostas/[id]/apuracao` | `web/src/app/(app)/propostas/[id]/apuracao/page.tsx`, `web/src/app/api/propostas/[id]/calcular/route.ts`, `web/src/models/calc/calcEngine.ts` |
 | Serviços padrão | `/configuracoes/calculo` | `web/src/app/(app)/configuracoes/calculo/page.tsx` |
 | Exclusão transacional | servidor | `web/src/models/services/excluirPropostaCompleta.ts` |
@@ -91,9 +93,9 @@ O card **Composição dos valores** mostra materiais, custo fixo, frete, custo d
 
 ### Desconto da proposta comercial
 
-Em **Apuração → Resumo comercial**, o usuário pode escolher **Percentual** ou **Valor fixo**. O campo mostra `%` ou `R$` conforme o tipo e aceita até 100% ou até o subtotal. Trocar ou remover o tipo limpa o número anterior. **Salvar desconto** grava o ajuste no documento comercial sem alterar a apuração usada na aprovação e na produção.
+Em **Apuração → Resumo comercial**, o usuário pode escolher **Percentual** ou **Valor fixo**. O campo mostra `%` ou `R$` conforme o tipo e aceita até 100% ou até o subtotal. Trocar ou remover o tipo limpa o número anterior. Para Porta e Revendedor, **Salvar desconto** grava o ajuste no documento comercial sem alterar a apuração usada na aprovação e na produção. Para Materiais e Serviços, salvar itens e desconto também atualiza o valor da proposta para o total comercial vigente.
 
-No mesmo quadro, **Lucro estimado** mostra o total comercial menos materiais, custo fixo, frete, instalação, imposto e comissão da última apuração salva. A estimativa acompanha o desconto digitado. Quando a diferença é negativa, aparece **Prejuízo estimado**. O indicador é interno e fica indisponível para materiais, serviços e apurações de portas sem custos compatíveis.
+No mesmo quadro, **Lucro estimado** mostra o total comercial após desconto menos os custos e encargos aplicáveis. Para Porta e Revendedor, usa materiais, custo fixo, frete, instalação, imposto e comissão da última apuração salva. Para Materiais e Serviços, soma os custos internos por item, o imposto configurado para o tipo e a comissão sobre a base comercial. Em cada item, selecione um material do catálogo ou informe **Custo unitário interno**. O custo de catálogo é copiado para a proposta ao salvar; mudanças no catálogo não atualizam propostas salvas automaticamente, mas um novo salvamento do item vinculado captura o custo atual. Se faltar custo, o resultado fica pendente e lista os itens a completar. Quando a diferença é negativa, aparece **Prejuízo estimado**. Os custos são internos e não aparecem no PDF do cliente.
 
 ### Dashboard de metas de vendas
 
@@ -174,9 +176,9 @@ Em **Orçamentos → Apuração**, clique em **Recalcular** para atualizar um or
 
 Após alterar a quantidade em **Medidas**, recalcule na **Apuração**. Na **Proposta comercial**, a sugestão usa a quantidade e o total calculados. Se o documento já estiver salvo, use **Trazer da apuração** para atualizar a sugestão e revise os ajustes comerciais antes de salvar.
 
-Para aplicar desconto no PDF, abra **Apuração → Resumo comercial**. Escolha **Percentual** ou **Valor fixo**, digite o número, confira o **Total do PDF** e clique em **Salvar desconto**. Ao trocar o tipo, informe novamente o desconto.
+Para aplicar desconto no PDF, abra **Apuração → Resumo comercial**. Escolha **Percentual** ou **Valor fixo**, digite o número, confira o **Total do PDF** e clique em **Salvar desconto**. Ao trocar o tipo, informe novamente o desconto. Em Materiais e Serviços, salvar o desconto também atualiza o valor comercial usado para compartilhar ou aprovar a proposta.
 
-Na mesma seção, confira o **Lucro estimado** antes de enviar. Se alterar as medidas ou os custos da porta, recalcule na **Apuração** e revise os itens comerciais antes de usar a estimativa.
+Na mesma seção, confira o **Lucro estimado** antes de enviar. Para Materiais e Serviços, abra **Proposta comercial → Itens e valores**, selecione um material do catálogo ou informe **Custo unitário interno** em cada linha e salve. Volte à **Apuração → Resumo comercial** para conferir o resultado. Para Porta e Revendedor, se alterar medidas ou custos, recalcule a apuração antes de usar a estimativa. Os campos de custo são internos e não aparecem no PDF do cliente.
 
 Quem tem acesso a **Configurações** pode editar **Custo fixo** e **Frete** em **Regras de cálculo → Serviços padrão → Salvar regras**. Ao abrir **Medidas → Custos extras** em uma proposta nova ou em andamento, confira o custo fixo trazido das configurações; se precisar de uma exceção para aquele pedido, digite outro valor e salve para preservá-lo como ajuste manual. Propostas aprovadas ou recusadas mantêm o valor histórico. Confira o resultado em **Apuração → Composição dos valores**. Para retirar um extra opcional, use **Retirar** na linha correspondente. Para restaurá-lo, clique em **Editar extras**, altere a opção em **Acabamento** e use **Ver apuração**. Em propostas enviadas, confirme o recálculo e revise a proposta comercial antes de reenviar. Retirar uma linha em **Proposta comercial** afeta somente o PDF.
 
@@ -214,9 +216,12 @@ Ao lançar uma conta a pagar ou receber, abra **Plano de contas** e leia a expli
 - O registro deixa de aparecer em Produção, Expedição, Vendas, Financeiro e Dashboard.
 - Proposta com título baixado permanece intacta e mostra mensagem de bloqueio.
 - Apuração exibe a cadeia de valores e sinaliza itens do BOM com custo zero.
+- Porta e Revendedor calculam lucro/prejuízo com os custos da última apuração válida, aplicando o desconto do PDF ao resultado.
+- Materiais e Serviços calculam lucro/prejuízo com custo por linha, imposto e comissão; custo ausente aparece como pendência, nunca como zero presumido.
+- O custo ligado ao catálogo é salvo como referência histórica da proposta e não aparece no PDF do cliente.
 - Retirar cada extra opcional atualiza acabamento, BOM e valores; motor, lâmina, guias, eixo e tubo não podem ser retirados.
 - Falha ou custo pendente não grava a seleção de retirada; proposta enviada exige confirmação e proposta finalizada bloqueia a ação.
-- Editar itens do PDF comercial não altera o snapshot nem o valor usado na aprovação.
+- Editar itens do PDF comercial não altera o snapshot da porta nem o valor usado na aprovação de Porta/Revendedor; em Materiais/Serviços, salvar os itens atualiza o valor comercial da proposta.
 - Usuário sem acesso a Orçamentos não consegue excluir.
 - Simulação da migração informa quantidades e totais sem persistir dados.
 - A carga é atômica e a segunda simulação reconhece todos os registros existentes.

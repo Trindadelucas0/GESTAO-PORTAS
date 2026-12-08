@@ -39,7 +39,17 @@ export function ResumoComercialApuracao({ id }: { id: string }) {
   }, [id]);
 
   const totais = doc && calcularTotaisDocumento(doc.itens, tipo, valor);
-  const lucro = totais ? lucroEstimado(totais.total, doc?.custoParaLucro ?? null) : null;
+  const custoVariavel = totais && doc && (doc.tipo === "materiais" || doc.tipo === "servicos")
+    ? (() => {
+        const aliquota = Math.max(0, doc.impostoEstimadoPct) / 100;
+        const base = totais.total / (1 + aliquota);
+        return (totais.total - base) + base * Math.max(0, doc.comissaoEstimadoPct) / 100;
+      })()
+    : 0;
+  const custoTotal = doc?.custoParaLucro === null || doc?.custoParaLucro === undefined
+    ? null
+    : doc.custoParaLucro + custoVariavel;
+  const lucro = totais ? lucroEstimado(totais.total, custoTotal) : null;
   const invalido = tipo && valor !== null && (valor < 0 || valor > (tipo === "PERCENTUAL" ? 100 : (totais?.subtotal ?? 0)));
 
   async function salvar() {
@@ -124,9 +134,28 @@ export function ResumoComercialApuracao({ id }: { id: string }) {
                 </Typography.Text>
               </Flex></Col>
             </Row>
-            <Typography.Text type="secondary">
-              {lucro === null ? "O lucro requer uma apuração de porta com os custos registrados." : "Lucro de uso interno, calculado com os custos, imposto e comissão da Apuração."}
-            </Typography.Text>
+            {lucro === null ? (
+              <Alert
+                type="warning"
+                showIcon
+                message="Não foi possível concluir a estimativa"
+                description={doc.pendenciasCusto.length
+                  ? `Informe os custos pendentes: ${doc.pendenciasCusto.join(", ")}.`
+                  : "Confira os itens e os custos da proposta."}
+                action={doc.editavel && <Button
+                  type="link"
+                  href={doc.tipo === "peca_completa" || doc.tipo === "revendedor"
+                    ? `/propostas/${id}/apuracao`
+                    : `/propostas/${id}/documento`}
+                >
+                  {doc.tipo === "peca_completa" || doc.tipo === "revendedor" ? "Recalcular apuração" : "Informar custos dos itens"}
+                </Button>}
+              />
+            ) : (
+              <Typography.Text type="secondary">
+                Lucro de uso interno, calculado com os custos dos itens, impostos e comissão aplicáveis.
+              </Typography.Text>
+            )}
           </>}
         </Flex>
       </FormCard>
