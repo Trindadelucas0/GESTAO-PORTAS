@@ -18,7 +18,11 @@ import {
   type MotorItem,
 } from "../src/models/calc/calcEngine";
 import { configFromEmpresa } from "../src/models/services/propostaService";
-import { custosDasMedidas, custosPadrao } from "../src/models/calc/mergeRegraCalculo";
+import {
+  custoFixoParaMedidas,
+  custosDasMedidas,
+  custosPadrao,
+} from "../src/models/calc/mergeRegraCalculo";
 
 const materiais = catalogo.materiais.map((m) => {
   let custo = Number(m.custo) || 0;
@@ -271,6 +275,28 @@ tests.push({
   name: "Orçamento nº 9: kit, barras, quantidades e custos por pedido",
   obtained: { materiais: duasPortas.custoMateriais, fabricacao: duasPortas.valorFabricacao, final: round2(duasPortas.valorFinal) },
   pass: true,
+});
+
+const custoLegadoEmAndamento = custoFixoParaMedidas({
+  status: "rascunho", custoFixoGravado: 100, origem: undefined, custoFixoPadrao: 500,
+});
+const custoManualEmAndamento = custoFixoParaMedidas({
+  status: "pronta", custoFixoGravado: 600, origem: "manual", custoFixoPadrao: 500,
+});
+const custoManualZero = custoFixoParaMedidas({
+  status: "enviado", custoFixoGravado: 0, origem: "manual", custoFixoPadrao: 500,
+});
+const custoFinalizado = custoFixoParaMedidas({
+  status: "aprovada", custoFixoGravado: 100, origem: undefined, custoFixoPadrao: 500,
+});
+tests.push({
+  id: "T20",
+  name: "Custo fixo usa o padrão atual sem apagar ajuste manual ou histórico finalizado",
+  obtained: { custoLegadoEmAndamento, custoManualEmAndamento, custoManualZero, custoFinalizado },
+  pass: custoLegadoEmAndamento.custoFixo === 500 && custoLegadoEmAndamento.origem === "padrao" &&
+    custoManualEmAndamento.custoFixo === 600 && custoManualEmAndamento.origem === "manual" &&
+    custoManualZero.custoFixo === 0 && custoManualZero.origem === "manual" &&
+    custoFinalizado.custoFixo === 100,
 });
 
 const fail = tests.filter((t) => !t.pass);

@@ -457,6 +457,11 @@ export function EditorDocumento() {
                       <Select
                         allowClear
                         placeholder="Sem desconto"
+                        onChange={() => {
+                          formulario.setFields([
+                            { name: "descontoValor", value: undefined, errors: [] },
+                          ]);
+                        }}
                         options={[
                           { value: "PERCENTUAL", label: "Percentual" },
                           { value: "FIXO", label: "Valor fixo" },
@@ -465,8 +470,37 @@ export function EditorDocumento() {
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={8}>
-                    <Form.Item name="descontoValor" label={descontoTipo === "PERCENTUAL" ? "Percentual" : "Valor"}>
-                      <InputNumber min={0} disabled={!descontoTipo || !editavel} style={{ width: "100%" }} decimalSeparator="," />
+                    <Form.Item
+                      name="descontoValor"
+                      label={descontoTipo === "PERCENTUAL" ? "Percentual" : "Valor fixo"}
+                      rules={[
+                        {
+                          validator: (_, valor) => {
+                            if (!descontoTipo || valor == null) return Promise.resolve();
+                            if (descontoTipo === "PERCENTUAL" && Number(valor) > 100) {
+                              return Promise.reject(new Error("O desconto percentual deve ser de no máximo 100%."));
+                            }
+                            if (descontoTipo === "FIXO" && Number(valor) > totais.subtotal) {
+                              return Promise.reject(new Error("O desconto não pode ser maior que o subtotal."));
+                            }
+                            return Promise.resolve();
+                          },
+                        },
+                      ]}
+                    >
+                      <InputNumber
+                        min={0}
+                        max={descontoTipo === "PERCENTUAL" ? 100 : totais.subtotal}
+                        step={0.01}
+                        precision={2}
+                        disabled={!descontoTipo || !editavel}
+                        style={{ width: "100%" }}
+                        decimalSeparator=","
+                        groupSeparator="."
+                        addonBefore={descontoTipo === "FIXO" ? "R$" : undefined}
+                        addonAfter={descontoTipo === "PERCENTUAL" ? "%" : undefined}
+                        placeholder={descontoTipo ? "0,00" : "Escolha o tipo"}
+                      />
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={6}>

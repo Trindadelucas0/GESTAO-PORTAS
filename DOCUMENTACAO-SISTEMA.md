@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.7.2 — Composição dos valores da apuração |
-| Última atualização | 02/12/2026 — Apuração de múltiplas portas e proposta comercial |
+| Versão do sistema | 1.7.3 — Composição dos valores da apuração |
+| Última atualização | 07/12/2026 — Formatação e limites do desconto na proposta comercial |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.7.3 | 07/12/2026 | O desconto da proposta comercial identifica percentual ou valor em reais, limita o valor ao subtotal e limpa o número ao trocar o tipo. |
 | 1.7.2 | 02/12/2026 | Apuração totaliza materiais por porta e custos extras por pedido. Inclui metalão por barra, central inclusa no kit e subtotal sugerido pela apuração. |
 | 1.7.1 | 02/12/2026 | Fabricação soma materiais, custo fixo e frete. Instalação permanece separada e começa em zero. |
 | 1.7.0 | 26/11/2026 | Apuração detalha a composição dos valores, alerta componentes sem custo e permite retirar extras opcionais com recálculo atômico. |
@@ -57,6 +58,7 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 |------------|------|------------------|
 | Login e identidade visual | `/entrar` e telas autenticadas | `web/src/app/entrar/page.tsx`, `web/src/components/Brand.tsx`, `web/src/components/AppShell.tsx` |
 | Lista e exclusão de propostas | `/propostas` | `web/src/app/(app)/propostas/page.tsx` |
+| Proposta comercial e desconto do PDF | `/propostas/[id]/documento` | `web/src/components/propostas/documento/EditorDocumento.tsx`, `web/src/models/services/documento/schema.ts` |
 | Apuração de portas | `/propostas/[id]/apuracao` | `web/src/app/(app)/propostas/[id]/apuracao/page.tsx`, `web/src/app/api/propostas/[id]/calcular/route.ts`, `web/src/models/calc/calcEngine.ts` |
 | Serviços padrão | `/configuracoes/calculo` | `web/src/app/(app)/configuracoes/calculo/page.tsx` |
 | Exclusão transacional | servidor | `web/src/models/services/excluirPropostaCompleta.ts` |
@@ -82,6 +84,10 @@ Quando um componente utilizado está sem custo válido, a Apuração mostra os i
 **Medidas → Qtd. de portas** dimensiona os materiais da proposta. A escolha do motor e do eixo usa as dimensões de cada porta. Custo fixo, frete e instalação são valores do pedido inteiro. O metalão de recuo 40×30 chapa 18 é comprado em barras de 6 m, sem emendas. A opção **Central 220 V inclusa no kit**, no cadastro do motor, impede a cobrança avulsa.
 
 O card **Composição dos valores** mostra materiais, custo fixo, frete, custo de fabricação, instalação, venda, comissão, imposto e total. Apurações antigas mantêm os valores e a fórmula original até o recálculo permitido. A Solda salva nas configurações ou em Medidas é reaproveitada como Custo fixo quando ainda não há valor no campo novo. Itens do BOM com custo zero são destacados para conferência. Somente extras opcionais de **Acabamento** podem ser retirados da composição. A escolha e o novo cálculo são gravados juntos no servidor. Em propostas enviadas, o recálculo requer confirmação. Propostas finalizadas não permitem essa ação.
+
+### Desconto da proposta comercial
+
+Em **Proposta comercial → Itens e valores**, o usuário pode escolher **Percentual** ou **Valor fixo**. O campo mostra `%` ou `R$` conforme o tipo, aceita até 100% ou até o subtotal e atualiza imediatamente o **Total do PDF**. Trocar ou remover o tipo limpa o número anterior para evitar que o mesmo valor seja reinterpretado em outra unidade. O desconto continua restrito ao documento comercial e não altera a apuração usada na aprovação e na produção.
 
 ### Dashboard de metas de vendas
 
@@ -132,6 +138,7 @@ O card **Composição dos valores** mostra materiais, custo fixo, frete, custo d
 - Custo de fabricação = materiais + custo fixo + frete. Venda = custo de fabricação + instalação. Comissão e imposto são calculados sobre a venda. A margem continua nas regras de preço de materiais.
 - Retirar extra opcional atualiza o acabamento, BOM e valores na mesma transação. Falha de cálculo não grava a nova seleção. Motor, lâmina, guias, eixo e tubo são itens protegidos.
 - Retirar linha no editor da proposta comercial altera somente o PDF; não altera a apuração usada para aprovação e produção.
+- O desconto percentual da proposta comercial não pode superar 100%; o desconto fixo não pode superar o subtotal dos itens.
 - A exclusão de proposta aprovada deve tratar esses registros como um único conjunto.
 - Uma falha em qualquer etapa cancela toda a exclusão.
 - Título com baixa financeira não pode ser removido pela exclusão da proposta; a baixa deve ser estornada antes.
@@ -160,6 +167,8 @@ O card **Composição dos valores** mostra materiais, custo fixo, frete, custo d
 Em **Orçamentos → Apuração**, clique em **Recalcular** para atualizar um orçamento antigo em aberto. Para propostas enviadas, confirme a atualização, revise a **Proposta comercial** e reenvie ao cliente. Se aparecer **Custos pendentes**, use **Informar custos → Salvar custo e recalcular** com permissão de Configurações.
 
 Após alterar a quantidade em **Medidas**, recalcule na **Apuração**. Na **Proposta comercial**, a sugestão usa a quantidade e o total calculados. Se o documento já estiver salvo, use **Trazer da apuração** para atualizar a sugestão e revise os ajustes comerciais antes de salvar.
+
+Para aplicar desconto no PDF, abra **Proposta comercial → Itens e valores**, escolha **Percentual** ou **Valor fixo** e informe o número no campo identificado por `%` ou `R$`. Confira o **Total do PDF** e a prévia antes de salvar. Ao trocar o tipo, informe novamente o desconto, pois o valor anterior é limpo por segurança.
 
 Quem tem acesso a **Configurações** pode editar **Custo fixo** e **Frete** em **Regras de cálculo → Serviços padrão → Salvar regras**. Na proposta, revise os três valores em **Medidas → Custos extras** e confira o resultado em **Apuração → Composição dos valores**. Para retirar um extra opcional, use **Retirar** na linha correspondente. Para restaurá-lo, clique em **Editar extras**, altere a opção em **Acabamento** e use **Ver apuração**. Em propostas enviadas, confirme o recálculo e revise a proposta comercial antes de reenviar. Retirar uma linha em **Proposta comercial** afeta somente o PDF.
 

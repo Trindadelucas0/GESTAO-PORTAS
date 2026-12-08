@@ -6,7 +6,11 @@ import { Button, Col, InputNumber, Row, Select, Space } from "antd";
 import { WizardShell, WizardActions } from "@/components/propostas/WizardShell";
 import { Field, FormSection } from "@/components/patterns";
 import { useFeedback } from "@/lib/feedback";
-import { custosDasMedidas } from "@/models/calc/mergeRegraCalculo";
+import {
+  custoFixoParaMedidas,
+  custosDasMedidas,
+  type OrigemCustoFixo,
+} from "@/models/calc/mergeRegraCalculo";
 import wizard from "@/data/seeds/wizard-porta-seed.json";
 
 type Medidas = {
@@ -22,6 +26,7 @@ type Medidas = {
   instalacaoR: number;
   freteR?: number;
   custoFixoR?: number;
+  custoFixoOrigem?: OrigemCustoFixo;
 };
 
 const opts = (list: readonly (string | number)[]) =>
@@ -59,12 +64,19 @@ export default function MedidasPage() {
         const dadosMedidas = p?.dados?.medidas ?? {};
         const { soldaR, solda, frete, ...medidas } = dadosMedidas;
         const custos = custosDasMedidas(dadosMedidas, p?.calcSnapshot?.custoInstalacao);
+        const custoFixo = custoFixoParaMedidas({
+          status: p?.status,
+          custoFixoGravado: custos.custoFixo,
+          origem: dadosMedidas.custoFixoOrigem,
+          custoFixoPadrao: p?.servicosPadrao?.custoFixo,
+        });
         setM((prev) => ({
           ...prev,
           ...medidas,
           instalacaoR: custos.instalacao ?? 0,
           freteR: custos.frete,
-          custoFixoR: custos.custoFixo,
+          custoFixoR: custoFixo.custoFixo,
+          custoFixoOrigem: custoFixo.origem,
         }));
         setCarregada(true);
       })
@@ -255,7 +267,13 @@ export default function MedidasPage() {
                 decimalSeparator=","
                 value={m.custoFixoR ?? null}
                 placeholder="Usar padrão"
-                onChange={(v) => set("custoFixoR", v ?? undefined)}
+                onChange={(v) =>
+                  setM((prev) => ({
+                    ...prev,
+                    custoFixoR: v ?? undefined,
+                    custoFixoOrigem: v === null ? "padrao" : "manual",
+                  }))
+                }
                 style={{ width: "100%" }}
               />
             </Field>

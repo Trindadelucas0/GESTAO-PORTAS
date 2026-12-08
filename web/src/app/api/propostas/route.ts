@@ -46,7 +46,8 @@ export const POST = withApi(async (req: Request) => {
     const custos = custosDasMedidas(medidas);
     dados.medidas = {
       ...medidas,
-      custoFixoR: custos.custoFixo ?? padrao.custoFixo,
+      custoFixoR: padrao.custoFixo,
+      custoFixoOrigem: "padrao",
       freteR: custos.frete ?? padrao.frete,
       instalacaoR: custos.instalacao ?? 0,
     };

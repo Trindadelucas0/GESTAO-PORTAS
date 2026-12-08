@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ErroDocumento } from "./erros";
+import { calcularTotaisDocumento } from "./totais";
 
 const vazio = z.union([z.string(), z.null()]).optional();
 
@@ -29,6 +30,26 @@ export const documentoSchema = z.object({
   descontoValor: z.coerce.number().min(0).max(1_000_000_000).optional().nullable(),
   corTema: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Cor inválida"),
   itens: z.array(itemDocumentoSchema).min(1, "Inclua pelo menos um item").max(80),
+}).superRefine((dados, contexto) => {
+  const valor = Number(dados.descontoValor) || 0;
+  if (dados.descontoTipo === "PERCENTUAL" && valor > 100) {
+    contexto.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["descontoValor"],
+      message: "O desconto percentual deve ser de no máximo 100%.",
+    });
+  }
+
+  if (dados.descontoTipo === "FIXO") {
+    const subtotal = calcularTotaisDocumento(dados.itens, null, 0).subtotal;
+    if (valor > subtotal) {
+      contexto.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["descontoValor"],
+        message: "O desconto não pode ser maior que o subtotal.",
+      });
+    }
+  }
 });
 
 export const situacaoSchema = z.object({

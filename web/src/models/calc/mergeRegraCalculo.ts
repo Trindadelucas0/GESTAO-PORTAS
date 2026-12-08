@@ -21,6 +21,33 @@ export type RegraCalculoJson = {
   [key: string]: unknown;
 };
 
+export type OrigemCustoFixo = "padrao" | "manual";
+
+export function custoFixoParaMedidas({
+  status,
+  custoFixoGravado,
+  origem,
+  custoFixoPadrao,
+}: {
+  status: unknown;
+  custoFixoGravado: unknown;
+  origem: unknown;
+  custoFixoPadrao: unknown;
+}): { custoFixo: number; origem: OrigemCustoFixo } {
+  const padrao = valorOpcional(custoFixoPadrao) ?? buildDefaultConfig().custoFixo;
+  const gravado = valorOpcional(custoFixoGravado);
+  const finalizada = status === "aprovada" || status === "recusada";
+
+  if (finalizada || origem === "manual") {
+    return {
+      custoFixo: gravado ?? padrao,
+      origem: origem === "manual" ? "manual" : "padrao",
+    };
+  }
+
+  return { custoFixo: padrao, origem: "padrao" };
+}
+
 export function valorOpcional(valor: unknown) {
   if (typeof valor !== "number" && (typeof valor !== "string" || !valor.trim())) return undefined;
   const numero = Number(valor);

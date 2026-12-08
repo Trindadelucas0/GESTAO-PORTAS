@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/models/db/prisma";
 import { exigirAcessoApi } from "@/lib/permissao";
 import { withApi } from "@/lib/apiError";
+import { custosPadrao, type RegraCalculoJson } from "@/models/calc/mergeRegraCalculo";
 
 export const GET = withApi(async (
   _req: Request,
@@ -10,9 +11,13 @@ export const GET = withApi(async (
   const acesso = await exigirAcessoApi("Orçamentos");
   if (acesso instanceof NextResponse) return acesso;
   const { id } = await ctx.params;
-  const p = await prisma.proposta.findUnique({ where: { id } });
+  const [p, empresa] = await Promise.all([
+    prisma.proposta.findUnique({ where: { id } }),
+    prisma.empresaConfig.findUnique({ where: { id: 1 }, select: { regraCalculo: true } }),
+  ]);
   if (!p) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(p);
+  const regra = empresa?.regraCalculo as RegraCalculoJson | undefined;
+  return NextResponse.json({ ...p, servicosPadrao: custosPadrao(regra?.servicosPadrao) });
 });
 
 export const PATCH = withApi(async (

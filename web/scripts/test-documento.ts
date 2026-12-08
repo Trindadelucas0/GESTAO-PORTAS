@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { calcularTotaisDocumento } from "../src/models/services/documento/totais";
+import { documentoSchema } from "../src/models/services/documento/schema";
 import { valorPorExtenso } from "../src/models/services/documento/extenso";
 import { sugerirDocumento } from "../src/models/services/documento/sugerir";
 import { abasEfetivas, rotaPermitida } from "../src/lib/abas";
@@ -22,6 +23,29 @@ assert.equal(percentual.total, 180);
 const estoura = calcularTotaisDocumento([{ quantidade: 1, valorUnitario: 50 }], "FIXO", 80);
 assert.equal(estoura.desconto, 50);
 assert.equal(estoura.total, 0);
+
+const documentoBase = {
+  titulo: "Proposta teste",
+  validadeDias: 30,
+  corTema: "#C62828",
+  itens: [{ descricao: "Porta", quantidade: 1, valorUnitario: 1_000 }],
+};
+assert.equal(
+  documentoSchema.safeParse({ ...documentoBase, descontoTipo: "PERCENTUAL", descontoValor: 100 }).success,
+  true,
+);
+assert.equal(
+  documentoSchema.safeParse({ ...documentoBase, descontoTipo: "PERCENTUAL", descontoValor: 100.01 }).success,
+  false,
+);
+assert.equal(
+  documentoSchema.safeParse({ ...documentoBase, descontoTipo: "FIXO", descontoValor: 1_000 }).success,
+  true,
+);
+assert.equal(
+  documentoSchema.safeParse({ ...documentoBase, descontoTipo: "FIXO", descontoValor: 1_000.01 }).success,
+  false,
+);
 
 assert.equal(valorPorExtenso(0), "zero real");
 assert.equal(valorPorExtenso(1), "um real");
