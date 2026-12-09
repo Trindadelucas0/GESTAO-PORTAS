@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.7.8 — Lucro estimado por tipo de proposta |
-| Última atualização | 08/12/2026 — Custos internos no resumo comercial |
+| Versão do sistema | 1.7.9 — Nome GP Portas e aplicativo de celular |
+| Última atualização | 09/12/2026 — Marca GP Portas e instalação no telefone |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.7.9 | 09/12/2026 | O produto e a empresa passam a se chamar GP Portas. O sistema pode ser instalado no celular e abre em tela cheia. |
 | 1.7.8 | 08/12/2026 | Lucro/prejuízo estimado para Porta, Revendedor, Materiais e Serviços; custo interno por item e vínculo ao catálogo. |
 | 1.7.7 | 07/12/2026 | Desconto, total do PDF e lucro estimado reunidos no Resumo comercial da Apuração. |
 | 1.7.6 | 07/12/2026 | O editor comercial mostra o lucro ou prejuízo estimado das propostas de porta após o desconto. |
@@ -107,12 +108,13 @@ No mesmo quadro, **Lucro estimado** mostra o total comercial após desconto meno
 
 ### Identidade visual
 
-1. A tela de login e os metadados externos apresentam o produto **Gestão Portas**.
-2. Depois do login, nome e logo vêm exclusivamente de **Configurações → Empresa**.
-3. As telas autenticadas aplicam a marca da empresa no menu e nos dois cantos inferiores da área de conteúdo.
-4. As marcas inferiores não recebem cliques, reduzem de tamanho no celular e não aparecem na impressão.
-5. O link público e o PDF mantêm a logo da empresa emissora e exibem **Gerado por Gestão Portas** discretamente no rodapé.
-6. Sem logo configurada ou quando a imagem não carrega, todas as superfícies mostram as iniciais do nome cadastrado, nunca uma logo fixa de outra empresa.
+1. A tela de login, o título do navegador e o aplicativo instalado apresentam o produto **GP Portas**.
+2. Depois do login, nome e logo vêm de **Configurações → Empresa**. Nesta instalação o nome cadastrado é **GP Portas**.
+3. As telas autenticadas aplicam a marca da empresa no menu e, no computador, nos dois cantos inferiores da área de conteúdo.
+4. As marcas inferiores não recebem cliques. No celular elas ficam ocultas para não cobrir botões. Também não aparecem na impressão.
+5. O link público e o PDF mantêm a logo da empresa emissora e exibem **Gerado por GP Portas** discretamente no rodapé.
+6. Sem logo configurada ou quando a imagem não carrega, as superfícies mostram as iniciais do nome cadastrado. Com o nome GP Portas, as iniciais são **GP**.
+7. No celular, o menu vira uma gaveta. O endereço pode ser instalado: no Chrome, **Adicionar à tela inicial** ou **Instalar aplicativo**; no Safari, **Compartilhar → Adicionar à Tela de Início**. O ícone abre o sistema em tela cheia. Sem internet, aparece um aviso para tentar de novo.
 
 ### Exclusão de proposta
 
@@ -182,7 +184,7 @@ Na mesma seção, confira o **Lucro estimado** antes de enviar. Para Materiais e
 
 Quem tem acesso a **Configurações** pode editar **Custo fixo** e **Frete** em **Regras de cálculo → Serviços padrão → Salvar regras**. Ao abrir **Medidas → Custos extras** em uma proposta nova ou em andamento, confira o custo fixo trazido das configurações; se precisar de uma exceção para aquele pedido, digite outro valor e salve para preservá-lo como ajuste manual. Propostas aprovadas ou recusadas mantêm o valor histórico. Confira o resultado em **Apuração → Composição dos valores**. Para retirar um extra opcional, use **Retirar** na linha correspondente. Para restaurá-lo, clique em **Editar extras**, altere a opção em **Acabamento** e use **Ver apuração**. Em propostas enviadas, confirme o recálculo e revise a proposta comercial antes de reenviar. Retirar uma linha em **Proposta comercial** afeta somente o PDF.
 
-Ao abrir o endereço do sistema, confirme a marca **Gestão Portas** acima do formulário de login. Depois de entrar, acesse **Configurações gerais → Empresa → Logo da empresa** e use **Enviar logo** ou **Trocar logo**. O envio salva a imagem imediatamente e atualiza o menu, os cantos inferiores, a ficha, o orçamento público e os documentos. Nos orçamentos enviados, a empresa continua em destaque e **Gerado por Gestão Portas** aparece apenas como assinatura discreta. Uma logo própria da proposta continua tendo prioridade somente naquele documento.
+Ao abrir o endereço do sistema, confirme a marca **GP Portas** acima do formulário de login. No celular, use o menu do navegador e escolha **Adicionar à tela inicial** para abrir como aplicativo. Depois de entrar, acesse **Configurações gerais → Empresa → Logo da empresa** e use **Enviar logo** ou **Trocar logo**. O envio salva a imagem imediatamente e atualiza o menu, os cantos inferiores no computador, a ficha, o orçamento público e os documentos. Nos orçamentos enviados, a empresa continua em destaque e **Gerado por GP Portas** aparece apenas como assinatura discreta. Uma logo própria da proposta continua tendo prioridade somente naquele documento.
 
 Para apagar uma proposta sem movimentação financeira: entre em **Propostas**, localize o registro, clique em **Excluir** e confirme. Se ela já tiver sido aprovada, a OF, a venda e o título ainda sem baixa também desaparecem das respectivas telas.
 
@@ -204,10 +206,10 @@ Ao lançar uma conta a pagar ou receber, abra **Plano de contas** e leia a expli
 
 ## 9. Checklist de validação
 
-- Login exibe a logo e o nome Gestão Portas sem distorção em desktop e celular.
-- Telas autenticadas exibem nome, logo e duas marcas inferiores da empresa configurada sem bloquear conteúdo ou ações.
-- As marcas inferiores acompanham o menu expandido/recolhido, respeitam a área segura do celular e ficam ocultas na impressão.
-- Link público e todas as páginas do PDF mostram “Gerado por Gestão Portas” em tamanho discreto, mantendo a marca da empresa como principal.
+- Login exibe a logo e o nome GP Portas sem distorção em desktop e celular.
+- Telas autenticadas exibem nome e logo da empresa configurada. No computador, as duas marcas inferiores não bloqueiam conteúdo ou ações.
+- No celular, o menu abre pela gaveta, as marcas inferiores ficam ocultas e o sistema pode ser instalado na tela inicial com o nome GP Portas.
+- Link público e todas as páginas do PDF mostram “Gerado por GP Portas” em tamanho discreto, mantendo a marca da empresa como principal.
 - Metas classifica corretamente períodos futuros, ativos, atingidos e encerrados sem atingir.
 - Vendas do último dia entram no realizado; metas sobrepostas calculam seus resultados de forma independente.
 - Pizza, barras e evolução apresentam estado vazio, carregamento e leitura adaptada ao celular.

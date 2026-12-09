@@ -1,7 +1,7 @@
 ﻿# Auth
 
 ## Descrição
-Login do produto Gestão Portas e sessão JWT/cookie da empresa.
+Login do produto GP Portas e sessão JWT/cookie da empresa.
 
 ## Objetivo de negócio
 Garantir acesso autenticado ao ERP.
@@ -17,7 +17,7 @@ Todos (vendedor, gestor, admin).
 5. Logout limpa sessão
 
 ## Telas
-- Login (marca Gestão Portas em destaque e card central)
+- Login (marca GP Portas em destaque e card central). No celular, o texto explica como adicionar o aplicativo à tela inicial.
 
 ## Componentes
 Card, Input, Label, Button, Sonner

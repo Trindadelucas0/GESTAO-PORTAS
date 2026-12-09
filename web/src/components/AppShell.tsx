@@ -66,7 +66,6 @@ export function AppShell({
 
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [swRegistered, setSWRegistered] = useState(false);
 
   const selectedKey = activeNavKey(pathname);
   const currentLabel = navLabel(pathname);
@@ -74,27 +73,6 @@ export function AppShell({
   useEffect(() => {
     setDrawerOpen(false);
   }, [pathname]);
-
-  useEffect(() => {
-    if (!swRegistered && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).then(
-        (registration) => {
-          setSWRegistered(true);
-          registration.onupdatefound = () => {
-            const installingWorker = registration.installing;
-            if (installingWorker == null) return;
-            installingWorker.onstatechange = () => {
-              if (installingWorker.state === "installed") {
-                if (navigator.serviceWorker.controller) {
-                  // At this point the app is freshly cached
-                }
-              }
-            };
-          };
-        }
-      );
-    }
-  }, [swRegistered]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
@@ -184,6 +162,7 @@ export function AppShell({
         }
       >
         <Header
+          className="shell-header"
           style={{
             position: "sticky",
             top: 0,
@@ -237,7 +216,7 @@ export function AppShell({
           >
             <Button type="text" style={{ height: 40, paddingInline: 8 }}>
               <Avatar size={28} icon={<UserOutlined />} style={{ background: "var(--brand-red)" }} />
-              <span style={{ marginInlineStart: 8, maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis" }}>
+              <span className="shell-user-name" style={{ marginInlineStart: 8, maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis" }}>
                 {userName.split(" ")[0]}
               </span>
             </Button>

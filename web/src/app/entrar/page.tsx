@@ -73,6 +73,9 @@ export default function EntrarPage() {
           <Text type="secondary" style={{ textAlign: "center" }}>
             Gestão comercial, produção e financeiro para empresas de portas
           </Text>
+          <Text className="pwa-install-hint" type="secondary">
+            No celular, abra o menu do navegador e escolha Adicionar à tela inicial. O ícone fica com o nome GP Portas.
+          </Text>
         </Flex>
 
         <Card title="Entrar">

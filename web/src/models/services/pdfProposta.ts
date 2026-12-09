@@ -115,7 +115,7 @@ function desenharProposta(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(u(14));
   doc.setTextColor(198, 40, 40);
-  doc.text(input.empresa.nome || "Gestão Portas", textX, y + u(6));
+  doc.text(input.empresa.nome || "GP Portas", textX, y + u(6));
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(u(8));

@@ -173,6 +173,8 @@ function itensDeLista(linhas: ItemLivre[], valorFinal: number): ItemSugerido[] {
         unidade: "un",
         quantidade: 1,
         valorUnitario: arredondar(valorFinal),
+        custoUnitario: null,
+        materialId: null,
       },
     ];
   }
@@ -186,6 +188,8 @@ function itensDeLista(linhas: ItemLivre[], valorFinal: number): ItemSugerido[] {
       unidade: "un",
       quantidade: 1,
       valorUnitario: diferenca,
+      custoUnitario: null,
+      materialId: null,
     });
   }
   return itens;

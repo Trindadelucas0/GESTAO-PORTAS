@@ -1,7 +1,7 @@
 {
   "name": "systemorc",
-  "version": "1.7.8",
-  "description": "Gestão Portas — sistema de gestão para empresas de portas",
+  "version": "1.7.9",
+  "description": "GP Portas — sistema de gestão para empresas de portas",
   "main": "index.js",
   "scripts": {
     "scrape": "node scripts/scrape-denara.mjs",

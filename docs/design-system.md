@@ -5,11 +5,11 @@ layout, espaçamento e grid vêm do próprio antd (`Layout`, `Row/Col`, `Space`,
 
 ## Marca
 
-O produto usa **Gestão Portas** e o ícone GP de `web/src/app/icon.png` no login e nas superfícies externas.
+O produto usa **GP Portas** e o ícone GP de `web/src/app/icon.png` no login, no navegador e no aplicativo instalado no celular.
 
-A empresa cliente usa exclusivamente o nome e a logo de **Configurações → Empresa** depois do login. Não existe logo de empresa fixa no código; sem imagem configurada, a interface mostra as iniciais do nome cadastrado.
+A empresa usa o nome e a logo de **Configurações → Empresa** depois do login. Sem imagem configurada, a interface mostra as iniciais do nome cadastrado. O nome desta instalação é GP Portas, então as iniciais são GP.
 
-`src/components/Brand.tsx` mantém componentes separados para produto e empresa. Nas telas autenticadas, duas aplicações decorativas da empresa ficam nos cantos inferiores, sem interação, responsivas e ocultas na impressão. Links e PDFs usam a marca da empresa como principal e a assinatura pequena “Gerado por Gestão Portas”.
+`src/components/Brand.tsx` mantém componentes separados para produto e empresa. Nas telas autenticadas do computador, duas aplicações decorativas da empresa ficam nos cantos inferiores, sem interação e ocultas na impressão. No celular elas ficam ocultas. Links e PDFs usam a marca da empresa como principal e a assinatura pequena “Gerado por GP Portas”. O manifesto instalável fica em `web/src/app/manifest.ts`.
 
 ## Tokens
 

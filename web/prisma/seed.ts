@@ -29,7 +29,7 @@ async function main() {
   await prisma.empresaConfig.upsert({
     where: { id: 1 },
     update: {
-      nome: "Gestão Portas",
+      nome: "GP Portas",
       margemClientePct: configGerais.margens.clienteFinalPct,
       margemParceiroPct: configGerais.margens.parceiroPct,
       comissaoVendedorPct: configGerais.custos.comissaoVendedorPadraoPct,
@@ -44,7 +44,7 @@ async function main() {
     },
     create: {
       id: 1,
-      nome: "Gestão Portas",
+      nome: "GP Portas",
       cnpj: configGerais.empresa.cnpj || "",
       whatsapp: configGerais.empresa.whatsapp || "",
       cidadeEstado: configGerais.empresa.cidadeEstado || "",

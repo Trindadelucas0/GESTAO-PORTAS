@@ -126,7 +126,8 @@ svg {
   transition: margin-inline-start 0.2s;
 }
 
-.shell-mobile-only {
+.shell-mobile-only,
+.pwa-install-hint {
   display: none !important;
 }
 
@@ -234,8 +235,41 @@ svg {
 }
 
 @media (max-width: 991px) {
+  .shell-header {
+    padding-top: env(safe-area-inset-top);
+    height: auto !important;
+    line-height: normal;
+  }
+
   .shell-content {
-    padding: 16px 12px 96px;
+    padding: 16px 12px calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .shell-user-name,
+  .shell-corner-brand {
+    display: none !important;
+  }
+
+  .ant-input,
+  .ant-input-number-input,
+  .ant-select-selection-search-input,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .ant-modal {
+    max-width: calc(100vw - 16px) !important;
+    margin-inline: 8px;
+  }
+
+  .ant-table-content {
+    overflow-x: auto;
+  }
+
+  .pwa-install-hint {
+    display: block !important;
+    max-width: 320px;
+    text-align: center;
   }
 
   .shell-corner-brand--left {

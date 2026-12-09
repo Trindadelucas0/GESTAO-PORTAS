@@ -7,6 +7,7 @@ import { obterDocumento, type DocumentoView } from "@/models/services/documento/
 import { enderecoDoCadastro } from "@/models/services/documento/sugerir";
 import { renderizarPdf } from "./renderizar";
 import type { DadosPdfProposta, EmpresaPdf } from "./tipos";
+import { PRODUCT_NAME } from "@/lib/branding";
 
 export { renderizarPdf };
 
@@ -26,7 +27,7 @@ async function logoDataUri(url: string | null | undefined): Promise<string | nul
 
 async function empresaParaPdf(logoUrl?: string | null): Promise<EmpresaPdf> {
   const empresa = await prisma.empresaConfig.findUnique({ where: { id: 1 } });
-  const nome = empresa?.nome?.trim() || "Gestão Portas";
+  const nome = empresa?.nome?.trim() || PRODUCT_NAME;
   const endereco = [empresa?.endereco, empresa?.cidadeEstado].filter(Boolean).join(" — ");
   const logo = await logoDataUri(logoUrl || empresa?.logoUrl);
   return {

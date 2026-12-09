@@ -1,4 +1,5 @@
 import { prisma } from "@/models/db/prisma";
+import { PRODUCT_NAME } from "@/lib/branding";
 
 export type PublicOrcamentoItem = {
   nome: string;
@@ -98,7 +99,7 @@ export async function loadPublicOrcamento(token: string): Promise<{
     observacoes: String(dados.obs || ""),
     itens: buildItens(dados, p.valorFinal),
     empresa: {
-      nome: empresa?.nome || "Gestão Portas",
+      nome: empresa?.nome || PRODUCT_NAME,
       cnpj: empresa?.cnpj || "",
       email: empresa?.email || "",
       telefone: empresa?.telefone || "",

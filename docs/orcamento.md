@@ -114,7 +114,7 @@ O orçamento da Denara continua em `Proposta.dados`, `calcSnapshot` e `valorFina
 - Situações do documento: `rascunho` / `pronta` → `enviado` → `aprovada` | `recusada` | `expirada`. Aprovada, recusada e expirada não editam; dá para reabrir como enviada ou duplicar.
 - Prévia: `POST /api/propostas/documento/previa` (marca “PRÉVIA”). PDF oficial: `GET /api/propostas/[id]/pdf`.
 - Logo da proposta (PNG/JPG) em `logoDocumentoUrl`; se vazio, usa a logo cadastrada em **Configurações → Empresa**.
-- O link público e todas as páginas do PDF exibem “Gerado por Gestão Portas” discretamente no rodapé.
+- O link público e todas as páginas do PDF exibem “Gerado por GP Portas” discretamente no rodapé.
 - Duplicar copia orçamento, apuração e documento como novo rascunho.
 
 ## Status
@@ -131,7 +131,7 @@ O orçamento da Denara continua em `Proposta.dados`, `calcSnapshot` e `valorFina
 - Aprovar (gestão) gera OF + Venda + conta a receber
 - Aprovar (link público) só altera status para `aprovada`
 - Logo empresa (config) + logo cliente (proposta) no PDF
-- A marca da empresa é principal; Gestão Portas aparece somente como assinatura pequena de geração.
+- A marca da empresa é principal; GP Portas aparece somente como assinatura pequena de geração.
 - Validade do link = `EmpresaConfig.validadePropostaDias` a partir do compartilhamento
 - Migração de contrato legado preserva cliente, materiais, valor, condições, prazo e referência. Documento sem assinatura visível entra como `enviado`; documento assinado pode entrar como `aprovada`, gerando venda, OF e parcelas pendentes, sem registrar pagamento sem evidência.
 

@@ -5,6 +5,7 @@ import { emailOuVazio, type DadosDocumento } from "./schema";
 import { custoDeItensParaLucroEstimado, custoParaLucroEstimado } from "./lucro";
 import { ErroDocumento } from "./erros";
 import { enderecoDoCadastro, sugerirDocumento, type SugestaoDocumento } from "./sugerir";
+import { PRODUCT_NAME } from "@/lib/branding";
 
 export { ErroDocumento };
 
@@ -250,7 +251,7 @@ export async function obterDocumento(id: string, forcarSugestao = false): Promis
 
 function montarDocumento(proposta: PropostaCompleta, empresa: Awaited<ReturnType<typeof empresaConfig>>, forcarSugestao = false) {
   const logoEmpresa = empresa?.logoUrl || "";
-  const nomeEmpresa = empresa?.nome || "Gestão Portas";
+  const nomeEmpresa = empresa?.nome || PRODUCT_NAME;
   if (proposta.documentoSalvo && proposta.itensDocumento.length > 0 && !forcarSugestao) {
     return viewSalva(proposta, logoEmpresa, nomeEmpresa, empresa);
   }
