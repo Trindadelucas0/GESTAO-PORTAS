@@ -11,6 +11,7 @@ Financeiro, gestor.
 
 ## Telas
 - `/financeiro/receber` — títulos a receber (cliente, categoria, baixa parcial)
+- `/financeiro/recibos` — histórico e filtros dos recibos emitidos a partir das baixas de A receber
 - `/financeiro/pagar` — títulos a pagar (fornecedor, parcelas, categoria, baixa parcial)
 - `/financeiro/contas` — contas caixa/banco/cartão + plano de contas explicado e editável
 - `/financeiro/fluxo` — período adaptável (dia/semana/mês), realizado, projeção e evolução do saldo
@@ -22,6 +23,7 @@ Financeiro, gestor.
 ## Modelos
 - `ContaFinanceira` — título (`receber`|`pagar`), valor, valorPago, vencimento, pagoEm, categoria, cliente, fornecedor, parcelas
 - `BaixaFinanceira` — parte de uma baixa parcial/total; agrupa operação mista e registra autor e estorno
+- `Recibo` — rascunho ou documento final de uma operação de recebimento, com número e dados congelados
 - `CategoriaFinanceira` — plano de contas (entrada/saída/ambos), explicação de uso, grupo na DRE, situação e impacto no resultado
 - `ContaCaixa` — caixa | banco | cartão + saldoInicial
 
@@ -36,6 +38,7 @@ Financeiro, gestor.
 - Plano misto: condições por percentual/valor, forma, parcelas e primeiro vencimento devem fechar o total
 - Baixa mista: até 10 partes, com forma e conta próprias, sem ultrapassar o saldo aberto
 - Estorno exige motivo, preserva a auditoria e retira a operação dos cálculos realizados
+- No histórico de A receber, **Gerar / ver recibo** abre o editor com dados da baixa, cliente, venda e empresa. Uma operação mista gera um único recibo; finalizar atribui número. Estorno cancela o documento vinculado sem apagar o número ou gerar nova movimentação.
 - Saldo da conta caixa = saldoInicial + baixas receber − baixas pagar
 - Fluxo: saldo inicial do período + entradas − saídas; projeção = títulos pendentes com vencimento no período
 - Relatório mensal: soma de **baixas** no mês (não só títulos)

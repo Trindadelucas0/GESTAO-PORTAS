@@ -12,7 +12,7 @@ import type { FormaPagamento } from "@/lib/financeiro";
 import { dreGrupoAceitaTipo, isDreGrupo } from "@/lib/dre";
 
 function revalidateFinanceiro() {
-  for (const path of ["/financeiro/pagar", "/financeiro/receber", "/financeiro/relatorios", "/financeiro/fluxo", "/financeiro/contas", "/dashboard"]) revalidatePath(path);
+  for (const path of ["/financeiro/pagar", "/financeiro/receber", "/financeiro/recibos", "/financeiro/relatorios", "/financeiro/fluxo", "/financeiro/contas", "/dashboard"]) revalidatePath(path);
 }
 
 async function categoriaPermitida(rawId: FormDataEntryValue | null, tipo: "receber" | "pagar") {

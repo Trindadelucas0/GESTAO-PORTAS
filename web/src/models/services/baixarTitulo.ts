@@ -120,6 +120,9 @@ export async function estornarBaixa(input: { operacaoId: string; motivo: string;
       },
     });
 
+    const recibo = await tx.recibo.findUnique({ where: { operacaoId: input.operacaoId } });
+    if (recibo) await tx.recibo.update({ where: { id: recibo.id }, data: { status: "cancelado", canceladoEm: new Date(), motivoCancelamento: motivo } });
+
     for (const contaId of [...new Set(baixas.map((baixa) => baixa.contaId))]) {
       const conta = await tx.contaFinanceira.findUnique({ where: { id: contaId } });
       if (!conta) continue;

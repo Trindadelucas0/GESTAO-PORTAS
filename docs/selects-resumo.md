@@ -44,7 +44,7 @@ Unidades (todas as linhas do catálogo): un, m, m², kit, par, kg, g, mg, mm, cm
 | Tipo de instalação | Mista · Entre paredes · Atrás do vão |
 | Guia lateral | 5 · 6 · 7 · 9 · 12 cm |
 | Tubo afastamento | 40×40 · 40×60 · 40×80 |
-| Lado do motor | Direito · Esquerdo |
+| Lado do motor | Direito · Esquerdo · A decidir |
 | Lâmina | Lisa Ch.20/22/24 · Transvision Ch.20/22/24 · Porta mista |
 | Kit Testeira | Sem Testeira · 200kg—32cm … 1500kg—50cm |
 | Eixo | 4,5"/114 · 5,5"/140 · 6,5"/165 · 8,5"/220 |
@@ -65,7 +65,7 @@ Serviços no passo Porta (inputs R$): Instalação · Frete · Solda (defaults p
 - Tipo de instalação: Mista · Entre paredes · Atrás do vão
 - Guia lateral: 5 · 6 · 7 · 9 · 12 cm
 - Tubo afastamento: 40x40 · 40x60 · 40x80
-- Lado do motor: Direito · Esquerdo
+- Lado do motor: Direito · Esquerdo · A decidir
 - Acabamento: Galvanizada natural · Pintura eletrostática (+ cor)
 - Forma pagamento (compras/financeiro): Boleto · Pix · Transferência · Cartão · Dinheiro
 - Status financeiro: Todas · Pendente · Pago · Atrasadas · Vencendo hoje · Vencendo na semana

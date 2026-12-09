@@ -292,9 +292,9 @@ export function TitulosTable({
             </Popover>
           ) : null}
           {c.baixas?.length ? <Popover trigger="click" title="Histórico de baixas" content={<Space orientation="vertical" size={8} style={{ maxWidth: 360 }}>
-            {c.baixas.map((baixa) => <div key={baixa.id} style={{ borderBottom: "1px solid #eee", paddingBottom: 6 }}>
+            {c.baixas.map((baixa, indice) => <div key={baixa.id} style={{ borderBottom: "1px solid #eee", paddingBottom: 6 }}>
               <Text delete={baixa.estornado}>{baixa.pagoEmLabel} · {baixa.formaPagamento} · {money(baixa.valor)} · {baixa.contaNome}</Text>
-              {baixa.estornado ? <Text type="secondary" style={{ display: "block", fontSize: 11 }}>Estornada: {baixa.estornoMotivo}</Text> : <Button type="link" danger size="small" onClick={() => setEstornoTarget({ operacaoId: baixa.operacaoId, valor: baixa.valor })}>Estornar operação</Button>}
+              {baixa.estornado ? <Text type="secondary" style={{ display: "block", fontSize: 11 }}>Estornada: {baixa.estornoMotivo}</Text> : <>{c.baixas?.findIndex((b) => b.operacaoId === baixa.operacaoId) === indice && <><Button type="link" danger size="small" onClick={() => setEstornoTarget({ operacaoId: baixa.operacaoId, valor: baixa.valor })}>Estornar operação</Button>{tipo === "receber" && <Link href={`/financeiro/recibos/${baixa.operacaoId}`}>Gerar / ver recibo</Link>}</>}</>}
             </div>)}
           </Space>}><Button type="link" size="small">Histórico</Button></Popover> : null}
           <Popconfirm

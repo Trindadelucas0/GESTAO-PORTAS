@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.7.9 — Nome GP Portas e aplicativo de celular |
-| Última atualização | 09/12/2026 — Marca GP Portas e instalação no telefone |
+| Versão do sistema | 1.8.0 — Recibos integrados |
+| Última atualização | 09/12/2026 — Gerador de recibos a partir de recebimentos |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,7 +20,9 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.8.0 | 09/12/2026 | Financeiro ganhou recibos vinculados às baixas de A receber, com prévia, PDF, histórico e cancelamento por estorno. |
 | 1.7.9 | 09/12/2026 | O produto e a empresa passam a se chamar GP Portas. O sistema pode ser instalado no celular e abre em tela cheia. |
+| 1.7.10 | 09/12/2026 | Medidas passa a permitir selecionar **A decidir** no lado do motor, além de Direito e Esquerdo. |
 | 1.7.8 | 08/12/2026 | Lucro/prejuízo estimado para Porta, Revendedor, Materiais e Serviços; custo interno por item e vínculo ao catálogo. |
 | 1.7.7 | 07/12/2026 | Desconto, total do PDF e lucro estimado reunidos no Resumo comercial da Apuração. |
 | 1.7.6 | 07/12/2026 | O editor comercial mostra o lucro ou prejuízo estimado das propostas de porta após o desconto. |
@@ -49,6 +51,8 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 | Origem | Ação | Registros/telas conectados |
 |--------|------|----------------------------|
 | Gestão | Aprovar proposta | Gera OF em Produção/Expedição, venda e título em Contas a Receber; os resumos aparecem no Dashboard. |
+| A receber | Gerar / ver recibo no histórico de baixas | Abre o editor para a operação recebida; a emissão não gera nova entrada no caixa. |
+| A receber | Estornar operação | Cancela o recibo vinculado e preserva o número e o histórico. |
 | Propostas | Excluir proposta | Remove a proposta e os registros derivados ainda sem movimento financeiro; todas as telas conectadas são revalidadas. |
 | Migração histórica | Executar manifesto validado | Cadastra extratos, títulos/baixas, clientes e propostas em uma transação; propostas assinadas também geram venda, OF e parcelas a receber. |
 
@@ -73,6 +77,7 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 | Expedição | `/expedicao` | `web/src/app/(app)/expedicao/page.tsx` |
 | Vendas | `/vendas` | `web/src/app/(app)/vendas/page.tsx` |
 | Contas a receber | `/financeiro/receber` | `web/src/app/(app)/financeiro/receber/page.tsx` |
+| Recibos | `/financeiro/recibos` e `/financeiro/recibos/[operacaoId]` | `web/src/components/modules/financeiro/EditorRecibo.tsx`, `web/src/models/services/recibos.ts`, `web/src/models/services/pdf/recibo.tsx` |
 | Fluxo de caixa por data | `/financeiro/fluxo` | `web/src/app/(app)/financeiro/fluxo/page.tsx` |
 | DRE e relatórios financeiros | `/financeiro/relatorios` | `web/src/app/(app)/financeiro/relatorios/page.tsx`, `web/src/lib/dre.ts` |
 | Classificação do plano de contas | `/financeiro/contas` | `web/src/components/modules/financeiro/ContasClient.tsx` |
@@ -84,7 +89,7 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 
 ### Apuração de portas
 
-A área do vão e o limite de altura determinam o motor. A composição usa o custo por metro de **Eixo de aço** em **Configurações → Materiais e Valores** e o comprimento calculado do eixo. **Serviços padrão** define **Custo fixo** e **Frete**, usados para preencher novas propostas. Em **Medidas**, ambos são editáveis e aceitam zero. **Instalação** é preenchida na proposta e começa em R$ 0 para propostas novas.
+A área do vão e o limite de altura determinam o motor. Em **Medidas**, o campo **Lado do motor** permite **Direito**, **Esquerdo** ou **A decidir**; esta última opção registra que a definição ficará para depois, sem mudar a composição do cálculo. A composição usa o custo por metro de **Eixo de aço** em **Configurações → Materiais e Valores** e o comprimento calculado do eixo. **Serviços padrão** define **Custo fixo** e **Frete**, usados para preencher novas propostas. Em **Medidas**, ambos são editáveis e aceitam zero. **Instalação** é preenchida na proposta e começa em R$ 0 para propostas novas.
 
 Quando um componente utilizado está sem custo válido, a Apuração mostra os itens pendentes e preserva o último total gravado. Quem tem acesso a **Configurações** pode informar o valor no próprio orçamento. O servidor grava o custo no catálogo junto com o novo cálculo. Veja [Regras de cálculo](docs/regras-calculo.md) e [Orçamentos](docs/orcamento.md).
 
@@ -174,7 +179,9 @@ No mesmo quadro, **Lucro estimado** mostra o total comercial após desconto meno
 
 ## 8. Como usar o sistema (guia do dia a dia)
 
-Em **Orçamentos → Apuração**, clique em **Recalcular** para atualizar um orçamento antigo em aberto. Para propostas enviadas, confirme a atualização, revise a **Proposta comercial** e reenvie ao cliente. Se aparecer **Custos pendentes**, use **Informar custos → Salvar custo e recalcular** com permissão de Configurações.
+Em **Financeiro → A receber**, abra o **Histórico** de um título que teve recebimento e clique em **Gerar / ver recibo**. Confira os dados preenchidos a partir da empresa, cliente, venda e baixa; ajuste a descrição, observações e cor, acompanhe a prévia ao lado (ou na aba **Prévia** no celular) e use **Salvar rascunho** ou **Finalizar recibo**. Após finalizar, baixe, imprima ou compartilhe o PDF. Em **Financeiro → Recibos**, busque por número/cliente e filtre por data e situação. Se o recebimento for estornado, o recibo fica cancelado e mantém seu número; uma nova baixa permite outro recibo. Recibos não registram recebimento nem alteram o caixa.
+
+Em **Orçamentos → Medidas**, no campo **Lado do motor**, selecione **Direito**, **Esquerdo** ou **A decidir**. Use **A decidir** quando o lado ainda não estiver definido; depois, volte às medidas e troque pela opção correta antes da fabricação. Em **Orçamentos → Apuração**, clique em **Recalcular** para atualizar um orçamento antigo em aberto. Para propostas enviadas, confirme a atualização, revise a **Proposta comercial** e reenvie ao cliente. Se aparecer **Custos pendentes**, use **Informar custos → Salvar custo e recalcular** com permissão de Configurações.
 
 Após alterar a quantidade em **Medidas**, recalcule na **Apuração**. Na **Proposta comercial**, a sugestão usa a quantidade e o total calculados. Se o documento já estiver salvo, use **Trazer da apuração** para atualizar a sugestão e revise os ajustes comerciais antes de salvar.
 
@@ -205,6 +212,11 @@ Para baixar o relatório, clique em **Exportar DRE**. O arquivo contém a aba **
 Ao lançar uma conta a pagar ou receber, abra **Plano de contas** e leia a explicação abaixo da opção selecionada. Para manter o catálogo, entre em **Financeiro → Contas e plano de contas**. A inativação impede novos usos sem apagar o histórico; renomear altera o rótulo também nos relatórios antigos.
 
 ## 9. Checklist de validação
+
+- Baixa simples, parcial ou com formas divididas gera somente um recibo por operação, com soma, data e formas consistentes com A receber.
+- Prévia e PDF final usam o mesmo modelo; número é atribuído somente ao finalizar.
+- Nova tentativa de emissão da mesma operação reabre o recibo; estorno cancela e impede compartilhar um documento válido.
+- Usuários sem permissão Financeiro não acessam editor, API de prévia ou PDF.
 
 - Login exibe a logo e o nome GP Portas sem distorção em desktop e celular.
 - Telas autenticadas exibem nome e logo da empresa configurada. No computador, as duas marcas inferiores não bloqueiam conteúdo ou ações.

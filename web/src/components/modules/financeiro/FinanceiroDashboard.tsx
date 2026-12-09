@@ -20,6 +20,7 @@ const NAV_ITEMS = [
   { key: "relatorios", href: "/financeiro/relatorios", label: "Relatórios" },
   { key: "fluxo", href: "/financeiro/fluxo", label: "Fluxo de caixa" },
   { key: "receber", href: "/financeiro/receber", label: "A receber" },
+  { key: "recibos", href: "/financeiro/recibos", label: "Recibos" },
   { key: "pagar", href: "/financeiro/pagar", label: "A pagar" },
   { key: "contas", href: "/financeiro/contas", label: "Contas e plano de contas" },
 ];

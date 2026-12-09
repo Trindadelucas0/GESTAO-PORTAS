@@ -30,7 +30,7 @@
       "Tubo afastamento 40x60",
       "Tubo afastamento 40x80"
     ],
-    "ladoMotorOpcoes": ["Direito", "Esquerdo"],
+    "ladoMotorOpcoes": ["Direito", "Esquerdo", "A decidir"],
     "laminaOpcoes": {
       "lisaFechada": ["Chapa 20", "Chapa 22", "Chapa 24"],
       "transvision": ["Chapa 20", "Chapa 22", "Chapa 24"],

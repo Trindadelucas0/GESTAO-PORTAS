@@ -46,6 +46,28 @@ model EmpresaConfig {
   updatedAt            DateTime @updatedAt
 }
 
+model ReciboSequencia {
+  id Int @id @default(1)
+  ultimo Int @default(0)
+}
+
+model Recibo {
+  id String @id @default(cuid())
+  operacaoId String @unique
+  numero Int? @unique
+  status String @default("rascunho") // rascunho | finalizado | cancelado
+  descricao String @default("")
+  observacoes String @default("")
+  corTema String @default("#0f766e")
+  dados Json?
+  criadoEm DateTime @default(now())
+  finalizadoEm DateTime?
+  canceladoEm DateTime?
+  motivoCancelamento String @default("")
+
+  @@index([status, criadoEm])
+}
+
 model Material {
   id        String @id
   nome      String
