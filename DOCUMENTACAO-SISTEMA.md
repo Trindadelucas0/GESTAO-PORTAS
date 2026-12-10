@@ -20,7 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
-| 1.8.0 | 09/12/2026 | Financeiro ganhou recibos vinculados às baixas de A receber, com prévia, PDF, histórico e cancelamento por estorno. |
+| 1.8.0 | 09/12/2026 | Financeiro ganhou recibos vinculados às baixas de A receber, com editor organizado, prévia visual e PDF, histórico e cancelamento por estorno. |
 | 1.7.9 | 09/12/2026 | O produto e a empresa passam a se chamar GP Portas. O sistema pode ser instalado no celular e abre em tela cheia. |
 | 1.7.10 | 09/12/2026 | Medidas passa a permitir selecionar **A decidir** no lado do motor, além de Direito e Esquerdo. |
 | 1.7.8 | 08/12/2026 | Lucro/prejuízo estimado para Porta, Revendedor, Materiais e Serviços; custo interno por item e vínculo ao catálogo. |
@@ -179,7 +179,7 @@ No mesmo quadro, **Lucro estimado** mostra o total comercial após desconto meno
 
 ## 8. Como usar o sistema (guia do dia a dia)
 
-Em **Financeiro → A receber**, abra o **Histórico** de um título que teve recebimento e clique em **Gerar / ver recibo**. Confira os dados preenchidos a partir da empresa, cliente, venda e baixa; ajuste a descrição, observações e cor, acompanhe a prévia ao lado (ou na aba **Prévia** no celular) e use **Salvar rascunho** ou **Finalizar recibo**. Após finalizar, baixe, imprima ou compartilhe o PDF. Em **Financeiro → Recibos**, busque por número/cliente e filtre por data e situação. Se o recebimento for estornado, o recibo fica cancelado e mantém seu número; uma nova baixa permite outro recibo. Recibos não registram recebimento nem alteram o caixa.
+Em **Financeiro → A receber**, abra o **Histórico** de um título que teve recebimento e clique em **Gerar / ver recibo**. Confira os participantes e o pagamento na seção **Dados do recibo**; ajuste descrição, observações e cor. A **Prévia do recibo** mostra uma folha visual atualizada imediatamente; alterne para **PDF** para conferir o arquivo gerado. No celular, use as abas **Editor** e **Prévia**. Use **Salvar rascunho** ou **Finalizar recibo**. Após finalizar, baixe, imprima ou compartilhe o PDF. Em **Financeiro → Recibos**, busque por número/cliente e filtre por data e situação. Se o recebimento for estornado, o recibo fica cancelado e mantém seu número; uma nova baixa permite outro recibo. Recibos não registram recebimento nem alteram o caixa.
 
 Em **Orçamentos → Medidas**, no campo **Lado do motor**, selecione **Direito**, **Esquerdo** ou **A decidir**. Use **A decidir** quando o lado ainda não estiver definido; depois, volte às medidas e troque pela opção correta antes da fabricação. Em **Orçamentos → Apuração**, clique em **Recalcular** para atualizar um orçamento antigo em aberto. Para propostas enviadas, confirme a atualização, revise a **Proposta comercial** e reenvie ao cliente. Se aparecer **Custos pendentes**, use **Informar custos → Salvar custo e recalcular** com permissão de Configurações.
 
