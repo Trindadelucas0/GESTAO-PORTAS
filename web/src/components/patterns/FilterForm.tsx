@@ -24,6 +24,7 @@ export function FilterForm({
   searchPlaceholder = "Buscar…",
   selects = [],
   submitLabel = "Filtrar",
+  preservedParams = {},
 }: {
   basePath: string;
   searchName?: string;
@@ -31,6 +32,7 @@ export function FilterForm({
   searchPlaceholder?: string;
   selects?: FilterSelect[];
   submitLabel?: string;
+  preservedParams?: Record<string, string>;
 }) {
   const router = useRouter();
   const [search, setSearch] = useState(searchValue);
@@ -42,6 +44,9 @@ export function FilterForm({
     const params = new URLSearchParams();
     if (search.trim()) params.set(searchName, search.trim());
     for (const [k, v] of Object.entries(values)) {
+      if (v) params.set(k, v);
+    }
+    for (const [k, v] of Object.entries(preservedParams)) {
       if (v) params.set(k, v);
     }
     const qs = params.toString();

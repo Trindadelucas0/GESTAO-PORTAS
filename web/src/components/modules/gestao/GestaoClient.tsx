@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, Checkbox, Modal, Segmented, Typography } from "antd";
+import { Button, Modal, Segmented, Typography } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import {
   ModuleFrame,
@@ -16,9 +16,7 @@ import {
 import { ListToolbar, RowActions } from "@/components/patterns/CrudDialog";
 import { useFeedback } from "@/lib/feedback";
 import { money } from "@/lib/utils";
-import { PlanoPagamentoEditor } from "@/components/modules/financeiro/PlanoPagamentoEditor";
-import type { PlanoPagamentoParte } from "@/lib/planoPagamento";
-import dayjs from "dayjs";
+import { AprovarPropostaModal } from "@/components/modules/propostas/AprovarPropostaModal";
 
 const { Text } = Typography;
 
@@ -57,8 +55,6 @@ export function GestaoClient({
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterStatus>("todas");
   const [approveTarget, setApproveTarget] = useState<GestaoRow | null>(null);
-  const [gerarOf, setGerarOf] = useState(true);
-  const [plano, setPlano] = useState<PlanoPagamentoParte[]>([{ modo: "percentual", valor: 100, formaPagamento: "Pix", parcelas: 1, primeiroVencimento: dayjs().add(30, "day").format("YYYY-MM-DD") }]);
   const [refuseTarget, setRefuseTarget] = useState<GestaoRow | null>(null);
   const [pending, start] = useTransition();
 
@@ -141,11 +137,7 @@ export function GestaoClient({
               <Button
                 size="small"
                 type="primary"
-                onClick={() => {
-                  setGerarOf(true);
-                  setPlano([{ modo: "percentual", valor: 100, formaPagamento: "Pix", parcelas: 1, primeiroVencimento: dayjs().add(30, "day").format("YYYY-MM-DD") }]);
-                  setApproveTarget(p);
-                }}
+                onClick={() => setApproveTarget(p)}
               >
                 Aprovar
               </Button>
@@ -213,40 +205,15 @@ export function GestaoClient({
         empty={list.length === 0 ? "Sem propostas. Crie a primeira." : "Nenhuma proposta neste filtro."}
       />
 
-      <Modal
-        width={900}
-        open={Boolean(approveTarget)}
-        onCancel={() => setApproveTarget(null)}
-        title={`Aprovar proposta #${approveTarget?.numero ?? ""}?`}
-        okText={gerarOf ? "Aprovar + OF" : "Aprovar"}
-        cancelText="Cancelar"
-        confirmLoading={pending}
-        onOk={() => {
-          if (!approveTarget) return;
-          start(async () => {
-            const res = await aprovar(approveTarget.id, gerarOf, JSON.stringify(plano));
-            if (!res.ok) {
-              feedback.error(res.error || "Falha ao aprovar");
-              return;
-            }
-            feedback.success(res.ofId ? "Aprovada — indo para produção" : "Aprovada");
-            setApproveTarget(null);
-            if (res.ofId) router.push("/producao");
-            else router.refresh();
-          });
+      <AprovarPropostaModal
+        target={approveTarget ? { ...approveTarget, valorFinal: approveTarget.venda } : null}
+        onClose={() => setApproveTarget(null)}
+        onApproved={(ofId) => {
+          if (ofId) router.push("/producao");
+          else router.refresh();
         }}
-      >
-        <p>
-          Cliente {approveTarget?.clienteNome || "—"}. Venda {money(approveTarget?.venda || 0)}. Isso
-          cria venda e conta a receber.
-        </p>
-        <Checkbox checked={gerarOf} onChange={(e) => setGerarOf(e.target.checked)}>
-          Abrir ordem de produção (OF)
-        </Checkbox>
-        <div style={{ marginTop: 16 }}>
-          <PlanoPagamentoEditor value={plano} onChange={setPlano} total={approveTarget?.venda || 0} formaPadrao="Pix" />
-        </div>
-      </Modal>
+        aprovar={aprovar}
+      />
 
       <Modal
         open={Boolean(refuseTarget)}

@@ -1,6 +1,6 @@
 {
   "name": "systemorc",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "GP Portas — sistema de gestão para empresas de portas",
   "main": "index.js",
   "scripts": {

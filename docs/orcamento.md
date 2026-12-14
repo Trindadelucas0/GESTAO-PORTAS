@@ -78,7 +78,7 @@ O link permanece válido enquanto `now <= validoAte`. Depois disso a página mos
 ## Telas necessárias
 | Rota | Função |
 |---|---|
-| `/propostas` | Listagem + filtros + CTA Nova |
+| `/propostas` | Kanban padrão por status, opção Lista, filtros e Nova proposta |
 | `/propostas/nova` | Tipo + cliente + logo |
 | `/propostas/[id]/medidas` | Dados da porta |
 | `/propostas/[id]/acabamento` | Acabamento |
@@ -88,7 +88,7 @@ O link permanece válido enquanto `now <= validoAte`. Depois disso a página mos
 | `/o/[token]` | Orçamento público do cliente |
 
 ## Componentes de cada tela
-- **Listagem:** PageHeader, FilterBar, DataTable, StatusBadge, Button primary
+- **Listagem:** PageHeader, filtros, indicadores, Kanban por status e opção DataTable
 - **Nova:** FormSection, Command/Combobox cliente, Upload, Radio tipo
 - **Wizard:** WizardSteps, Form fields, MoneySummary sticky, ActionBar
 - **Itens:** tabela editável (Select item, Input qtd/preço/desconto)

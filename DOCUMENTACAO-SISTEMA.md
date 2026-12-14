@@ -2,8 +2,8 @@
 
 | Item | Valor |
 |------|-------|
-| Versão do sistema | 1.8.0 — Recibos integrados |
-| Última atualização | 09/12/2026 — Gerador de recibos a partir de recebimentos |
+| Versão do sistema | 1.9.0 — Kanban de propostas |
+| Última atualização | 14/12/2026 — Kanban de propostas por status |
 | Fonte oficial | Este arquivo; detalhes das telas permanecem vinculados em `docs/` |
 
 ## 1. Como usar este documento
@@ -20,6 +20,7 @@ Esta é a fonte única das regras de comportamento do sistema. As fichas detalha
 
 | Versão | Data | Mudança |
 |--------|------|---------|
+| 1.9.0 | 14/12/2026 | Propostas abre em Kanban por status, com alternativa Lista e mudança de situação pelos cartões. A aprovação no quadro usa a confirmação de Gestão. |
 | 1.8.0 | 09/12/2026 | Financeiro ganhou recibos vinculados às baixas de A receber, com editor organizado, prévia visual e PDF, histórico e cancelamento por estorno. |
 | 1.7.9 | 09/12/2026 | O produto e a empresa passam a se chamar GP Portas. O sistema pode ser instalado no celular e abre em tela cheia. |
 | 1.7.10 | 09/12/2026 | Medidas passa a permitir selecionar **A decidir** no lado do motor, além de Direito e Esquerdo. |
@@ -67,7 +68,7 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 | Tela/fluxo | Rota | Código principal |
 |------------|------|------------------|
 | Login e identidade visual | `/entrar` e telas autenticadas | `web/src/app/entrar/page.tsx`, `web/src/components/Brand.tsx`, `web/src/components/AppShell.tsx` |
-| Lista e exclusão de propostas | `/propostas` | `web/src/app/(app)/propostas/page.tsx` |
+| Kanban, lista e exclusão de propostas | `/propostas` | `web/src/app/(app)/propostas/page.tsx`, `web/src/components/modules/propostas/PropostasKanban.tsx` |
 | Proposta comercial e desconto do PDF | `/propostas/[id]/documento` | `web/src/components/propostas/documento/EditorDocumento.tsx`, `web/src/models/services/documento/schema.ts` |
 | Resumo comercial e custos por item | `/propostas/[id]/apuracao`, catálogo `GET /api/propostas/catalogo-custos` | `web/src/components/propostas/documento/ResumoComercialApuracao.tsx`, `web/src/models/services/documento/lucro.ts` |
 | Apuração de portas | `/propostas/[id]/apuracao` | `web/src/app/(app)/propostas/[id]/apuracao/page.tsx`, `web/src/app/api/propostas/[id]/calcular/route.ts`, `web/src/models/calc/calcEngine.ts` |
@@ -86,6 +87,12 @@ A exclusão é executada no servidor e exige acesso ao módulo **Orçamentos**. 
 | Importação histórica | comando administrativo | `web/scripts/importar-migracao.ts` |
 
 ## 6. Telas e fluxos
+
+### Kanban de propostas
+
+Em **Propostas**, a visualização padrão é **Kanban**. As colunas mostram Rascunho, Pronta, Enviado, Aprovada, Recusada e Expirada, com a quantidade de propostas em cada uma. Busca, filtros, indicadores e criação permanecem na tela. **Lista** recupera a tabela e suas ações. O botão de visualização conserva a escolha na URL durante a navegação e ao aplicar filtros.
+
+Cada cartão mostra número, cliente, tipo e valor e abre a Apuração ou a Proposta comercial. Para mudar a situação, arraste o cartão no computador ou use **Mover para** no celular ou com teclado. Apenas destinos permitidos pelo fluxo do documento são oferecidos. Mover um rascunho para **Pronta** abre a Apuração; a situação só muda após o cálculo. **Aprovada** abre a confirmação de Gestão, incluindo plano de pagamento, criação de venda e conta a receber e OF opcional. Propostas já aprovadas não podem ser movidas rapidamente pelo quadro por poderem ter registros derivados.
 
 ### Apuração de portas
 
@@ -178,6 +185,8 @@ No mesmo quadro, **Lucro estimado** mostra o total comercial após desconto meno
 - O ritmo necessário divide o valor restante pelos dias restantes. A projeção usa a média diária realizada no período e não é apresentada antes do início.
 
 ## 8. Como usar o sistema (guia do dia a dia)
+
+Para acompanhar orçamentos, abra **Propostas**: o **Kanban** separa as propostas pelo status. Use **Mover para** no cartão ou arraste para uma coluna permitida. Confirme a mudança; ao aprovar, revise o plano de pagamento e escolha se deve abrir uma OF. Use **Lista** para acessar a tabela, inclusive Duplicar, PDF e Excluir. A busca e os filtros funcionam nas duas visualizações.
 
 Em **Financeiro → A receber**, abra o **Histórico** de um título que teve recebimento e clique em **Gerar / ver recibo**. Confira os participantes e o pagamento na seção **Dados do recibo**; ajuste descrição, observações e cor. A **Prévia do recibo** mostra uma folha visual atualizada imediatamente; alterne para **PDF** para conferir o arquivo gerado. No celular, use as abas **Editor** e **Prévia**. Use **Salvar rascunho** ou **Finalizar recibo**. Após finalizar, baixe, imprima ou compartilhe o PDF. Em **Financeiro → Recibos**, busque por número/cliente e filtre por data e situação. Se o recebimento for estornado, o recibo fica cancelado e mantém seu número; uma nova baixa permite outro recibo. Recibos não registram recebimento nem alteram o caixa.
 

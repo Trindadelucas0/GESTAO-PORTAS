@@ -6,9 +6,12 @@ import { indicadoresDocumentos } from "@/models/services/documento/documentoServ
 import { money } from "@/lib/utils";
 import { KpiStrip, PageHeader } from "@/components/patterns";
 import { FilterForm } from "@/components/patterns/FilterForm";
-import { PropostasTable, type PropostaRow } from "@/components/modules/propostas/PropostasTable";
+import { type PropostaRow } from "@/components/modules/propostas/PropostasTable";
+import { PropostasKanban } from "@/components/modules/propostas/PropostasKanban";
 import { negarSemModulo } from "@/lib/permissao";
 import { excluirPropostaCompleta } from "@/models/services/excluirPropostaCompleta";
+import { aprovarProposta } from "@/models/services/aprovarProposta";
+import { parsePlanoPagamento } from "@/lib/planoPagamento";
 
 function revalidarExclusaoProposta() {
   for (const path of [
@@ -46,6 +49,25 @@ async function deleteProposta(formData: FormData) {
   }
 }
 
+async function aprovarNoKanban(id: string, gerarOf: boolean, planoJson: string) {
+  "use server";
+  const bloqueio = await negarSemModulo("Orçamentos");
+  if (bloqueio) return { ok: false as const, error: "Sem acesso a Orçamentos." };
+  try {
+    const proposta = await prisma.proposta.findUnique({ where: { id }, select: { status: true, valorFinal: true } });
+    if (!proposta) return { ok: false as const, error: "Proposta não encontrada." };
+    if (!["rascunho", "pronta", "enviado"].includes(proposta.status)) {
+      return { ok: false as const, error: "A situação da proposta impede a aprovação pelo quadro." };
+    }
+    if (!(proposta.valorFinal > 0)) return { ok: false as const, error: "Recalcule a proposta antes de aprovar." };
+    const result = await aprovarProposta({ propostaId: id, gerarOf, plano: parsePlanoPagamento(planoJson) });
+    revalidatePath("/propostas");
+    return { ok: true as const, ofId: result.ofId };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error ? error.message : "Falha ao aprovar." };
+  }
+}
+
 const ATALHOS = [
   { href: "/propostas/nova", label: "Porta" },
   { href: "/propostas/nova?tipo=revendedor", label: "Revendedor" },
@@ -56,12 +78,13 @@ const ATALHOS = [
 export default async function PropostasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; tipo?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; tipo?: string; visao?: string }>;
 }) {
   const sp = await searchParams;
   const q = (sp.q || "").trim();
   const status = sp.status || "";
   const tipo = sp.tipo || "";
+  const visao = sp.visao === "lista" ? "lista" : "kanban";
 
   const list = await prisma.proposta.findMany({
     where: {
@@ -117,6 +140,7 @@ export default async function PropostasPage({
         basePath="/propostas"
         searchValue={q}
         searchPlaceholder="Buscar cliente ou tipo…"
+        preservedParams={visao === "lista" ? { visao: "lista" } : {}}
         selects={[
           {
             name: "status",
@@ -176,10 +200,12 @@ export default async function PropostasPage({
         </Link>
       </Space>
 
-      <PropostasTable
+      <PropostasKanban
         rows={rows}
+        statusFiltro={status}
+        visao={visao}
         excluir={deleteProposta}
-        empty="Nenhuma proposta encontrada. Crie a primeira ou ajuste os filtros."
+        aprovar={aprovarNoKanban}
       />
     </div>
   );
